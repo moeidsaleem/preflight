@@ -31,6 +31,7 @@ func TestMain(m *testing.M) {
 }
 
 type env struct {
+	srv  *httpapi.Server
 	t    *testing.T
 	f    *fiber.App
 	app  *app.App
@@ -56,7 +57,7 @@ func newEnv(t *testing.T) *env {
 	srv := &httpapi.Server{App: a, Cfg: cfg, Pool: pool, Log: log, Auth: httpapi.NewAuthenticator(ctx, a, cfg, log)}
 	f := fiber.New(fiber.Config{ErrorHandler: srv.ErrorHandler})
 	srv.Routes(f)
-	e := &env{t: t, f: f, app: a, ids: ids, clk: clk, cats: map[string]string{}, prj: map[string]string{}}
+	e := &env{srv: srv, t: t, f: f, app: a, ids: ids, clk: clk, cats: map[string]string{}, prj: map[string]string{}}
 	rows, err := pool.Query(ctx, `SELECT code, id::text FROM categories`)
 	require.NoError(t, err)
 	for rows.Next() {

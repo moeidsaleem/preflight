@@ -133,7 +133,7 @@ func (c *Case) Edit(mod func(*app.RequestInput)) *Case {
 	return c.run(func() error {
 		cur := c.d
 		in := app.RequestInput{Title: cur.Revision.Title, Description: cur.Revision.Description, Vendor: cur.Revision.Vendor, CategoryID: cur.Category.ID, Amount: cur.Revision.Amount,
-			AmountIsPerMonth: cur.Revision.AmountIsPerMonth, TermMonths: cur.Revision.TermMonths, Recurring: cur.Recurring, Sensitive: cur.Sensitive, NoQuoteReason: cur.Revision.NoQuoteReason}
+			AmountIsPerMonth: cur.Revision.AmountIsPerMonth, TermMonths: cur.Revision.TermMonths, Recurring: cur.Recurring, RenewalDate: cur.RenewalDate, Sensitive: cur.Sensitive, NoQuoteReason: cur.Revision.NoQuoteReason}
 		if cur.Project != nil {
 			in.ProjectID = &cur.Project.ID
 		}
@@ -322,7 +322,7 @@ func (c *Case) Quote(supplier string, amt money.Money) *Case {
 func (h *History) setQuote(c *Case, attachmentID string) error {
 	cur := c.d
 	in := app.RequestInput{Title: cur.Revision.Title, Description: cur.Revision.Description, Vendor: cur.Revision.Vendor, CategoryID: cur.Category.ID, Amount: cur.Revision.Amount,
-		AmountIsPerMonth: cur.Revision.AmountIsPerMonth, TermMonths: cur.Revision.TermMonths, Recurring: cur.Recurring, Sensitive: cur.Sensitive, QuoteAttachmentID: &attachmentID}
+		AmountIsPerMonth: cur.Revision.AmountIsPerMonth, TermMonths: cur.Revision.TermMonths, Recurring: cur.Recurring, RenewalDate: cur.RenewalDate, Sensitive: cur.Sensitive, AfterTheFact: cur.AfterTheFact, AfterTheFactReason: cur.AfterTheFactReason, QuoteAttachmentID: &attachmentID}
 	if cur.Project != nil {
 		in.ProjectID = &cur.Project.ID
 	}

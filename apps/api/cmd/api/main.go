@@ -22,6 +22,7 @@ import (
 	"github.com/moeidsaleem/preflight/apps/api/internal/app"
 	"github.com/moeidsaleem/preflight/apps/api/internal/config"
 	"github.com/moeidsaleem/preflight/apps/api/internal/httpapi"
+	"github.com/moeidsaleem/preflight/apps/api/internal/mcp"
 	"github.com/moeidsaleem/preflight/apps/api/internal/platform"
 	"github.com/moeidsaleem/preflight/apps/api/internal/webdist"
 )
@@ -91,6 +92,8 @@ func main() {
 	defer plat.Stop(context.Background())
 	srv.Ready = plat.Ready
 	srv.Build.Bus = plat.Mode
+	mb := &httpapi.MCPBackend{S: srv}
+	mcp.Mount(f, mcp.New(mcp.Config{Backend: mb, Authenticator: mb, Signer: mcp.NewSigner([]byte(cfg.SessionSecret)), Logger: log, Version: cfg.Version, ResourceURL: cfg.MCPResourceURL, Issuer: cfg.OIDCIssuer}))
 	srv.Extras(ctx, f)
 	srv.WatchAuditChain(ctx, 15*time.Minute)
 	httpapi.MountDocs(f, os.Getenv("DOCS_DIR"))
