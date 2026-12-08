@@ -22,7 +22,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-go@v5
-        with: { go-version-file: apps/api/go.mod, cache-dependency-path: apps/api/go.sum }
+        with: { go-version: "1.26", check-latest: true, cache-dependency-path: apps/api/go.sum }
       - name: vet
         run: go vet ./...
       - name: golangci-lint
@@ -96,7 +96,7 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: 22, cache: pnpm }
       - uses: actions/setup-go@v5
-        with: { go-version-file: apps/api/go.mod, cache-dependency-path: apps/api/go.sum }
+        with: { go-version: "1.26", check-latest: true, cache-dependency-path: apps/api/go.sum }
       - run: pnpm install --frozen-lockfile=false
       - name: stack up
         run: docker compose -f deploy/compose.dev.yml --profile app up -d --wait --no-build

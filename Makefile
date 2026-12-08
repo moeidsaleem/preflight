@@ -6,6 +6,8 @@ APP_PORT ?= 8088
 BASE_URL ?= http://localhost:$(APP_PORT)
 IMAGE ?= preflight-app
 TAG   ?= dev
+# Local toolchain may be an older 1.26.x with stdlib CVEs; scans use the latest patch release.
+GOTC ?= go1.26.11
 GOLANGCI ?= github.com/golangci/golangci-lint/v2/cmd/golangci-lint@latest
 
 .PHONY: docs help dev infra down logs reset seed realm dashboards gen test test-api test-web e2e e2e-mobile build image lint vet vuln sbom lighthouse handoff compose-check
@@ -69,14 +71,14 @@ image: ## build the OCI image (docker; podman works with the same Dockerfile)
 	docker build -f deploy/Dockerfile -t $(IMAGE):$(TAG) --build-arg VERSION=$(TAG) --build-arg COMMIT=$$(git rev-parse --short HEAD) --build-arg BUILT_AT=$$(date -u +%FT%TZ) .
 
 lint: vet ## golangci-lint + eslint
-	cd apps/api && (command -v golangci-lint >/dev/null && golangci-lint run ./... || go run $(GOLANGCI) run ./...)
+	cd apps/api && (command -v golangci-lint >/dev/null && golangci-lint run ./... || GOTOOLCHAIN=$(GOTC) go run $(GOLANGCI) run ./...)
 	pnpm -r --if-present run lint
 
 vet:
 	cd apps/api && go vet ./...
 
 vuln: ## govulncheck
-	cd apps/api && go run golang.org/x/vuln/cmd/govulncheck@latest ./...
+	cd apps/api && GOTOOLCHAIN=$(GOTC) go run golang.org/x/vuln/cmd/govulncheck@latest ./...
 
 sbom: ## SPDX SBOM of the image into dist/sbom/ (syft, via container)
 	mkdir -p dist/sbom
