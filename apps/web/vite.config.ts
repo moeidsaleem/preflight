@@ -4,22 +4,27 @@ import tailwindcss from '@tailwindcss/vite'
 import { defineConfig } from 'vitest/config'
 import type { Plugin } from 'vite'
 
-/** Inlines the stylesheet into index.html so first paint needs no extra round trip (style-src allows inline). */
+/** Inlines the stylesheet into index.html so first paint needs no extra round trip (style-src allows inline).
+ *  Lazy chunks list the stylesheet as a dependency to preload; it is inlined now, so they are pointed at public/empty.css. */
 function inlineCss(): Plugin {
   return {
     name: 'pf-inline-css',
-    enforce: 'post',
-    transformIndexHtml: {
+    apply: 'build',
+    generateBundle: {
       order: 'post',
-      handler(html, ctx) {
-        if (!ctx.bundle) return html
-        return html.replace(/<link rel="stylesheet"[^>]*href="\/([^"]+\.css)"[^>]*>/g, (m, file: string) => {
-          const asset = ctx.bundle?.[file]
-          if (!asset || asset.type !== 'asset') return m
-          const css = String(asset.source)
-          delete ctx.bundle![file]
-          return `<style>${css}</style>`
-        })
+      handler(_, bundle) {
+        const html = bundle['index.html']
+        if (!html || html.type !== 'asset') return
+        let src = String(html.source)
+        for (const m of src.matchAll(/<link rel="stylesheet"[^>]*href="\/([^"]+\.css)"[^>]*>/g)) {
+          const file = m[1]!
+          const asset = bundle[file]
+          if (!asset || asset.type !== 'asset') continue
+          src = src.replace(m[0], () => `<style>${String(asset.source)}</style>`)
+          delete bundle[file]
+          for (const item of Object.values(bundle)) if (item.type === 'chunk') item.code = item.code.split(file).join('empty.css')
+        }
+        html.source = src
       },
     },
   }
