@@ -28,6 +28,9 @@ go run ./cmd/api                           # :8080
 curl -H 'X-Dev-User: nadia.frost' localhost:8080/api/v1/dashboard/brief
 ```
 
+In the image the same code is a subcommand: `preflight seed` (add `--force` to seed a non-empty database), `preflight migrate`,
+or set `SEED_ON_START=true` to seed Orvane Group once, when the directory is empty (the live demo does this).
+
 Real sign-in needs `OIDC_ISSUER` (Keycloak realm `preflight`), see `docs/BUILD.md` for every variable.
 Demo people and their stories: `docs/DEMO-USERS.md` (password `preflight`).
 

@@ -26,6 +26,7 @@ type Config struct {
 	TeamsWebhookURL string
 	MCPResourceURL  string
 	DevAuth         bool // tests and local dev only: trust X-Dev-User
+	SeedOnStart     bool // seed Orvane Group on start when the directory is empty
 	Version         string
 	Commit          string
 	BuiltAt         string
@@ -51,6 +52,7 @@ func Load() Config {
 		TeamsWebhookURL: os.Getenv("TEAMS_WEBHOOK_URL"),
 		MCPResourceURL:  os.Getenv("MCP_RESOURCE_URL"),
 		DevAuth:         boolEnv("DEV_AUTH", false),
+		SeedOnStart:     boolEnv("SEED_ON_START", false),
 		Version:         env("APP_VERSION", "dev"),
 		Commit:          env("APP_COMMIT", "none"),
 		BuiltAt:         env("APP_BUILT_AT", "unknown"),

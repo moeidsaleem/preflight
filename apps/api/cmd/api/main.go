@@ -25,6 +25,7 @@ import (
 	"github.com/moeidsaleem/preflight/apps/api/internal/httpapi"
 	"github.com/moeidsaleem/preflight/apps/api/internal/mcp"
 	"github.com/moeidsaleem/preflight/apps/api/internal/platform"
+	"github.com/moeidsaleem/preflight/apps/api/internal/seed"
 	"github.com/moeidsaleem/preflight/apps/api/internal/webdist"
 )
 
@@ -38,6 +39,10 @@ func main() {
 	if err := migrate(cfg.DatabaseURL); err != nil {
 		log.Error("migrate", "err", err)
 		os.Exit(1)
+	}
+	if len(os.Args) > 1 && os.Args[1] == "migrate" {
+		log.Info("migrations applied")
+		return
 	}
 	pcfg, err := pgxpool.ParseConfig(cfg.DatabaseURL)
 	if err != nil {
@@ -53,6 +58,24 @@ func main() {
 		os.Exit(1)
 	}
 	defer pool.Close()
+
+	if len(os.Args) > 1 && os.Args[1] == "seed" { // preflight seed [--force]
+		res, err := seed.Run(ctx, pool, cfg, seed.Options{Force: len(os.Args) > 2 && os.Args[2] == "--force", History: true}, log)
+		if err != nil {
+			log.Error("seed", "err", err)
+			os.Exit(1)
+		}
+		log.Info("seed finished", "skipped", res.Skipped, "people", res.People, "requests", res.Requests, "chain_ok", res.Verified)
+		return
+	}
+	if cfg.SeedOnStart {
+		if res, err := seed.Run(ctx, pool, cfg, seed.Options{History: true}, log); err != nil {
+			log.Error("seed on start", "err", err)
+			os.Exit(1)
+		} else if !res.Skipped {
+			log.Info("seeded Orvane Group", "people", res.People, "requests", res.Requests)
+		}
+	}
 
 	// Trace IDs exist even with no exporter, so every response carries a traceparent.
 	// With an OTLP endpoint the platform lane installs the exporting providers instead.
