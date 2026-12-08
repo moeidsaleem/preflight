@@ -20,7 +20,7 @@ Preflight is one Go binary, one Postgres database and one message bus. The desig
 3. **Money is integers.** Minor units plus an ISO 4217 code. No floats anywhere.
 4. **Events are a backbone, not a religion.** The outbox feeds notifications, projections and escalations. The audit chain is written in the command transaction, never by a consumer.
 5. **Email never acts.** A link in an email opens a screen behind sign-in. Mail scanners that pre-open links cannot approve anything.
-6. **Contract first.** `packages/contract/openapi.yaml` and `asyncapi.yaml` are the source for server stubs, web types and these docs.
+6. **Contract first.** `packages/contract/openapi.yaml` and `asyncapi.yaml` are the source for the web types and these docs, and every API response is validated against them in tests.
 
 ## Decisions
 

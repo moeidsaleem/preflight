@@ -8,7 +8,7 @@ Several people built the server, the web app, the MCP tools and the docs at the 
 
 ## Decision
 
-`packages/contract/openapi.yaml` (OpenAPI 3.1) describes every HTTP operation, and `asyncapi.yaml` (AsyncAPI 3) describes the domain events as CloudEvents. The web client types are generated from the OpenAPI file. The API reference and the events reference in these docs are generated from the same files. Changes to the contract are additive once others depend on them.
+`packages/contract/openapi.yaml` (OpenAPI 3.1) describes every HTTP operation, and `asyncapi.yaml` (AsyncAPI 3) describes the domain events as CloudEvents. The web client types are generated from the OpenAPI file. The Go handlers are written by hand, and every response in the tests is validated against it, because the code generators do not cover OpenAPI 3.1 well. The API reference and the events reference in these docs are generated from the same files. Changes to the contract are additive once others depend on them.
 
 ## Why
 

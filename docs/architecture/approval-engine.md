@@ -29,6 +29,10 @@ If a named approver is the requester (the COO raising her own request), the engi
 
 If one person is the approver in two steps (not only consecutive ones), for example Priya reports to Nadia and the COO step is Nadia, the engine marks the later step `skipped` with a reason and lists it in `covers_step_ids` on the earlier one. One approval completes both. The rail shows the skipped step.
 
+## Reminders and escalation
+
+Policy sets `reminder_hours` (24) and `escalation_hours` (48). Level 1 reminds the approver. Level 2 asks the approver's active delegate, or else their manager, never the requester. Level 3 asks the COO, 24 hours after level 2. If the job was down and several levels are overdue, only the highest one notifies.
+
 ## Rules that block
 
 - A requester cannot approve their own request.
@@ -41,7 +45,7 @@ If one person is the approver in two steps (not only consecutive ones), for exam
 | Change | Result |
 |---|---|
 | Decrease | Recorded. No new approval. |
-| Increase within tolerance (default 10 percent) | Finance acknowledgement step only. |
+| Increase within tolerance (default 10 percent) | Finance acknowledgement step only, by any Finance user other than the requester. |
 | Increase above tolerance | The route runs again from the start. |
 
 The comparison uses total commitment in USD at the rate locked at approval, so exchange rate moves never count as a change. An increase of exactly the tolerance is still within it. While a revision waits, the request is in `revision_pending` and the earlier approval stays on record. Every revision is kept with its content hash. `GET /requests/{id}/revisions/diff` returns the side-by-side diff.

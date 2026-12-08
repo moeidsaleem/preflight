@@ -1,6 +1,6 @@
 # API reference
 
-The HTTP API is described by an OpenAPI 3.1 contract, `packages/contract/openapi.yaml`. Server stubs and the web client types are generated from it, so the contract and the code cannot disagree.
+The HTTP API is described by an OpenAPI 3.1 contract, `packages/contract/openapi.yaml`. The web client types are generated from it. The Go handlers are written by hand, and every response in the tests is validated against the contract, so the two cannot drift.
 
 **[Open the interactive reference](/docs/api/)** (Scalar, static, works offline). The raw file is at [/docs/api/openapi.yaml](/docs/api/openapi.yaml).
 

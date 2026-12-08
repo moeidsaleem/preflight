@@ -42,6 +42,7 @@ From `deploy/.env.example`.
 | `KEYCLOAK_ADMIN_PASSWORD` |  |  |
 | `GRAFANA_ADMIN_PASSWORD` |  |  |
 | `DEMO_MODE` | `true` | --- App --- |
+| `SEED_ON_START` | `true` | Seeds the Orvane demo organisation (120 people, 58 requests) once, when the users table is empty |
 | `LOG_LEVEL` | `info` |  |
 | `SESSION_SECRET` |  | Signs the pf_session cookie and single-use email tokens (openssl rand -hex 32) |
 | `SCIM_TOKEN` |  | SCIM 2.0 bearer token (openssl rand -hex 24) |

@@ -35,6 +35,14 @@ All of them are in `docs/ASSUMPTIONS.md`, with eighteen open questions in `docs/
 - **B7** (left-out): Questions to Nadia allowed (the stakeholder mailbox). I worked from the call alone and wrote a default for every open question (docs/ASSUMPTIONS.md, docs/open-questions.md); I am sending the questions with this version. No questions were sent. Each open question is listed in docs/open-questions.md and has a written assumption in docs/ASSUMPTIONS.md.
 <!-- left-out:end -->
 
+Also not done, on purpose:
+
+- **Real identity and Teams.** Entra, SCIM from Entra and a live Teams channel were not connected. The demo uses Keycloak, SCIM tested with a bearer token, and the Teams card is stored and shown in Admin.
+- **Arabic.** Navigation, status words and the main approval screens are translated. The rest falls back to English.
+- **Scale.** The live-update stream (SSE) assumes one app instance. Uploads sit on a local volume. Offsite backups are not set up.
+- **Load and security testing.** No load test and no penetration test were run.
+- **Policy.** Thresholds, the revision tolerance and the cover lists are guesses until Tom sends the authority matrix.
+
 ## What I would do next
 
 1. Ask the open questions, starting with the thresholds and who sees what.

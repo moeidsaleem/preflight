@@ -25,7 +25,7 @@ You approve your direct reports' requests. If the request is IT, IT approves aft
 
 ## Reminders
 
-If you do not act, Preflight reminds you after 24 hours and escalates after 48 hours. The escalation goes to your manager.
+If you do not act, Preflight reminds you after 24 hours. After 48 hours it asks your active delegate, or your manager if you have none. After another 24 hours it asks the COO. These times are policy values.
 
 ## When you are away
 
