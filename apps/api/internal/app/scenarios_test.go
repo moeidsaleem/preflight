@@ -505,3 +505,22 @@ func TestAuditChainDetectsTampering(t *testing.T) {
 	require.False(t, v.OK)
 	require.EqualValues(t, 2, *v.FirstBadSeq)
 }
+
+func TestADraftIsPrivateToItsAuthor(t *testing.T) {
+	w := newWorld(t)
+	u := w.user("lucas.mbeki")
+	reason := "none"
+	d, err := w.app.CreateRequest(w.ctx, u, app.RequestInput{Title: "Half written request", CategoryID: w.cats["PRO"], Amount: usd(900), TermMonths: 1, NoQuoteReason: &reason})
+	require.NoError(t, err)
+	for _, who := range []string{"amara.okafor", "priya.nair", "nadia.frost", "tom.becker", "karim.saleh"} {
+		_, err := w.app.GetRequest(w.ctx, w.user(who), d.ID)
+		w.mustProblem(err, "not_found")
+		require.Empty(t, mustList(t, w, w.user(who), "all"), who)
+	}
+	_, err = w.app.GetRequest(w.ctx, u, d.ID)
+	require.NoError(t, err)
+	_, err = w.app.Submit(w.ctx, u, d.ID, d.Version)
+	require.NoError(t, err)
+	_, err = w.app.GetRequest(w.ctx, w.user("amara.okafor"), d.ID)
+	require.NoError(t, err, "once submitted the manager sees it")
+}

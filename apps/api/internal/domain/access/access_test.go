@@ -34,6 +34,8 @@ func TestCanView(t *testing.T) {
 		{"sensitive: department head does not", Viewer{ID: "priya", Roles: []string{"dept_head"}}, sens, false},
 		{"sensitive: admin does not", Viewer{ID: "karim", Roles: []string{"admin"}}, sens, false},
 		{"sensitive: auditor does not read the content", Viewer{ID: "elena", Roles: []string{"auditor"}}, sens, false},
+		{"a draft is private even from the COO", Viewer{ID: "nadia", Roles: []string{"coo"}}, Subject{RequesterID: "lucas", Draft: true}, false},
+		{"the author sees their own draft", Viewer{ID: "lucas"}, Subject{RequesterID: "lucas", Draft: true}, true},
 		{"auditor reads ordinary requests", Viewer{ID: "elena", Roles: []string{"auditor"}}, sub, true},
 	}
 	for _, c := range cases {

@@ -25,13 +25,14 @@ func visibleSQL(v access.Viewer) string {
 	}
 	return fmt.Sprintf(`(
   f.requester_id = $1::uuid
-  OR EXISTS (SELECT 1 FROM approval_steps s WHERE s.request_id = f.id AND (
+  OR (f.status <> 'draft' AND (EXISTS (SELECT 1 FROM approval_steps s WHERE s.request_id = f.id AND (
         s.approver_id = $1::uuid OR s.escalated_to = $1::uuid
         OR EXISTS (SELECT 1 FROM delegations d JOIN delegation_allowed al ON al.delegator_id = d.delegator_id AND al.delegate_id = d.delegate_id
                     WHERE d.delegator_id = s.approver_id AND d.delegate_id = $1::uuid AND d.revoked_at IS NULL AND d.starts_at <= $2::timestamptz AND d.ends_at > $2::timestamptz)))
   OR %s
   OR (NOT f.sensitive AND (%s OR pf_in_chain(f.requester_id, $1::uuid)
         OR EXISTS (SELECT 1 FROM departments dp WHERE dp.id = f.department_id AND dp.head_user_id = $1::uuid)))
+  ))
 )`, finCoo, broad)
 }
 
@@ -44,7 +45,7 @@ func (a *App) canViewRequest(ctx context.Context, v User, id string) (bool, erro
 
 // SubjectOf builds the domain Subject for tests and for audit redaction.
 func (a *App) SubjectOf(ctx context.Context, snap *Snapshot, r reqRow) (access.Subject, error) {
-	s := access.Subject{RequesterID: r.RequesterID, Sensitive: r.Sensitive, ManagerChain: snap.Chain(r.RequesterID)}
+	s := access.Subject{RequesterID: r.RequesterID, Sensitive: r.Sensitive, Draft: r.Status == "draft", ManagerChain: snap.Chain(r.RequesterID)}
 	if r.DepartmentID != "" {
 		_ = a.Q(ctx).QueryRow(ctx, `SELECT COALESCE(head_user_id::text,'') FROM departments WHERE id=$1`, r.DepartmentID).Scan(&s.DeptHeadID)
 	}
