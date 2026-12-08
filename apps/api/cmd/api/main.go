@@ -22,6 +22,7 @@ import (
 	"github.com/moeidsaleem/preflight/apps/api/internal/app"
 	"github.com/moeidsaleem/preflight/apps/api/internal/config"
 	"github.com/moeidsaleem/preflight/apps/api/internal/httpapi"
+	"github.com/moeidsaleem/preflight/apps/api/internal/platform"
 	"github.com/moeidsaleem/preflight/apps/api/internal/webdist"
 )
 
@@ -44,9 +45,12 @@ func main() {
 	defer pool.Close()
 
 	// Trace IDs exist even with no exporter, so every response carries a traceparent.
-	tp := sdktrace.NewTracerProvider()
-	otel.SetTracerProvider(tp)
-	defer func() { _ = tp.Shutdown(context.Background()) }()
+	// With an OTLP endpoint the platform lane installs the exporting providers instead.
+	if cfg.OTLPEndpoint == "" {
+		tp := sdktrace.NewTracerProvider()
+		otel.SetTracerProvider(tp)
+		defer func() { _ = tp.Shutdown(context.Background()) }()
+	}
 
 	core := app.New(pool, cfg, nil)
 	core.AI = ai.NewServiceFromEnv(os.Getenv, cfg.DemoMode, log)
@@ -75,9 +79,20 @@ func main() {
 
 	f := fiber.New(fiber.Config{AppName: "preflight", ErrorHandler: srv.ErrorHandler, BodyLimit: 12 << 20, ReadTimeout: 30 * time.Second, WriteTimeout: 60 * time.Second})
 	f.Use(httpapi.SecurityHeaders)
-	f.Use(compress.New())
-	srv.Routes(f)
+	f.Use(compress.New(compress.Config{Next: func(c fiber.Ctx) bool { return c.Path() == "/api/v1/events/stream" }}))
+	api := srv.Routes(f)
+	plat, err := platform.Start(ctx, platform.Deps{Pool: pool, Clock: core.Clock, Log: log, API: api, Root: f, Auth: srv.Auth.PortsAuth(), Admin: srv.AdminOnly(), Audit: srv.PlatformAudit(),
+		Config: platform.Config{NatsURL: cfg.NatsURL, PublicURL: cfg.PublicURL, SMTPAddr: cfg.SMTPAddr, TeamsWebhookURL: cfg.TeamsWebhookURL, SCIMToken: cfg.SCIMToken,
+			OTLPEndpoint: cfg.OTLPEndpoint, ServiceVersion: cfg.Version, DemoMode: cfg.DemoMode, SetupTelemetry: cfg.OTLPEndpoint != ""}})
+	if err != nil {
+		log.Error("platform", "err", err)
+		os.Exit(1)
+	}
+	defer plat.Stop(context.Background())
+	srv.Ready = plat.Ready
+	srv.Build.Bus = plat.Mode
 	srv.Extras(ctx, f)
+	srv.WatchAuditChain(ctx, 15*time.Minute)
 	httpapi.MountDocs(f, os.Getenv("DOCS_DIR"))
 	httpapi.MountSPA(f, webdist.Dist())
 

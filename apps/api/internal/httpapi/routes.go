@@ -6,6 +6,9 @@ import (
 
 // Routes mounts the contract. api is the /api/v1 group; root carries the unversioned auth and health routes.
 func (s *Server) Routes(root fiber.Router) fiber.Router {
+	if err := s.initMetrics(); err != nil {
+		s.Log.Warn("metrics unavailable", "err", err)
+	}
 	root.Use(s.requestID, s.tracing)
 
 	s.health(root)
@@ -85,9 +88,11 @@ func (s *Server) Routes(root fiber.Router) fiber.Router {
 	p.Patch("/admin/users/:id", admin, s.patchUser)
 	p.Get("/admin/delegation-allowed", admin, s.listAllowed)
 	p.Put("/admin/delegation-allowed", admin, s.replaceAllowed)
-	p.Post("/admin/jobs/run", admin, s.runJobs)
 	p.Post("/demo/tamper-audit", admin, s.demoTamper)
 	p.Post("/demo/untamper-audit", admin, s.demoUntamper)
 	p.Post("/demo/untamper", admin, s.demoUntamper)
 	return p
 }
+
+// AdminOnly is the middleware the platform lane uses for its admin routes.
+func (s *Server) AdminOnly() fiber.Handler { return s.requireRole("admin") }

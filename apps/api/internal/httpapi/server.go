@@ -33,7 +33,8 @@ type Server struct {
 	// RunJobs runs reminders, escalations and renewals now (admin button and tests). Wired by cmd/api from the platform lane.
 	RunJobs func(ctx context.Context) (map[string]int, error)
 	// Mounts add routes owned by other lanes (platform, mcp).
-	Mounts []func(ctx context.Context, f *fiber.App)
+	Mounts  []func(ctx context.Context, f *fiber.App)
+	metrics *httpMetrics
 }
 
 type BuildInfo struct {
@@ -112,6 +113,7 @@ func (s *Server) tracing(c fiber.Ctx) error {
 		}
 	}
 	route := routeLabel(c)
+	s.recordRequest(ctx, c.Method(), route, status, time.Since(start))
 	span.SetAttributes(attribute.String("http.route", route), attribute.Int("http.status_code", status), attribute.String("http.method", c.Method()))
 	if status >= 500 {
 		span.SetStatus(codes.Error, http.StatusText(status))

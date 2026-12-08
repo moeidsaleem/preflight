@@ -734,6 +734,11 @@ func (s *Server) verifyAudit(c fiber.Ctx) error {
 	if err != nil {
 		return err
 	}
+	if out.OK {
+		chainOK.Store(1)
+	} else {
+		chainOK.Store(0)
+	}
 	return c.JSON(out)
 }
 
