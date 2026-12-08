@@ -9,6 +9,7 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/exaring/otelpgx"
 	"github.com/gofiber/fiber/v3"
 	"github.com/gofiber/fiber/v3/middleware/compress"
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -38,7 +39,13 @@ func main() {
 		log.Error("migrate", "err", err)
 		os.Exit(1)
 	}
-	pool, err := pgxpool.New(ctx, cfg.DatabaseURL)
+	pcfg, err := pgxpool.ParseConfig(cfg.DatabaseURL)
+	if err != nil {
+		log.Error("database url", "err", err)
+		os.Exit(1)
+	}
+	pcfg.ConnConfig.Tracer = otelpgx.NewTracer() // database spans join the trace of the request that caused them
+	pool, err := pgxpool.NewWithConfig(ctx, pcfg)
 	if err != nil {
 		log.Error("database", "err", err)
 		os.Exit(1)
