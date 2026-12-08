@@ -1,0 +1,47 @@
+import { useQuery } from '@tanstack/react-query'
+import { Download, ShieldCheck, ShieldX } from 'lucide-react'
+import { useState } from 'react'
+import { api } from '@/api'
+import { useAction } from '@/api/hooks'
+import type { AuditEntry, ChainVerification } from '@/api/types'
+import { Button } from '@/components/ui/button'
+import { DataTable, EmptyState, PageHeader, RowsSkeleton, type Column } from '@/components/ui/data'
+import { Input } from '@/components/ui/form'
+import { formatDateTime } from '@/lib/time'
+import { cn } from '@/lib/cn'
+
+export default function Audit() {
+  const [q, setQ] = useState('')
+  const [action, setAction] = useState('')
+  const { data, isLoading } = useQuery({ queryKey: ['audit', 'search', action], queryFn: () => api.audit({ action: action || undefined, limit: 200 }) })
+  const [result, setResult] = useState<ChainVerification | null>(null)
+  const verify = useAction<void, ChainVerification>(async () => api.verifyAudit(), { onSuccess: (r) => setResult(r), invalidate: false })
+  const rows = (data?.items ?? []).filter((e) => !q || JSON.stringify(e).toLowerCase().includes(q.toLowerCase()))
+  const cols: Column<AuditEntry>[] = [
+    { key: 'seq', header: '#', sort: (a, b) => a.seq - b.seq, cell: (e) => <span className="num text-muted">{e.seq}</span> },
+    { key: 'ts', header: 'When (Dubai)', sort: (a, b) => a.ts.localeCompare(b.ts), cell: (e) => <time dateTime={e.ts} title={`UTC ${e.ts}`} className="num whitespace-nowrap">{formatDateTime(e.ts)}</time> },
+    { key: 'actor', header: 'Who', cell: (e) => <span>{e.actor?.display_name ?? 'System'}{e.on_behalf_of ? <span className="text-accent"> on behalf of {e.on_behalf_of.display_name}</span> : null}</span> },
+    { key: 'action', header: 'Action', sort: (a, b) => a.action.localeCompare(b.action), cell: (e) => <span className="num text-[13px]">{e.action}</span> },
+    { key: 'subject', header: 'Request', hideOnMobile: true, cell: (e) => <span className="num text-[13px]">{(e.data as { number?: string } | undefined)?.number ?? e.entity_type}</span> },
+    { key: 'hash', header: 'Hash', hideOnMobile: true, cell: (e) => <span className="num text-[12px] text-muted" title={e.hash}>{e.hash.slice(0, 10)}</span> },
+  ]
+  return (
+    <div>
+      <PageHeader eyebrow="Append-only record" title="Audit" sub="Every action, who did it and when. Each row is chained to the one before it, so a change anywhere is detectable." actions={<>
+        <Button variant="secondary" loading={verify.isPending} onClick={() => verify.run()}><ShieldCheck size={16} strokeWidth={1.5} />Verify hash chain</Button>
+        <Button asChild variant="secondary"><a href={api.auditCsvUrl()} download="preflight-audit.csv" style={{ textDecoration: 'none' }}><Download size={16} strokeWidth={1.5} />Export CSV</a></Button>
+      </>} />
+      {result && (
+        <div role="status" className={cn('flex items-center gap-3 border-b border-line px-5 py-3 text-[14px] md:px-8', result.ok ? 'bg-ok-wash text-ok' : 'bg-bad-wash text-bad')} data-testid="chain-result">
+          {result.ok ? <ShieldCheck size={18} /> : <ShieldX size={18} />}
+          {result.ok ? <span>Chain intact. <span className="num">{result.checked}</span> entries checked, head <span className="num">{result.head_hash.slice(0, 12)}</span>.</span> : <span>Chain broken at entry <span className="num">{result.first_bad_seq}</span>. Entries after it cannot be trusted.</span>}
+        </div>
+      )}
+      <div className="flex flex-wrap gap-3 border-b border-line px-5 py-3 md:px-8">
+        <Input aria-label="Search the audit log" placeholder="Search who, what, request number" value={q} onChange={(e) => setQ(e.target.value)} className="max-w-xs" />
+        <Input aria-label="Filter by action" placeholder="Action, for example step.approved" value={action} onChange={(e) => setAction(e.target.value)} className="num max-w-xs" />
+      </div>
+      {isLoading ? <RowsSkeleton rows={8} /> : <DataTable caption="Audit log" rows={rows} rowKey={(e) => String(e.seq)} columns={cols} initialSort={{ key: 'seq', dir: 'desc' }} empty={<EmptyState title="No entries" body="Nothing matches that search." />} />}
+    </div>
+  )
+}
