@@ -5,7 +5,7 @@
 # status: built | partial | left-out. A left-out row needs `reason`.
 B1:
   status: built
-  where: Go 1.23 and Fiber v3 API in apps/api.
+  where: Go and Fiber v3 API in apps/api. See the ADR on Go and Fiber.
 B2:
   status: built
   where: Hosted at https://preflight.atrix.dev on a single host with Docker compose; reviewers need no install.

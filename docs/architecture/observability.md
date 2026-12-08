@@ -8,6 +8,19 @@
 
 OpenTelemetry covers the Fiber handlers, pgx queries and River jobs. The `traceparent` of a command is stored on its outbox event, so the email, the Teams message and the projection that follow a click appear in the same trace in Tempo.
 
+```mermaid
+flowchart LR
+  click[Click in the browser] --> api[API command<br/>trace_id T]
+  api --> db[(Postgres<br/>outbox row carries traceparent T)]
+  db --> relay[Outbox relay]
+  relay --> nats[[NATS]]
+  nats --> notifier[Notifier<br/>span joins T]
+  notifier --> mail[Email in Mailpit]
+  api -- OTLP --> lgtm[Tempo, Loki, Prometheus]
+  notifier -- OTLP --> lgtm
+  lgtm --> grafana[Grafana dashboards and alerts]
+```
+
 ## Metrics
 
 | Group | Metrics |

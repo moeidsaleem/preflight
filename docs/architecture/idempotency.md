@@ -15,6 +15,22 @@ Every POST, PUT, PATCH and DELETE requires an `Idempotency-Key` header, a UUID t
 
 Keys expire after 24 hours.
 
+```mermaid
+sequenceDiagram
+  participant W as Web app
+  participant A as API
+  participant DB as Postgres
+  W->>A: POST approve, Idempotency-Key K, body B
+  A->>DB: begin, insert key K with hash(B)
+  A->>DB: change state, audit row, outbox row
+  A->>DB: store response under K, commit
+  A-->>W: 200
+  Note over W,A: the phone retries after a bad connection
+  W->>A: POST approve, Idempotency-Key K, body B
+  A->>DB: find K, same hash(B)
+  A-->>W: 200 stored response, nothing runs twice
+```
+
 ## Version checks
 
 Every request has a `version`. Commands send `If-Match: <version>`. Approve and reject also send the `revision_hash` the approver saw. If the amount changed in the meantime, the call fails with 412 `stale_revision`. An approver always approves exactly what they saw.

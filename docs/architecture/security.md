@@ -7,6 +7,23 @@
 - A user must already exist in the directory. The first sign-in matches by email and stores the OIDC subject. An unknown email gets 403.
 - MCP clients and other integrations use bearer access tokens issued by the same provider. The API accepts them on `/api/v1` and `/mcp`.
 
+```mermaid
+flowchart TD
+  A[Request arrives with session cookie or bearer token] --> B{Valid token from the issuer?}
+  B -- no --> X[401]
+  B -- yes --> C{User exists in the directory?}
+  C -- no --> Y[403]
+  C -- yes --> D[Resolve roles and active delegations]
+  D --> E{Allowed to call this operation?}
+  E -- no --> Z[403 forbidden]
+  E -- yes --> F[Query with the visibility filter in SQL]
+  F --> G{Sensitive request?}
+  G -- yes --> H[Only requester, approvers, Finance, COO]
+  G -- no --> I[Own, team, department or all by role]
+  H --> R[Response]
+  I --> R
+```
+
 ## Roles
 
 Roles are attributes on the user: manager, department head, IT approver, COO, finance, admin, auditor. Every person is also a requester. Roles come from the directory (SCIM groups in production, seed in the demo). They are checked on the server for every call. Hiding a button in the UI is never the control.
