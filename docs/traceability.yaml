@@ -1,4 +1,4 @@
-# Source of the requirements traceability table (docs/requirements.md).
+# Source of the requirements traceability table (docs/traceability.md).
 # One entry per row id in docs/requirements.md (D rows are numbered D1.. in order).
 # scripts/gen-traceability.mjs checks every endpoint against packages/contract/openapi.yaml and
 # searches test names (Go Test*, t.Run, Playwright/Vitest test/it) for each phrase in `tests`.

@@ -122,7 +122,7 @@ export function renderTable(rows) {
 
 export function run() {
   const { rows, errors, warnings, testCount } = buildTraceability();
-  writeBlock(path.join(docsDir, 'requirements.md'), 'traceability', renderTable(rows));
+  writeBlock(path.join(docsDir, 'traceability.md'), 'traceability', renderTable(rows));
   const notBuilt = rows.filter((r) => r.status !== 'built');
   writeBlock(path.join(docsDir, 'note.md'), 'left-out', notBuilt.length
     ? notBuilt.map((r) => `- **${r.id}** (${r.status}): ${mdEscape(r.text)} ${mdEscape(r.reason ?? r.where)}`).join('\n')

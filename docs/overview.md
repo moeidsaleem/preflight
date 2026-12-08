@@ -43,5 +43,5 @@ A single Go binary (Fiber v3) serves the API, the SCIM and MCP endpoints and the
 
 - The 60-second tour: [Tour](tour.md).
 - The 10-minute script for reviewers: [Demo guide](demo.md).
-- Every requirement and where it is built: [Requirements](requirements.md).
+- Every requirement and where it is built: [Requirements](traceability.md).
 - What was built, assumed and left out: [The one-page note](note.md).

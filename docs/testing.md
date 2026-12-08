@@ -37,7 +37,7 @@ Engine tests carry the words from the call. Examples:
 - `Nadia: not just anyone, Daniel is not on my list`
 - `Tom: nobody approves their own request`
 
-The [requirements table](requirements.md) links each requirement to the test names that prove it.
+The [requirements table](traceability.md) links each requirement to the test names that prove it.
 
 ## State machine tests
 

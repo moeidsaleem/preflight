@@ -16,7 +16,7 @@ const slugSeg = (s) => { slugger.reset(); return slugger.slug(s.replace(/\.md$/,
 
 const EXCLUDE = [/^state-machine\.md$/, /^inputs\//, /^BUILD\.md$/, /^README\.md$/, /^design-.*\.md$/, /^traceability\.yaml$/];
 const sidebarSlugs = [
-  'overview', 'tour', 'requirements', 'guides/requester', 'guides/line-manager', 'guides/it-approver', 'guides/coo',
+  'overview', 'tour', 'traceability', 'guides/requester', 'guides/line-manager', 'guides/it-approver', 'guides/coo',
   'guides/finance', 'guides/admin', 'guides/auditor', 'architecture', 'architecture/system', 'architecture/state-machine',
   'architecture/approval-engine', 'architecture/events', 'architecture/data-model', 'architecture/security',
   'architecture/idempotency', 'architecture/observability', 'api-reference', 'events-reference', 'mcp', 'ai', 'operations', 'runbook',

@@ -26,7 +26,7 @@ export default defineConfig({
       social: [{ icon: 'github', label: 'GitHub', href: 'https://github.com/moeidsaleem/preflight' }],
       sidebar: [
         section('1. Overview', [{ slug: 'overview' }, { slug: 'tour' }]),
-        section('2. Requirements', [{ slug: 'requirements' }]),
+        section('2. Requirements', [{ slug: 'traceability' }]),
         section('3. User guides', [
           { slug: 'guides/requester' }, { slug: 'guides/line-manager' }, { slug: 'guides/it-approver' },
           { slug: 'guides/coo' }, { slug: 'guides/finance' }, { slug: 'guides/admin' }, { slug: 'guides/auditor' },

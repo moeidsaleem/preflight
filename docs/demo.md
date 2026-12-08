@@ -1,6 +1,6 @@
 # Demo guide for reviewers
 
-A 10-minute script that shows every requirement. Each step says who to sign in as, what to do, and what you should see. The requirement ids are the rows of the [traceability table](requirements.md).
+A 10-minute script that shows every requirement. Each step says who to sign in as, what to do, and what you should see. The requirement ids are the rows of the [traceability table](traceability.md).
 
 ## Before you start
 
