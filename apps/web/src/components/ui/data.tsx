@@ -112,11 +112,11 @@ export function Stat({ label, value, sub, className }: { label: string; value: R
 export function Skeleton({ className }: { className?: string }) {
   return <div className={cn('skeleton h-4 w-full', className)} aria-hidden />
 }
-export function RowsSkeleton({ rows = 5 }: { rows?: number }) {
+export function RowsSkeleton({ rows = 5, tall = false }: { rows?: number; tall?: boolean }) {
   return (
     <div className="divide-y divide-line" role="status" aria-label="Loading">
       {Array.from({ length: rows }, (_, i) => (
-        <div key={i} className="flex items-center gap-4 px-5 py-4">
+        <div key={i} className={cn('flex items-center gap-4 px-5 py-4', tall && 'min-h-[7.25rem] items-start')}>
           <Skeleton className="size-7" />
           <div className="flex-1 space-y-2"><Skeleton className="h-3.5 w-2/3" /><Skeleton className="h-3 w-1/3" /></div>
           <Skeleton className="h-4 w-20" />

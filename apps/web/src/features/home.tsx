@@ -48,7 +48,7 @@ export default function Home() {
       <div className="grid grid-cols-[minmax(0,1fr)] md:grid-cols-2 md:divide-x md:divide-line rtl:md:divide-x-reverse">
         <section aria-labelledby="waiting-h">
           <div className="flex items-center justify-between px-5 py-4 md:px-8"><h2 id="waiting-h" className="text-[16px]">{t('home.waiting')}</h2><Link to="/inbox" className="inline-flex items-center gap-1 text-[13px]">{t('ui.allApprovals')} <ArrowRight size={13} className="flip-rtl" /></Link></div>
-          {waiting.isLoading ? <RowsSkeleton rows={3} /> : cards.length === 0 ? (
+          {waiting.isLoading ? <RowsSkeleton rows={5} tall /> : cards.length === 0 ? (
             <EmptyState title={t('home.allclear')} body="Nothing is waiting for you right now." />
           ) : (
             <ul className="border-t border-line">
@@ -71,7 +71,7 @@ export default function Home() {
         </section>
         <section aria-labelledby="mine-h" className="max-md:border-t max-md:border-line">
           <div className="flex items-center justify-between px-5 py-4 md:px-8"><h2 id="mine-h" className="text-[16px]">{t('home.mine')}</h2><Link to="/requests" search={{ scope: 'mine' }} className="inline-flex items-center gap-1 text-[13px]">{t('ui.allRequests')} <ArrowRight size={13} className="flip-rtl" /></Link></div>
-          {mine.isLoading ? <RowsSkeleton rows={3} /> : (mine.data?.items.length ?? 0) === 0 ? (
+          {mine.isLoading ? <RowsSkeleton rows={6} /> : (mine.data?.items.length ?? 0) === 0 ? (
             <EmptyState title="No requests yet" body="Raise a request before you spend. It takes about a minute." action={<Button asChild><Link to="/requests/new">{t('nav.new')}</Link></Button>} />
           ) : (
             <div className="border-t border-line">{mine.data!.items.slice(0, 6).map((r) => <RequestRow key={r.id} r={r} />)}</div>
