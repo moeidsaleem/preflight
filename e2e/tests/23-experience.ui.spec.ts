@@ -60,7 +60,8 @@ test("key screens render without console errors or 5xx", async ({ page }, info) 
   await signIn(page, "nadia.frost");
   for (const p of ["/", "/requests", "/inbox", "/dashboard", "/projects", "/delegation", "/finance", "/audit", "/admin", "/demo"]) {
     await page.goto(p); await page.waitForLoadState("load");
-    await expect(page.locator("main")).toBeVisible();
+    await expect(page.getByRole("heading").first()).toBeVisible();
+    await expect(page.getByText(/Something went wrong|Application error/i)).toHaveCount(0);
   }
   await shot(page, "25-last-screen", info);
   expect(errors).toEqual([]);

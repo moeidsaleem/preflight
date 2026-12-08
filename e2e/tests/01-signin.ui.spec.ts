@@ -1,7 +1,7 @@
 import { test, expect } from "@playwright/test";
 import { signIn, signOut } from "../lib/auth";
 import { BASE_URL } from "../lib/env";
-import { watchConsole, shot } from "../lib/ui";
+import { watchConsole, shot, openAccountMenu } from "../lib/ui";
 
 // Point 1: sign-in via Keycloak as each role; no password inside Preflight; sign-out.
 const ROLES: [string, string][] = [
@@ -23,9 +23,11 @@ for (const [handle, role] of ROLES) {
   test(`sign in and out as ${handle} (${role})`, async ({ page }) => {
     const errors = watchConsole(page);
     await signIn(page, handle);
+    await openAccountMenu(page);
     await expect(page.getByTestId("user-menu")).toBeVisible();
     await expect(page.locator("input[type=password]")).toHaveCount(0);
     if (handle === "nadia.frost") await shot(page, "01-home-coo");
+    await page.keyboard.press("Escape");
     await signOut(page);
     await page.goto(BASE_URL + "/requests");
     await expect(page).toHaveURL(/\/realms\/preflight\/|\/sign-in/);

@@ -14,7 +14,7 @@ test("manager is emailed; the link never acts on GET; a Teams payload is recorde
   const d = await grace.raise({ title: uniq("Mailpit approval check"), category_id: cat(env, /^Site Equipment/).id, amount: { amount_minor: USD(1_200), currency: "USD" }, term_months: 1, no_quote_reason: "Parts." });
   const mgrName = d.steps.find((s: Json) => s.status === "pending").approver.display_name;
   const mgr = (await grace.users()).find((u) => u.display_name === mgrName)!;
-  const mail = await waitForMail(mgr.email, /approval|approve|Mailpit approval check/i, since);
+  const mail = await waitForMail(mgr.email, new RegExp(d.number), since);
   const m = await body(mail.ID);
   expect(m.Text + m.HTML).toContain(d.number);
   const link = await firstLink(mail.ID, new RegExp(BASE_URL.replace(/[.]/g, "\\.")));

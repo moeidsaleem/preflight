@@ -27,3 +27,8 @@ export async function shot(page: Page, name: string, info?: TestInfo) {
 }
 
 export const isMobile = (page: Page) => (page.viewportSize()?.width ?? 1440) < 600;
+
+/** On the phone the account block lives behind the "More" button. */
+export async function openAccountMenu(page: Page) {
+  if (isMobile(page)) await page.getByRole("button", { name: "More" }).click();
+}
