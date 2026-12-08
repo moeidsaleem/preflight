@@ -11,6 +11,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"strings"
+	"sync"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -43,6 +44,7 @@ func goodInput() map[string]any {
 type srv struct {
 	*httptest.Server
 	calls atomic.Int32
+	mu    sync.Mutex
 	last  []byte
 	hdr   http.Header
 }
@@ -51,8 +53,10 @@ func newSrv(t *testing.T, h func(n int, w http.ResponseWriter)) *srv {
 	s := &srv{}
 	s.Server = httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		n := int(s.calls.Add(1))
-		s.last, _ = io.ReadAll(r.Body)
-		s.hdr = r.Header.Clone()
+		b, _ := io.ReadAll(r.Body)
+		s.mu.Lock()
+		s.last, s.hdr = b, r.Header.Clone()
+		s.mu.Unlock()
 		h(n, w)
 	}))
 	t.Cleanup(s.Close)
