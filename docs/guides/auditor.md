@@ -12,7 +12,7 @@ Open **Audit**. Filter by person, request, action, project or date. Each row sho
 
 ## Verify the chain
 
-Every audit row stores a hash of its content and of the row before it. Choose **Verify chain**. Preflight recomputes every hash. A pass means no row was changed, removed or inserted. A failure names the first row that does not match. Treat a failure as an incident.
+Every audit row stores a hash of its content and of the row before it. Choose **Verify hash chain**. Preflight recomputes every hash. A pass means no row was changed, removed or inserted. A failure names the first row that does not match. Treat a failure as an incident.
 
 ## Export
 

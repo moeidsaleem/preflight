@@ -65,7 +65,7 @@ As Nadia, open Delegation. Name Omar for the next three days: accepted. Try Dani
 
 ### 9. Finance (7:00)
 
-As Tom, open Finance: approved, invoiced, paid and unpaid. Upload an invoice. The AI reads it and suggests the matching request with reasons. Confirm. As Sofia (not the requester), mark it paid with the invoice reference. R5, O1, D3.
+As Tom, open Finance: approved, invoiced, paid and unpaid. Upload an invoice. The AI reads it and suggests the matching request with reasons. Confirm. Open the request, choose Mark as paid, enter the invoice reference and Record payment. The payer cannot be the requester. R5, O1, D3.
 
 ### 10. The whole picture (8:00)
 
@@ -73,7 +73,7 @@ As Nadia, open the Dashboard. Spend by department, project, trip, category and s
 
 ### 11. Audit (8:45)
 
-As Elena, open Audit. Every action shows who and when. Choose Verify chain: it passes. Export CSV and open it. R18, D9.
+As Elena, open Audit. Every action shows who and when. Choose Verify hash chain: it passes. Export CSV and open it. R18, D9.
 
 ### 12. Assistant, observability, docs (9:30)
 

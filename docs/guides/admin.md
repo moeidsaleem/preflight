@@ -38,7 +38,7 @@ Set the Teams webhook and the email sender. Reminder and escalation timing follo
 
 Shows the last sync, joiners, leavers and any error. See [Operations](../operations.md) for setup.
 
-## Dead letters
+## Dead letters (the Queue tab)
 
 If a consumer fails after retries, the event lands here. Inspect it, fix the cause and **Replay**. You can also rebuild the dashboard projections from the event log.
 

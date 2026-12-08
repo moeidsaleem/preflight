@@ -4,25 +4,27 @@ You see everything that is approved, invoiced and paid, and you release payment 
 
 ## The Finance view
 
-Open **Finance**. Requests are in four groups with ageing:
+Open **Finance**. The top shows approved but unpaid spend, paid spend and the ageing of what is owed. Tabs filter the list by stage:
 
-- **Approved**, waiting for an invoice.
-- **Invoiced**, waiting for payment.
+- **Unpaid**: everything approved and not yet paid.
+- **Approved**: waiting for an invoice.
+- **Invoiced**: waiting for payment.
 - **Paid**.
-- **Revision to acknowledge**, where a request went up within the tolerance and needs your acknowledgement.
+
+Revisions that went up within the tolerance wait for your acknowledgement on the request page.
 
 ## Match an invoice
 
 1. Choose **Upload invoice** and add the PDF or photo.
 2. The AI reads supplier, amount, dates and reference, and ranks approved requests that fit. Each suggestion shows reasons: supplier, amount, reference, date and project.
-3. Check the suggestion. **Confirm match** or **Reject**. The AI never confirms, and never pays.
+3. Check the suggestion. **Confirm match** or **Not a match**. The AI never confirms, and never pays.
 4. If the invoice is above the approved amount, the suggestion says a revision is needed first. The requester revises. If it is within 10 percent, you acknowledge.
 
 ## Record payment
 
-1. Open the request and choose **Mark paid**.
+1. Open the request and choose **Mark as paid**.
 2. Enter the invoice reference, the paid amount, currency and date. The paid amount can differ from the approved amount, for example because of the exchange rate. Both are kept.
-3. The person who marks it paid cannot be the requester.
+3. Choose **Record payment**. The person who records it cannot be the requester.
 
 ## Acknowledge a small revision
 
