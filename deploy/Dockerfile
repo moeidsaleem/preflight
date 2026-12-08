@@ -39,7 +39,7 @@ FROM golang:${GO_VERSION}-alpine AS api
 ARG MAIN_PKG=./cmd/api
 ARG GO_TAGS=webembed
 # Where the Go code expects the embedded dist (see apps/api web embed file).
-ARG WEB_EMBED_DIR=apps/api/internal/webdist
+ARG WEB_EMBED_DIR=apps/api/internal/webdist/dist
 WORKDIR /src
 ENV CGO_ENABLED=0 GOFLAGS=-trimpath
 COPY apps/api/go.mod apps/api/go.sum* apps/api/

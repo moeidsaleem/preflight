@@ -6,8 +6,9 @@ dist
 .env.*
 !.env.example
 apps/api/bin
-apps/api/internal/webdist/*
-!apps/api/internal/webdist/.gitkeep
+!apps/api/internal/webdist/dist
+apps/api/internal/webdist/dist/*
+!apps/api/internal/webdist/dist/.gitkeep
 playwright-report
 test-results
 screenshots/out
