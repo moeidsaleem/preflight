@@ -94,7 +94,7 @@ export function CountUp({ to, format = (n) => Math.round(n).toLocaleString('en-U
     const c = animate(from.current, to, { duration: 0.6, ease: [0.22, 1, 0.36, 1], onUpdate: (n) => { from.current = n; setV(n) } })
     return () => c.stop()
   }, [to, reduce])
-  return <span aria-label={format(to)}><span aria-hidden>{format(v)}</span></span>
+  return <span data-value={to}>{format(v)}</span>
 }
 
 /* ---------- Stat ---------- */
