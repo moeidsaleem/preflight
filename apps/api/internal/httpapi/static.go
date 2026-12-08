@@ -1,17 +1,54 @@
 package httpapi
 
 import (
+	"bytes"
+	"crypto/sha256"
+	"encoding/base64"
 	"io/fs"
 	"mime"
 	"os"
 	"path"
 	"path/filepath"
+	"regexp"
 	"strings"
+	"sync"
 
 	"github.com/gofiber/fiber/v3"
 )
 
-const csp = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; worker-src 'self' blob:; frame-ancestors 'none'; base-uri 'self'; form-action 'self'"
+var (
+	cspMu        sync.RWMutex
+	scriptHashes []string
+)
+
+func currentCSP() string {
+	cspMu.RLock()
+	defer cspMu.RUnlock()
+	src := "'self'"
+	for _, h := range scriptHashes {
+		src += " '" + h + "'"
+	}
+	return "default-src 'self'; script-src " + src + "; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; worker-src 'self' blob:; frame-ancestors 'none'; base-uri 'self'; form-action 'self'"
+}
+
+var inlineScript = regexp.MustCompile(`(?s)<script(?:\s[^>]*)?>(.*?)</script>`)
+var scriptWithSrc = regexp.MustCompile(`(?i)<script[^>]*\ssrc=`)
+
+// allowInlineScripts reads the built index.html and allows exactly the inline scripts it contains (the theme and language
+// bootstrap that must run before first paint), by hash. Nothing else inline is allowed.
+func allowInlineScripts(index []byte) {
+	var hs []string
+	for _, m := range inlineScript.FindAllSubmatch(index, -1) {
+		if scriptWithSrc.Match(m[0][:min(len(m[0]), 200)]) && len(bytes.TrimSpace(m[1])) == 0 {
+			continue
+		}
+		sum := sha256.Sum256(m[1])
+		hs = append(hs, "sha256-"+base64.StdEncoding.EncodeToString(sum[:]))
+	}
+	cspMu.Lock()
+	scriptHashes = hs
+	cspMu.Unlock()
+}
 
 // SecurityHeaders for every response. HSTS belongs to the TLS proxy.
 func SecurityHeaders(c fiber.Ctx) error {
@@ -20,7 +57,7 @@ func SecurityHeaders(c fiber.Ctx) error {
 	c.Set("X-Frame-Options", "DENY")
 	c.Set("Permissions-Policy", "camera=(), microphone=(), geolocation=()")
 	if !strings.HasPrefix(c.Path(), "/docs") {
-		c.Set("Content-Security-Policy", csp)
+		c.Set("Content-Security-Policy", currentCSP())
 	}
 	return c.Next()
 }
@@ -75,6 +112,9 @@ func MountSPA(app *fiber.App, dist fs.FS) {
 			return c.Type("html").SendString("<!doctype html><title>Preflight</title><p>Preflight API is running. The web app is not embedded in this build.</p>")
 		})
 		return
+	}
+	if idx, err := fs.ReadFile(dist, "index.html"); err == nil {
+		allowInlineScripts(idx)
 	}
 	serve := func(c fiber.Ctx) error {
 		p := path.Clean("/" + c.Path())
