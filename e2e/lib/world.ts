@@ -50,3 +50,17 @@ export const pendingHandle = (step: Json) => {
   if (!h) throw new Error(`unknown approver ${step.approver.display_name}; call rememberHandles first`);
   return h;
 };
+
+/** Approve everything waiting for this approver so a new request is the only card in their inbox. */
+export async function drain(approver: Api): Promise<number> {
+  let n = 0;
+  for (let guard = 0; guard < 60; guard++) {
+    const cards = await approver.waiting();
+    if (!cards.length) return n;
+    for (const c of cards) {
+      const r = await approver.post(`/approvals/${c.step.id}/approve`, { revision_hash: c.request.revision.content_hash, confirm_hold: true }, { ifMatch: c.request.version });
+      if (r.status === 200) n++;
+    }
+  }
+  return n;
+}

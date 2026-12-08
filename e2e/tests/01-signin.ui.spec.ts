@@ -38,5 +38,5 @@ test("wrong password is refused by Keycloak", async ({ page }) => {
   await page.locator("#username").fill("nadia.frost");
   await page.locator("#password").fill("not-the-password");
   await page.locator("#kc-login").click();
-  await expect(page.locator("#input-error, .alert-error, [class*=alert]").first()).toBeVisible();
+  await expect(page.getByText(/Invalid username or password/i)).toBeVisible();
 });

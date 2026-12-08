@@ -9,27 +9,30 @@ test("Leila raises an IT request with a quote through the wizard", async ({ page
   const errors = watchConsole(page);
   const since = new Date();
   await signIn(page, "leila.haddad");
-  await page.getByTestId("nav-new").click();
+  await page.getByTestId("nav-new").first().click();
   await expect(page.getByTestId("wizard")).toBeVisible();
   await shot(page, "02-wizard-start", info);
 
-  await page.getByTestId("wizard-category").click();
-  await page.getByRole("option", { name: /IT and Software/ }).click();
-  await page.getByTestId("wizard-title").fill(`Fortinet renewal ${Date.now().toString(36)}`);
-  await page.getByTestId("wizard-currency").click();
-  await page.getByRole("option", { name: /CDF/ }).click();
-  await page.getByTestId("wizard-quote-input").setInputFiles(new URL("../fixtures/quote-lubumbashi-bureautique.pdf", import.meta.url).pathname);
-
-  const ai = await (await page.request.get("/version")).json();
-  if (ai.ai_enabled) {
-    await expect(page.getByTestId("ai-prefill")).toBeVisible({ timeout: 60_000 });
-    await expect(page.getByTestId("wizard-amount")).not.toHaveValue("");
-    await shot(page, "02-wizard-ai-prefill", info);
-  } else {
-    await page.getByTestId("wizard-amount").fill("20000000");
-  }
-  await expect(page.getByTestId("usd-at-locked-rate")).toContainText(/USD\s?[\d,]+/);
+  // 1 category, 2 project (IT needs one), 3 quote, 4 amount, 5 review
+  await page.locator('[data-testid="wizard-category"][data-code="IT_SW"]').click();
   await page.getByTestId("wizard-next").click();
+  await page.locator("#target").click();
+  await page.getByRole("option", { name: /Kolwezi Plant Connectivity/ }).click();
+  await page.getByTestId("wizard-next").click();
+
+  await page.getByTestId("wizard-quote-input").setInputFiles(new URL("../fixtures/quote-lubumbashi-bureautique.pdf", import.meta.url).pathname);
+  await expect(page.getByTestId("ai-prefill")).toBeVisible({ timeout: 60_000 });
+  await shot(page, "02-wizard-ai-prefill", info);
+  await page.getByTestId("wizard-next").click();
+
+  // amount, currency and supplier are prefilled from the quote; the title is ours
+  await page.getByTestId("wizard-title").fill(`Bureautique licences ${Date.now().toString(36)}`);
+  await expect(page.getByTestId("wizard-amount")).not.toHaveValue("");
+  await expect(page.getByTestId("wizard-currency")).toContainText("CDF");
+  await expect(page.getByTestId("usd-at-locked-rate")).toContainText(/USD\s?[\d,]+/);
+  await shot(page, "02-wizard-amount", info);
+  await page.getByTestId("wizard-next").click();
+
   await expect(page.getByTestId("route-preview")).toBeVisible();
   await expect(page.getByTestId("route-preview")).toContainText(/IT/);
   await shot(page, "02-route-preview", info);
@@ -42,7 +45,7 @@ test("Leila raises an IT request with a quote through the wizard", async ({ page
   // Point 3: the manager is emailed (Mailpit). The email carries a link, not an action.
   const me = await Api.as("leila.haddad");
   const waiting = (await me.get("/requests", { scope: "mine", limit: 1 })).body.items[0];
-  const mgrName = waiting.rail?.next_approver?.display_name ?? (await me.detail(waiting.id)).steps.find((s: any) => s.status === "pending").approver.display_name;
+  const mgrName = (await me.detail(waiting.id)).steps.find((s: any) => s.status === "pending").approver.display_name;
   const mgr = (await me.users()).find((u) => u.display_name === mgrName)!;
   const mail = await waitForMail(mgr.email, /./, since);
   expect(mail.Subject).toMatch(/approv/i);
