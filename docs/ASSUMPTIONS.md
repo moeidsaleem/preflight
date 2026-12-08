@@ -75,7 +75,14 @@ Each worker appends under its own heading at the bottom. Product decisions come 
 
 ## ai
 
-(Appended by the ai worker.)
+- **Model and transport.** Quote and invoice reading uses `claude-sonnet-5-5` through the Messages API with plain `net/http` and a forced tool call (flat JSON schema). The model id can be overridden with `AI_MODEL`.
+- **Feature switch.** `ANTHROPIC_API_KEY` set means live reading. No key and `DEMO_MODE=true` means a deterministic sample reading (`demo: true`, the UI says so) so the demo works offline. No key and not demo means the feature is off (`503` on `/extract`, prefill hidden).
+- **Nothing the model says is trusted.** Amounts are re-parsed into integer minor units, dates must be real, text that reads like an instruction is dropped and flagged, and a person confirms the prefill. Documents are limited to 10 MB and the type is taken from the bytes.
+- **Matching tolerance.** An invoice within 5 percent of the approved amount in the same currency scores as an amount match (separate from the revision tolerance, which is policy). A different currency is never compared without the locked rate, so it only ever reaches "review".
+- **Matching never pays.** It returns ranked candidates with reasons and a recommended action; Finance confirms a match and marks paid as separate audited actions.
+- **MCP confirmation.** Approve and reject are two calls: a preview with a signed five-minute token, then the decision. Chosen over MCP elicitation because elicitation is optional for clients. The token's nonce is the idempotency key. Without `MCP_CONFIRM_KEY` the signing key is random per process, so a restart voids pending previews.
+- **MCP identity.** The token is validated by the same OIDC verifier as the API and mapped to a user by email. No tool takes a user id. A request you may not see answers exactly like one that does not exist.
+- **Invented fixtures.** Six sample quotes and invoices (PDF and PNG) with fictional suppliers live in `apps/api/internal/ai/testdata`; one carries hidden injection text and one PNG is a poor scan.
 
 ## infra
 
