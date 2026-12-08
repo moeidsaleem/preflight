@@ -18,7 +18,7 @@ test("Leila raises an IT request with a quote through the wizard", async ({ page
   await page.getByTestId("wizard-title").fill(`Fortinet renewal ${Date.now().toString(36)}`);
   await page.getByTestId("wizard-currency").click();
   await page.getByRole("option", { name: /CDF/ }).click();
-  await page.getByTestId("wizard-quote-input").setInputFiles(new URL("../fixtures/quote-cdf.pdf", import.meta.url).pathname);
+  await page.getByTestId("wizard-quote-input").setInputFiles(new URL("../fixtures/quote-lubumbashi-bureautique.pdf", import.meta.url).pathname);
 
   const ai = await (await page.request.get("/version")).json();
   if (ai.ai_enabled) {

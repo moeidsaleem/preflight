@@ -3,8 +3,8 @@ import { Api, type Json } from "../lib/api";
 import { loadEnv, cat, uniq, USD, rememberHandles, approveAll, type Env } from "../lib/world";
 
 // Points 12, 13, 16: trip with four travellers, project roll-up, multi-year contract, split purchase.
-let env: Env; let a: Api;
-test.beforeAll(async () => { a = await Api.as("hassan.idris"); rememberHandles(await a.users()); env = await loadEnv(a); });
+let env: Env; let a: Api; let coo: Api;
+test.beforeAll(async () => { a = await Api.as("hassan.idris"); coo = await Api.as("nadia.frost"); rememberHandles(await a.users()); env = await loadEnv(a); });
 
 test("12. trip with four travellers: trip total correct; travel threshold differs from COO threshold", async () => {
   const lead = await Api.as("joseph.mwangi");
@@ -20,8 +20,8 @@ test("12. trip with four travellers: trip total correct; travel threshold differ
     ids.push(d.id);
     expect(d.steps.some((s: Json) => s.kind === "coo" && s.status !== "skipped"), "3,100 is below the travel threshold: no COO step").toBe(false);
   }
-  const p = (await lead.get(`/projects/${trip.body.id}`)).body;
-  expect(p.committed_usd_minor).toBe(per.reduce((x, y) => x + y, 0));
+  const total = per.reduce((x, y) => x + y, 0);
+  await expect.poll(async () => (await coo.get(`/projects/${trip.body.id}`)).body.committed_usd_minor, { message: "trip total is the sum of the four travellers (projection catches up)", timeout: 20_000 }).toBe(total);
   // a single 12,000 travel request crosses the travel threshold (10,000) but a 7,000 IT request would not stay below the COO's 5,000
   const big = await a.raise({ title: uniq("Trade mission charter flight"), category_id: cat(env, /^Travel/).id, amount: { amount_minor: USD(12_000), currency: "USD" }, term_months: 1, no_quote_reason: "Charter broker quote." });
   expect(big.steps.some((s: Json) => s.kind === "coo")).toBe(true);
@@ -32,11 +32,10 @@ test("12. trip with four travellers: trip total correct; travel threshold differ
 test("13. project roll-up answers: what has the finance system cost us in total", async () => {
   const atlas = await a.project("ATLAS");
   const it = cat(env, /^IT and Software/);
-  const before = (await a.get(`/projects/${atlas.id}`)).body;
+  const before = (await coo.get(`/projects/${atlas.id}`)).body;
   const d = await a.raise({ title: uniq("ATLAS integration partner"), category_id: it.id, project_id: atlas.id, amount: { amount_minor: USD(1_000), currency: "USD" }, term_months: 1, no_quote_reason: "Existing partner." });
-  const after = (await a.get(`/projects/${atlas.id}`)).body;
-  expect(after.committed_usd_minor - before.committed_usd_minor).toBe(USD(1_000));
-  const sum = (await a.get("/dashboard/summary", { group_by: "project" })).body;
+  await expect.poll(async () => (await coo.get(`/projects/${atlas.id}`)).body.committed_usd_minor - before.committed_usd_minor, { timeout: 20_000 }).toBe(USD(1_000));
+  const sum = (await coo.get("/dashboard/summary", { group_by: "project" })).body;
   const row = JSON.stringify(sum);
   expect(row).toMatch(/ATLAS/i);
   expect(d.project?.id ?? d.revision).toBeTruthy();

@@ -39,7 +39,7 @@ test("a click produces a trace that reaches the email, and business metrics exis
   expect(prom.status).toBe(200);
   const j = (await prom.json()) as { data: { result: unknown[] } };
   expect(j.data.result.length, "preflight_requests_submitted_total has samples").toBeGreaterThan(0);
-  const tempo = await fetch(`${GRAFANA_URL}/api/datasources/proxy/uid/pf-tempo/api/search?tags=${encodeURIComponent("service.name=preflight-app")}&limit=5`);
+  const tempo = await fetch(`${GRAFANA_URL}/api/datasources/proxy/uid/pf-tempo/api/search?tags=${encodeURIComponent("service.name=preflight-api")}&limit=5`);
   expect(tempo.status).toBe(200);
   expect(((await tempo.json()) as { traces: unknown[] }).traces.length).toBeGreaterThan(0);
 });

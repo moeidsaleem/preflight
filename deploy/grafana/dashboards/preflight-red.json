@@ -346,7 +346,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "sum(count_over_time({service_name=\"preflight-app\"} | json | level=\"ERROR\" [5m]))",
+          "expr": "sum(count_over_time({service_name=\"preflight-api\"} | json | level=\"ERROR\" [5m]))",
           "datasource": {
             "type": "loki",
             "uid": "pf-loki"

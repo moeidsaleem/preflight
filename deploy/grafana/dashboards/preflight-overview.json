@@ -252,7 +252,7 @@
               "operator": "=",
               "scope": "resource",
               "value": [
-                "preflight-app"
+                "preflight-api"
               ],
               "valueType": "string"
             }
@@ -289,7 +289,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "{service_name=\"preflight-app\"}",
+          "expr": "{service_name=\"preflight-api\"}",
           "datasource": {
             "type": "loki",
             "uid": "pf-loki"

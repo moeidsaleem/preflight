@@ -2,7 +2,7 @@ import { test, expect } from "@playwright/test";
 import { Api, type Json } from "../lib/api";
 import { loadEnv, cat, uniq, USD, type Env } from "../lib/world";
 import { waitForMail, firstLink, body } from "../lib/mailpit";
-import { BASE_URL, MAILPIT_URL } from "../lib/env";
+import { BASE_URL } from "../lib/env";
 
 // Point 3: manager gets email (Mailpit) and Teams payload; link opens a confirm screen (no action on GET);
 // reminder then escalation after the SLA.
@@ -27,10 +27,10 @@ test("manager is emailed; the link never acts on GET; a Teams payload is recorde
   expect([200, 410]).toContain(card.status);
   expect((await grace.detail(d.id)).status).toMatch(/submitted|in_review/);
 
-  const notes = (await mgrApi.get("/notifications")).body;
-  const teams = JSON.stringify(notes);
-  expect(teams).toMatch(/adaptive|AdaptiveCard|teams/i);
-  expect(MAILPIT_URL).toBeTruthy();
+  const cards = ((await admin.get("/admin/notifications", { channel: "teams" })).body as Json[]).filter((n) => n.request_id === d.id);
+  expect(cards.length, "a Teams card is stored for the approver").toBeGreaterThan(0);
+  expect(JSON.stringify(cards[0].payload)).toMatch(/AdaptiveCard/);
+  expect(((await mgrApi.get("/notifications")).body as Json[]).some((n) => n.request_id === d.id), "in-app notification too").toBe(true);
 });
 
 test("reminder and escalation fire after the SLA (policy with a zero-hour SLA, demo clock)", async () => {

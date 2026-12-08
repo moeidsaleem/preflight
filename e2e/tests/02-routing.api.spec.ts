@@ -137,13 +137,14 @@ test.describe("rejection", () => {
 });
 
 test("2b. AI quote reading prefills amount, supplier and currency (when AI is on)", async () => {
-  const v = (await leila.get("/version")).body ?? (await fetch(new URL("/version", process.env.BASE_URL ?? "http://localhost:8088")).then((r) => r.json()));
-  test.skip(!v.ai_enabled, "AI is switched off on this deployment (no ANTHROPIC_API_KEY): the feature degrades cleanly");
+  const v = await fetch(new URL("/version", process.env.BASE_URL ?? "http://localhost:8088")).then((r) => r.json());
+  test.skip(!v.ai_enabled && !v.demo_mode, "AI is switched off on this deployment (no key, no demo reader)");
   const form = new FormData();
-  form.set("file", new Blob([readFileSync(new URL("../fixtures/quote-cdf.pdf", import.meta.url))], { type: "application/pdf" }), "quote-cdf.pdf");
+  form.set("file", new Blob([readFileSync(new URL("../fixtures/quote-lubumbashi-bureautique.pdf", import.meta.url))], { type: "application/pdf" }), "quote-lubumbashi-bureautique.pdf");
   const r = await leila.req("POST", "/extract", { body: form });
   expect(r.status, JSON.stringify(r.body)).toBe(200);
-  expect(r.body.currency ?? r.body.amount?.currency).toBe("CDF");
-  expect(String(r.body.supplier ?? r.body.vendor)).toMatch(/\w/);
-  expect(r.body.confidence ?? r.body.fields).toBeTruthy();
+  expect(r.body.fields.amount.value.currency).toBe("CDF");
+  expect(r.body.fields.amount.value.amount_minor).toBe(1_425_000_000);
+  expect(r.body.fields.supplier.value).toMatch(/Lubumbashi Bureautique/);
+  expect(r.body.confidence).toBeGreaterThan(0.5);
 });

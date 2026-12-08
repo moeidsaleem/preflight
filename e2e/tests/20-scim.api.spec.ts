@@ -29,9 +29,9 @@ test("joiner is created, can sign in and appears in users; leaver hands pending 
   const admin = await Api.as("karim.saleh");
   const env: Env = await loadEnv(admin);
   const lucas = await Api.as("lucas.mbeki");
-  const set = await admin.req("PATCH", `/admin/users/${(await admin.userByHandle("lucas.mbeki")).id}`, { body: { manager_id: created!.id, roles: ["requester"] } });
-  expect(set.status, JSON.stringify(set.body)).toBe(200);
   const old = (await lucas.me()).user.manager_id;
+  const set = await admin.req("PATCH", `/admin/users/${(await admin.userByHandle("lucas.mbeki")).id}`, { body: { manager_id: created!.id } });
+  expect(set.status, JSON.stringify(set.body)).toBe(200);
   try {
     const d = await lucas.raise({ title: uniq("Pending with leaver"), category_id: cat(env, /^Site Equipment/).id, amount: { amount_minor: USD(500), currency: "USD" }, term_months: 1, no_quote_reason: "Parts." });
     expect(d.steps.find((s: Json) => s.status === "pending")?.approver.display_name).toContain("Leaver");

@@ -193,7 +193,7 @@ services:
       DOCS_DIR: /srv/docs
       OTEL_EXPORTER_OTLP_ENDPOINT: http://preflight-lgtm:4318
       OTEL_EXPORTER_OTLP_PROTOCOL: http/protobuf
-      OTEL_SERVICE_NAME: preflight-app
+      OTEL_SERVICE_NAME: preflight-api
       OTEL_RESOURCE_ATTRIBUTES: deployment.environment=maximus
       LOG_LEVEL: ${LOG_LEVEL:-info}
     volumes:

@@ -27,16 +27,19 @@ test("Finance queue shows the pipeline; mark paid with an invoice reference", as
 });
 
 test("AI invoice match suggests the approved request; Finance confirms", async () => {
-  const v = await fetch(new URL("/version", process.env.BASE_URL ?? "http://localhost:8088")).then((r) => r.json());
-  test.skip(!v.ai_enabled, "AI is off on this deployment");
-  const d = await req.raise({ title: uniq("Kolwezi generator service"), vendor: "Kolwezi Power Services SARL", category_id: cat(env, /^Facilities/).id, amount: { amount_minor: USD(4_200), currency: "USD" }, term_months: 1, no_quote_reason: "Service contract." });
+  // The Meridian Assay invoice (AED 22,680, ref PO-LUB-0147) is the AI fixture; raise and approve the request it belongs to.
+  const d = await req.raise({ title: uniq("Assay laboratory certification, Lubumbashi"), vendor: "Meridian Assay FZE", description: "PO-LUB-0147", category_id: cat(env, /^Professional Services/).id, amount: { amount_minor: 2_268_000, currency: "AED" }, term_months: 1, no_quote_reason: "Laboratory tariff." });
   await approveAll(req, d.id);
   const form = new FormData();
-  form.set("file", new Blob([readFileSync(new URL("../fixtures/invoice-generator.pdf", import.meta.url))], { type: "application/pdf" }), "invoice-generator.pdf");
+  form.set("file", new Blob([readFileSync(new URL("../fixtures/invoice-meridian-assay.pdf", import.meta.url))], { type: "application/pdf" }), "invoice-meridian-assay.pdf");
   const up = await tom.req("POST", "/finance/invoices", { body: form });
+  test.skip(up.status === 503 || up.status === 501, "AI is off on this deployment");
   expect(up.status, JSON.stringify(up.body)).toBe(201);
-  const m = (up.body.matches as Json[] | undefined)?.find((x) => x.request_id === d.id);
-  expect(m, "invoice matched to the approved request").toBeTruthy();
-  const ok = await tom.post(`/finance/invoices/${up.body.attachment?.id ?? up.body.attachment_id}/matches/${d.id}`, { decision: "confirm" });
-  expect(ok.status).toBe(200);
+  expect(up.body.matches.length, "at least one suggested match").toBeGreaterThan(0);
+  const best = up.body.matches.find((m: Json) => m.request_id === d.id) ?? up.body.matches[0];
+  expect(best.request_id, "the request we just approved is the best match").toBe(d.id);
+  expect(best.status).toBe("suggested");
+  expect(best.score).toBeGreaterThan(0.5);
+  const ok = await tom.post(`/finance/invoices/${up.body.attachment.id}/matches/${best.request_id}`, { decision: "confirm" });
+  expect(ok.status, JSON.stringify(ok.body)).toBe(200);
 });

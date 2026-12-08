@@ -43,7 +43,7 @@ write("preflight-red", dash("pf-red", "Preflight: RED per endpoint", [
     { expr: `histogram_quantile(0.99, sum by (le, http_route) (rate(${dur}_bucket[5m])))`, legendFormat: "p99 {{http_route}}" },
   ], { x: 0, y: 12, w: 24, unit: "s" }),
   panel("Status codes", `sum by (http_response_status_code) (rate(${dur}_count[5m]))`, { x: 0, y: 20, unit: "reqps", legend: "{{http_response_status_code}}" }),
-  panel("Application errors (logs)", { expr: `sum(count_over_time({service_name="preflight-app"} | json | level="ERROR" [5m]))`, datasource: LOKI, legendFormat: "errors" }, { x: 12, y: 20, ds: LOKI }),
+  panel("Application errors (logs)", { expr: `sum(count_over_time({service_name="preflight-api"} | json | level="ERROR" [5m]))`, datasource: LOKI, legendFormat: "errors" }, { x: 12, y: 20, ds: LOKI }),
 ], ["red"]));
 
 // 2. Business metrics
@@ -79,8 +79,8 @@ write("preflight-overview", dash("pf-overview", "Preflight: overview", [
   stat("5xx ratio", `sum(rate(${dur}_count{http_response_status_code=~"5.."}[15m])) / clamp_min(sum(rate(${dur}_count[15m])), 1e-9)`, { x: 12, y: 0, unit: "percentunit" }),
   stat("Pending approvals", `sum(preflight_approvals_pending)`, { x: 18, y: 0 }),
   panel("Request rate", `sum(rate(${dur}_count[5m]))`, { x: 0, y: 4, unit: "reqps" }),
-  panel("Recent traces (click to email: open a trace, follow the outbox and notifier spans)", { datasource: TEMPO, queryType: "traceqlSearch", filters: [{ id: "svc", tag: "service.name", operator: "=", scope: "resource", value: ["preflight-app"], valueType: "string" }], limit: 20, tableType: "traces" }, { x: 12, y: 4, type: "table", ds: TEMPO }),
-  panel("Application logs", { expr: `{service_name="preflight-app"}`, datasource: LOKI, queryType: "range" }, { x: 0, y: 12, w: 24, h: 10, type: "logs", ds: LOKI }),
+  panel("Recent traces (click to email: open a trace, follow the outbox and notifier spans)", { datasource: TEMPO, queryType: "traceqlSearch", filters: [{ id: "svc", tag: "service.name", operator: "=", scope: "resource", value: ["preflight-api"], valueType: "string" }], limit: 20, tableType: "traces" }, { x: 12, y: 4, type: "table", ds: TEMPO }),
+  panel("Application logs", { expr: `{service_name="preflight-api"}`, datasource: LOKI, queryType: "range" }, { x: 0, y: 12, w: 24, h: 10, type: "logs", ds: LOKI }),
   panel("Firing alerts", "", { x: 0, y: 22, w: 24, h: 6, type: "alertlist", ds: undefined, options: { alertInstanceLabelFilter: "", showInstances: true, stateFilter: { firing: true, pending: true } } }),
 ], ["overview"]));
 
