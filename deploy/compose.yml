@@ -175,6 +175,7 @@ services:
     environment:
       ADDR: ":8080"
       DEMO_MODE: ${DEMO_MODE:-true}
+      SEED_ON_START: ${SEED_ON_START:-true}
       DATABASE_URL: postgres://${POSTGRES_USER:-preflight}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-preflight}?sslmode=disable
       NATS_URL: nats://nats:4222
       PUBLIC_URL: ${PUBLIC_URL:-https://preflight.atrix.dev}

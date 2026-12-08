@@ -26,10 +26,10 @@ export async function signIn(page: Page, handle: string): Promise<void> {
   if (await user.count()) await user.fill(handle);
   await page.locator("#password").fill(PASSWORD);
   await Promise.all([page.waitForURL((u) => u.href.startsWith(BASE_URL), { timeout: 30_000 }), page.locator("#kc-login").click()]);
-  await page.waitForLoadState("networkidle");
+  await page.getByTestId("user-menu").waitFor({ timeout: 30_000 });
 }
 
 export async function signOut(page: Page): Promise<void> {
   await page.goto(`${BASE_URL}/auth/logout`);
-  await page.waitForLoadState("networkidle");
+  await page.waitForLoadState("load");
 }

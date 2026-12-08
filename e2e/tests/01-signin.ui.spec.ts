@@ -28,7 +28,7 @@ for (const [handle, role] of ROLES) {
     if (handle === "nadia.frost") await shot(page, "01-home-coo");
     await signOut(page);
     await page.goto(BASE_URL + "/requests");
-    await expect(page).toHaveURL(/\/realms\/preflight\/|\/signin|\/$/);
+    await expect(page).toHaveURL(/\/realms\/preflight\/|\/sign-in/);
     expect(errors, "console errors").toEqual([]);
   });
 }

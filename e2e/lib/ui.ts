@@ -3,11 +3,14 @@ import { mkdirSync } from "node:fs";
 import { SHOTS } from "./env";
 
 /** Collects console errors and failed same-origin API calls (point 25: no console errors, no 5xx). */
+// E2E_IGNORE_CONSOLE (regex) is for triage only; the acceptance run uses none.
+const IGNORE = process.env.E2E_IGNORE_CONSOLE ? new RegExp(process.env.E2E_IGNORE_CONSOLE) : null;
 export function watchConsole(page: Page): string[] {
   const errors: string[] = [];
   page.on("console", (m) => {
     if (m.type() !== "error") return;
     const t = m.text();
+    if (IGNORE?.test(t)) return;
     if (/favicon|Failed to load resource: the server responded with a status of (401|403|404)/.test(t)) return; // sign-in probes
     errors.push(t);
   });
