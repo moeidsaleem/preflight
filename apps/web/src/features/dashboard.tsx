@@ -5,7 +5,7 @@ import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import { api } from '@/api'
 import type { DashboardSummary, SpendMap } from '@/api/types'
 import { Button } from '@/components/ui/button'
-import { DataTable, EmptyState, PageHeader, Skeleton, Stat, type Column } from '@/components/ui/data'
+import { CountUp, DataTable, EmptyState, PageHeader, Skeleton, Stat, type Column } from '@/components/ui/data'
 import { cn } from '@/lib/cn'
 import { formatUsd } from '@/lib/money'
 
@@ -39,9 +39,9 @@ export default function Dashboard() {
     <div data-testid="dashboard">
       <PageHeader eyebrow="Spend overview" title="Dashboard" sub={data?.aria_summary ?? 'What we are spending, where, and what is waiting.'} />
       <div className="grid grid-cols-2 divide-x divide-line border-b border-line rtl:divide-x-reverse md:grid-cols-4">
-        <Stat label="In review" value={isLoading ? <Skeleton className="h-8 w-24" /> : <span>USD {formatUsd(t?.pending_usd_minor ?? 0, { compact: true })}</span>} />
-        <Stat label="Approved" value={isLoading ? <Skeleton className="h-8 w-24" /> : <span>USD {formatUsd(t?.approved_usd_minor ?? 0, { compact: true })}</span>} />
-        <Stat label="Paid" value={isLoading ? <Skeleton className="h-8 w-24" /> : <span>USD {formatUsd(t?.paid_usd_minor ?? 0, { compact: true })}</span>} className="max-md:border-t" />
+        <Stat label="In review" value={isLoading ? <Skeleton className="h-8 w-24" /> : <span>USD <CountUp to={t?.pending_usd_minor ?? 0} format={(n) => formatUsd(n, { compact: true })} /></span>} />
+        <Stat label="Approved" value={isLoading ? <Skeleton className="h-8 w-24" /> : <span>USD <CountUp to={t?.approved_usd_minor ?? 0} format={(n) => formatUsd(n, { compact: true })} /></span>} />
+        <Stat label="Paid" value={isLoading ? <Skeleton className="h-8 w-24" /> : <span>USD <CountUp to={t?.paid_usd_minor ?? 0} format={(n) => formatUsd(n, { compact: true })} /></span>} className="max-md:border-t" />
         <Stat label="Median time to approve" value={isLoading ? <Skeleton className="h-8 w-16" /> : <span>{(t?.median_hours_to_approve ?? 0).toFixed(0)} h</span>} sub={`${t?.overdue_count ?? 0} overdue`} className="max-md:border-t" />
       </div>
 

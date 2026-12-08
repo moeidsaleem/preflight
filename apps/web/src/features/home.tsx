@@ -3,7 +3,7 @@ import { ArrowRight, Plus } from 'lucide-react'
 import { motion, useReducedMotion } from 'motion/react'
 import { useApprovals, useBrief, useMe, useRequests } from '@/api/hooks'
 import { Button } from '@/components/ui/button'
-import { Avatar, EmptyState, RowsSkeleton, Skeleton, Stat } from '@/components/ui/data'
+import { Avatar, CountUp, EmptyState, RowsSkeleton, Skeleton, Stat } from '@/components/ui/data'
 import { dubaiGreeting } from '@/lib/time'
 import { formatUsd } from '@/lib/money'
 import { useT } from '@/lib/i18n'
@@ -38,10 +38,10 @@ export default function Home() {
 
       {(
         <div className="grid grid-cols-2 divide-x divide-line border-b border-line rtl:divide-x-reverse md:grid-cols-4">
-          <Stat label={t('ui.waitingForMe')} value={counts ? (counts.waiting_for_me ?? 0) : <Skeleton className="h-7 w-10" />} />
-          <Stat label={t('ui.myOpen')} value={counts ? (counts.my_open ?? 0) : <Skeleton className="h-7 w-10" />} />
-          <Stat label={t('ui.overdue')} value={counts ? (counts.overdue ?? 0) : <Skeleton className="h-7 w-10" />} className="max-md:border-t" />
-          <Stat label={t('ui.approvedWeek')} value={counts ? <span>USD {formatUsd(counts.approved_this_week_usd_minor ?? 0, { compact: true })}</span> : <Skeleton className="h-7 w-24" />} className="max-md:border-t" />
+          <Stat label={t('ui.waitingForMe')} value={counts ? <CountUp to={counts.waiting_for_me ?? 0} /> : <Skeleton className="h-7 w-10" />} />
+          <Stat label={t('ui.myOpen')} value={counts ? <CountUp to={counts.my_open ?? 0} /> : <Skeleton className="h-7 w-10" />} />
+          <Stat label={t('ui.overdue')} value={counts ? <CountUp to={counts.overdue ?? 0} /> : <Skeleton className="h-7 w-10" />} className="max-md:border-t" />
+          <Stat label={t('ui.approvedWeek')} value={counts ? <span>USD <CountUp to={counts.approved_this_week_usd_minor ?? 0} format={(n) => formatUsd(n, { compact: true })} /></span> : <Skeleton className="h-7 w-24" />} className="max-md:border-t" />
         </div>
       )}
 

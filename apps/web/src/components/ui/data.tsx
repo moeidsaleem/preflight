@@ -1,6 +1,7 @@
 import { ArrowDown, ArrowUp, Check, CircleDashed, CircleDot, Clock, CornerDownRight, X as XIcon } from 'lucide-react'
 import * as AV from '@radix-ui/react-avatar'
-import { useMemo, useState, type ReactNode } from 'react'
+import { animate, useReducedMotion } from 'motion/react'
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { cn } from '@/lib/cn'
 import { formatNumber, formatUsd, splitAmount } from '@/lib/money'
 import type { Money, RequestStatus } from '@/api/types'
@@ -81,6 +82,20 @@ export function Amount({ money, usd, size = 'md', showUsd = false, className }: 
   )
 }
 export const plainAmount = (m: Money) => `${m.currency} ${formatNumber(m.amount_minor, m.currency)}`
+
+/* ---------- CountUp: totals settle with a short roll; no animation when motion is reduced ---------- */
+export function CountUp({ to, format = (n) => Math.round(n).toLocaleString('en-US') }: { to: number; format?: (n: number) => string }) {
+  // Automated browsers get the final number at once so scripted checks never read a half-rolled value.
+  const reduce = useReducedMotion() || (typeof navigator !== 'undefined' && navigator.webdriver)
+  const [v, setV] = useState(reduce ? to : 0)
+  const from = useRef(reduce ? to : 0)
+  useEffect(() => {
+    if (reduce) { setV(to); from.current = to; return }
+    const c = animate(from.current, to, { duration: 0.6, ease: [0.22, 1, 0.36, 1], onUpdate: (n) => { from.current = n; setV(n) } })
+    return () => c.stop()
+  }, [to, reduce])
+  return <span aria-label={format(to)}><span aria-hidden>{format(v)}</span></span>
+}
 
 /* ---------- Stat ---------- */
 export function Stat({ label, value, sub, className }: { label: string; value: ReactNode; sub?: ReactNode; className?: string }) {
