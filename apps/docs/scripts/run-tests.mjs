@@ -2,6 +2,7 @@
 // Usage: node scripts/run-tests.mjs [go] [web] [docs] [e2e]   (no args: go web docs)
 // e2e needs a running app: E2E_BASE_URL=https://... node scripts/run-tests.mjs e2e
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { repoRoot, docsDir, exists, read } from './lib.mjs';
@@ -40,9 +41,10 @@ if (wanted('docs')) {
 if (wanted('web')) {
   const dir = path.join(repoRoot, 'apps/web');
   if (exists(path.join(dir, 'package.json')) && /"test"/.test(read(path.join(dir, 'package.json')))) {
-    const r = run('pnpm', ['exec', 'vitest', 'run', '--reporter=json'], dir);
+    const outf = path.join(os.tmpdir(), 'vt-results.json');
+    const r = run('pnpm', ['exec', 'vitest', 'run', '--reporter=json', `--outputFile=${outf}`], dir);
     try {
-      const j = JSON.parse(r.stdout.slice(r.stdout.indexOf('{')));
+      const j = JSON.parse(fs.readFileSync(outf, 'utf8'));
       record('web', { name: 'Web unit and component', command: 'pnpm --filter web test', passed: j.numPassedTests, failed: j.numFailedTests, skipped: j.numPendingTests, seconds: Math.round(r.ms / 1000) });
     } catch (e) { console.warn('web: could not parse vitest output'); }
   }

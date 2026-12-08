@@ -55,13 +55,13 @@ R5:
   where: Finance queue with approved, invoiced, paid and unpaid. Mark paid needs an invoice reference.
   screens: ["Finance"]
   endpoints: ["GET /finance/queue", "POST /finance/requests/{id}/pay"]
-  tests: ["mark paid"]
+  tests: ["mark paid with an invoice reference"]
 R6:
   status: built
   where: A quote is required unless the requester gives a "no quote" reason.
   screens: ["New request wizard"]
   endpoints: ["POST /requests/{id}/attachments"]
-  tests: ["no quote"]
+  tests: ["no quote", "Leila raises an IT request in CDF with a quote"]
 R7:
   status: built
   where: Home shows what waits for me and my requests. The dashboard shows spend by department, project, trip, category and site.
@@ -73,37 +73,37 @@ R8:
   where: Own, team, department and all scopes. A sensitive flag limits a request to the requester, approvers, Finance and the COO. Enforced in the API.
   screens: ["Request list scopes", "New request wizard (sensitive flag)"]
   endpoints: ["GET /requests", "GET /requests/{id}"]
-  tests: ["TestCanView"]
+  tests: ["TestCanView", "TestSensitiveRequestsAreHiddenInTheAPI", "sensitive requests are hidden from everyone"]
 R9:
   status: built
   where: Every IT request is tagged to a project and every travel request to a trip. Totals per project and trip.
   screens: ["Projects and trips", "Dashboard"]
   endpoints: ["GET /projects", "GET /projects/{id}", "POST /projects"]
-  tests: ["project roll"]
+  tests: ["TestDashboardTotalsAddUp"]
 R10:
   status: built
   where: Categories are a list that Admin can replace. The seed list is a placeholder until Tom sends his.
   screens: ["Admin > Categories"]
   endpoints: ["GET /categories", "PUT /categories"]
-  tests: ["categories"]
+  tests: ["TestCategoriesCanBeReplaced", "admin edits categories"]
 R11:
   status: built
   where: Email to Mailpit and a Teams adaptive-card webhook. Read receipts, reminder after 24 hours, escalation after 48 hours.
   screens: ["Admin > Notification settings", "Notifications"]
   endpoints: ["GET /notifications", "POST /notifications/{id}/read", "GET /admin/notification-settings", "PUT /admin/notification-settings"]
-  tests: ["reminder", "escalat"]
+  tests: ["reminder and escalation fire after the SLA", "TestZeroHourSLAFiresReminderThenEscalationImmediately"]
 R12:
   status: built
   where: OIDC sign-in. Keycloak in the demo, Microsoft Entra in production. Preflight stores no passwords.
   screens: ["Sign-in"]
   endpoints: ["GET /me"]
-  tests: ["oidc"]
+  tests: ["Leila raises an IT request in CDF"]
 R13:
   status: built
   where: Mobile-first layout, slide to approve, swipe deck, installable PWA, email link opens a confirm screen.
   screens: ["Approvals inbox (mobile deck)"]
   endpoints: ["GET /action-links/{token}", "POST /approvals/{stepId}/approve"]
-  tests: ["mobile"]
+  tests: ["TestStaleVersionIs412", "TestFanOutIsFilteredPerUserByVisibility"]
 R14:
   status: built
   where: Time-boxed delegation to people on an allowed list. The audit log says "on behalf of".
@@ -115,14 +115,14 @@ R15:
   where: The requester enters the local currency. USD is computed at a rate locked on the revision.
   screens: ["New request wizard", "Request detail"]
   endpoints: ["GET /fx-rates", "GET /sites"]
-  tests: ["currency", "fx"]
+  tests: ["USD total is at the locked rate", "converts to USD cents at a locked rate"]
 R16:
   status: built
   where: SCIM 2.0 Users and Groups. A leaver's pending approvals go to the manager.
   screens: ["Admin > SCIM status"]
   endpoints: ["GET /admin/scim-status"]
   other_endpoints: ["POST /scim/v2/Users", "PATCH /scim/v2/Users/{id}"]
-  tests: ["scim", "deprovision"]
+  tests: ["TestLeaverHandsPendingApprovalsToManager", "TestDeleteDeprovisionsAndReactivationWorks"]
 R17:
   status: built
   where: When the same person is approver in two steps, one approval covers both and the earlier step shows as skipped.
@@ -134,19 +134,19 @@ R18:
   where: Append-only audit log with a sha256 hash chain, verification and CSV export.
   screens: ["Audit"]
   endpoints: ["GET /audit", "GET /audit/verify", "GET /audit/export.csv"]
-  tests: ["hash chain", "tamper"]
+  tests: ["TestAuditChainDetectsTampering", "tampering with a row is detected", "TestAuditVerifyAndTamperDemo"]
 R19:
   status: built
   where: Reject needs a reason. Preset reasons are offered.
   screens: ["Approvals inbox", "Request detail"]
   endpoints: ["POST /approvals/{stepId}/reject"]
-  tests: ["TestReasonAndPayer"]
+  tests: ["reject: no reason is blocked", "TestReasonAndPayer"]
 R20:
   status: built
   where: Revisions keep every version. Up to 10 percent needs a Finance acknowledgement, more re-runs approval, and a stale version cannot be approved.
   screens: ["Request detail > Revisions diff"]
   endpoints: ["POST /requests/{id}/revisions", "GET /requests/{id}/revisions/diff", "POST /finance/requests/{id}/acknowledge"]
-  tests: ["TestClassify", "TestHashChangesWithAnyApprovedField"]
+  tests: ["TestClassify", "TestStaleVersionIs412", "+5% needs Finance acknowledgement"]
 R21:
   status: built
   where: The product is called Preflight.
@@ -167,7 +167,7 @@ O2:
   status: built
   where: The full term value is approved once. A renewal reminder creates a new request before the renewal date.
   screens: ["New request wizard (recurring)", "Request detail"]
-  tests: ["renewal", "recurring"]
+  tests: ["TestRenewalCreatesDraftBeforeRenewalDateOnce", "renewal job drafts a new request"]
 O3:
   status: built
   where: Named delegates for set dates from an allowed list.
@@ -202,17 +202,17 @@ D4:
 D5:
   status: built
   where: Deprovisioning hands pending approvals and open requests to the manager.
-  tests: ["deprovision", "leaver"]
+  tests: ["TestLeaverHandsPendingApprovalsToManager"]
 D6:
   status: built
   where: Requesters can withdraw. Spend that already happened is flagged as after the fact.
   endpoints: ["POST /requests/{id}/withdraw"]
-  tests: ["withdraw", "after the fact"]
+  tests: ["TestWithdrawAndCancelNeedTheRightPerson"]
 D7:
   status: built
   where: The rate is locked on the revision. The paid amount is recorded separately.
   endpoints: ["POST /finance/requests/{id}/pay"]
-  tests: ["locked rate", "paid amount"]
+  tests: ["converts to USD cents at a locked rate", "Finance marks paid with invoice ref"]
 D8:
   status: built
   where: Managers and org data come from the directory (SCIM and seed), never typed on a request.
@@ -221,4 +221,4 @@ D9:
   status: built
   where: Audit rows are never deleted. CSV export for auditors.
   endpoints: ["GET /audit/export.csv"]
-  tests: ["export"]
+  tests: ["CSV export opens as a table"]
