@@ -53,13 +53,16 @@ paths:
       operationId: listRequests
       summary: Requests visible to the caller (visibility rules applied server-side)
       parameters:
-        - { name: scope, in: query, schema: { type: string, enum: [mine, team, department, all] } }
+        - { name: scope, in: query, schema: { type: string, enum: [mine, team, department, all, waiting_for_me] } }
         - { name: status, in: query, schema: { type: array, items: { $ref: '#/components/schemas/RequestStatus' } }, style: form, explode: false }
         - { name: category, in: query, schema: { type: string, format: uuid } }
         - { name: project, in: query, schema: { type: string, format: uuid } }
         - { name: department, in: query, schema: { type: string, format: uuid } }
         - { name: site, in: query, schema: { type: string, format: uuid } }
         - { name: q, in: query, schema: { type: string } }
+        - { name: requester, in: query, schema: { type: string, format: uuid } }
+        - { name: split_flag, in: query, schema: { type: boolean } }
+        - { name: after_the_fact, in: query, schema: { type: boolean } }
         - { name: min_usd, in: query, schema: { type: integer, format: int64 } }
         - { name: max_usd, in: query, schema: { type: integer, format: int64 } }
         - { name: after, in: query, schema: { type: string }, description: cursor }
@@ -224,7 +227,8 @@ paths:
                 comment: { type: string }
                 revision_hash: { type: string, description: content_hash of the revision the approver saw; mismatch = 412 }
                 on_behalf_of: { type: string, format: uuid }
-                confirm_hold: { type: boolean, description: required true above hold_to_confirm threshold }
+                confirm_hold: { type: boolean, description: required true at or above the hold_to_confirm threshold (press and hold) }
+                link_token: { type: string, description: the single-use token from an email link; consumed by this call }
       responses:
         '200': { description: ok, content: { application/json: { schema: { $ref: '#/components/schemas/RequestDetail' } } } }
         '403': { $ref: '#/components/responses/Problem' }
@@ -246,6 +250,7 @@ paths:
                 reason: { type: string, minLength: 3, description: required; presets allowed }
                 preset: { type: string, enum: [need_quote, wrong_project, not_now, over_budget, other] }
                 request_changes: { type: boolean, description: true = send back for changes instead of final rejection }
+                link_token: { type: string }
                 on_behalf_of: { type: string, format: uuid }
       responses:
         '200': { description: ok, content: { application/json: { schema: { $ref: '#/components/schemas/RequestDetail' } } } }
@@ -406,6 +411,14 @@ paths:
       operationId: listFxRates
       responses:
         '200': { description: ok, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/FxRate' } } } } }
+    put:
+      tags: [admin]
+      operationId: putFxRate
+      summary: Finance or admin sets a rate. Rates already locked on requests never change.
+      parameters: [{ $ref: '#/components/parameters/IdempotencyKey' }]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/FxRate' } } } }
+      responses:
+        '200': { description: ok, content: { application/json: { schema: { $ref: '#/components/schemas/FxRate' } } } }
   /admin/policies:
     get:
       tags: [admin]
@@ -533,6 +546,164 @@ paths:
       summary: Server-Sent Events. Event names - request.changed, approval.assigned, notification.created. Data carries ids only; clients invalidate queries.
       responses:
         '200': { description: SSE, content: { text/event-stream: { schema: { type: string } } } }
+  /auth/login:
+    get:
+      tags: [auth]
+      operationId: authLogin
+      summary: Start the OIDC code flow (PKCE). Also served at /auth/login. `login_hint` pre-fills the Keycloak username (demo switcher).
+      security: []
+      parameters:
+        - { name: return_to, in: query, schema: { type: string } }
+        - { name: login_hint, in: query, schema: { type: string } }
+      responses:
+        '302': { description: redirect to the identity provider }
+  /auth/callback:
+    get:
+      tags: [auth]
+      operationId: authCallback
+      security: []
+      responses:
+        '302': { description: sets the pf_session cookie and redirects to return_to }
+  /auth/logout:
+    post:
+      tags: [auth]
+      operationId: authLogout
+      summary: End the session. GET redirects to the identity provider logout; POST returns the URL.
+      security: []
+      responses:
+        '200': { description: ok, content: { application/json: { schema: { type: object, required: [end_session_url], properties: { end_session_url: { type: string } } } } } }
+  /requests/{id}/cancel:
+    parameters: [{ $ref: '#/components/parameters/Id' }]
+    post:
+      tags: [requests]
+      operationId: cancelRequest
+      summary: Cancel an approved request before it is invoiced. Requester or Finance. A reason is required.
+      parameters: [{ $ref: '#/components/parameters/IdempotencyKey' }, { $ref: '#/components/parameters/IfMatch' }]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/ReasonBody' } } } }
+      responses:
+        '200': { description: ok, content: { application/json: { schema: { $ref: '#/components/schemas/RequestDetail' } } } }
+        '409': { $ref: '#/components/responses/Problem' }
+        '422': { $ref: '#/components/responses/Problem' }
+  /requests/{id}/clone:
+    parameters: [{ $ref: '#/components/parameters/Id' }]
+    post:
+      tags: [requests]
+      operationId: cloneRequest
+      summary: New draft from a rejected, withdrawn, cancelled, paid or closed request of yours
+      parameters: [{ $ref: '#/components/parameters/IdempotencyKey' }]
+      responses:
+        '201': { description: created, content: { application/json: { schema: { $ref: '#/components/schemas/RequestDetail' } } } }
+  /requests/{id}/close:
+    parameters: [{ $ref: '#/components/parameters/Id' }]
+    post:
+      tags: [finance]
+      operationId: closeRequest
+      summary: Finance closes a paid request
+      parameters: [{ $ref: '#/components/parameters/IdempotencyKey' }, { $ref: '#/components/parameters/IfMatch' }]
+      responses:
+        '200': { description: ok, content: { application/json: { schema: { $ref: '#/components/schemas/RequestDetail' } } } }
+  /requests/{id}/revisions/withdraw:
+    parameters: [{ $ref: '#/components/parameters/Id' }]
+    post:
+      tags: [requests]
+      operationId: withdrawRevision
+      summary: Drop a pending revision; the approved amount stands
+      parameters: [{ $ref: '#/components/parameters/IdempotencyKey' }, { $ref: '#/components/parameters/IfMatch' }]
+      responses:
+        '200': { description: ok, content: { application/json: { schema: { $ref: '#/components/schemas/RequestDetail' } } } }
+  /approvals/{stepId}:
+    parameters: [{ name: stepId, in: path, required: true, schema: { type: string, format: uuid } }]
+    get:
+      tags: [approvals]
+      operationId: getApproval
+      summary: One approval card by step id (the confirm screen)
+      responses:
+        '200': { description: ok, content: { application/json: { schema: { $ref: '#/components/schemas/ApprovalCard' } } } }
+        '404': { $ref: '#/components/responses/Problem' }
+  /approvals/{stepId}/open:
+    parameters: [{ name: stepId, in: path, required: true, schema: { type: string, format: uuid } }]
+    post:
+      tags: [approvals]
+      operationId: openApprovalStep
+      summary: Read receipt for the person holding the step. The first read moves submitted to in_review.
+      parameters: [{ $ref: '#/components/parameters/IdempotencyKey' }]
+      responses:
+        '200': { description: ok, content: { application/json: { schema: { $ref: '#/components/schemas/RequestDetail' } } } }
+  /delegations/candidates:
+    get:
+      tags: [approvals]
+      operationId: delegationCandidates
+      summary: People the caller may name as cover (the allowed list). Admin may pass ?for=userId.
+      parameters: [{ name: for, in: query, schema: { type: string, format: uuid } }]
+      responses:
+        '200': { description: ok, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/UserRef' } } } } }
+  /finance/requests/{id}/invoice:
+    parameters: [{ $ref: '#/components/parameters/Id' }]
+    post:
+      tags: [finance]
+      operationId: recordInvoice
+      summary: Record that the invoice arrived (approved to invoiced)
+      parameters: [{ $ref: '#/components/parameters/IdempotencyKey' }, { $ref: '#/components/parameters/IfMatch' }]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/InvoiceInput' } } } }
+      responses:
+        '200': { description: ok, content: { application/json: { schema: { $ref: '#/components/schemas/RequestDetail' } } } }
+        '409': { $ref: '#/components/responses/Problem' }
+  /requests/{id}/seen:
+    parameters: [{ $ref: '#/components/parameters/Id' }]
+    post:
+      tags: [requests]
+      operationId: markSeen
+      summary: Read receipt (platform lane)
+      parameters: [{ $ref: '#/components/parameters/IdempotencyKey' }]
+      responses:
+        '204': { description: recorded }
+  /requests/{id}/receipts:
+    parameters: [{ $ref: '#/components/parameters/Id' }]
+    get:
+      tags: [requests]
+      operationId: listReceipts
+      summary: Who has seen this request and when (platform lane)
+      responses:
+        '200': { description: ok, content: { application/json: { schema: { type: array, items: { type: object } } } } }
+  /admin/notifications:
+    get:
+      tags: [admin]
+      operationId: adminNotifications
+      summary: Every notification with delivery status (platform lane)
+      responses:
+        '200': { description: ok, content: { application/json: { schema: { type: array, items: { type: object } } } } }
+  /admin/jobs/renewals/run:
+    post:
+      tags: [admin]
+      operationId: runRenewals
+      summary: Run the renewal scan now (demo). Creates a draft request before each recurring item renews.
+      parameters: [{ $ref: '#/components/parameters/IdempotencyKey' }]
+      responses:
+        '200': { description: ok, content: { application/json: { schema: { type: object } } } }
+  /admin/jobs/escalations/run:
+    post:
+      tags: [admin]
+      operationId: runEscalations
+      summary: Run the reminder and escalation sweep now (demo)
+      parameters: [{ $ref: '#/components/parameters/IdempotencyKey' }]
+      responses:
+        '200': { description: ok, content: { application/json: { schema: { type: object } } } }
+  /demo/tamper-audit:
+    post:
+      tags: [audit]
+      operationId: demoTamperAudit
+      summary: DEMO_MODE and admin only. Alters one audit row behind the application so verification visibly fails.
+      parameters: [{ $ref: '#/components/parameters/IdempotencyKey' }]
+      responses:
+        '200': { description: ok, content: { application/json: { schema: { type: object, properties: { tampered_seq: { type: integer, format: int64 } } } } } }
+  /demo/untamper:
+    post:
+      tags: [audit]
+      operationId: demoUntamperAudit
+      summary: DEMO_MODE and admin only. Restores the altered row. Also served at /demo/untamper-audit.
+      parameters: [{ $ref: '#/components/parameters/IdempotencyKey' }]
+      responses:
+        '200': { description: ok, content: { application/json: { schema: { type: object, properties: { restored: { type: boolean } } } } } }
   /livez:
     get: { tags: [system], operationId: livez, security: [], responses: { '200': { description: ok } } }
   /readyz:
@@ -547,11 +718,11 @@ paths:
 components:
   securitySchemes:
     session: { type: apiKey, in: cookie, name: pf_session }
-    bearer: { type: http, scheme: bearer, description: OIDC access token (MCP, SCIM uses a separate static bearer) }
+    bearer: { type: http, scheme: bearer, description: 'OIDC access token for MCP and API clients. SCIM uses a separate static bearer.' }
   parameters:
     Id: { name: id, in: path, required: true, schema: { type: string, format: uuid } }
     IdempotencyKey: { name: Idempotency-Key, in: header, required: true, schema: { type: string, format: uuid } }
-    IfMatch: { name: If-Match, in: header, required: true, schema: { type: string }, description: request version, e.g. "7" }
+    IfMatch: { name: If-Match, in: header, required: true, schema: { type: string }, description: 'the request version from the ETag, for example 7' }
   responses:
     Problem:
       description: RFC 9457 problem details
@@ -773,6 +944,12 @@ components:
         created_by: { type: string, format: uuid }
         created_at: { type: string, format: date-time }
         content_hash: { type: string }
+        kind: { type: string, enum: [original, edit, decrease, within_tolerance, above_tolerance] }
+        status: { type: string, enum: [current, pending_ack, pending_approval, superseded, rejected, withdrawn] }
+        delta_bps: { type: [integer, 'null'], description: change against the approved total in basis points }
+        ack_required: { type: boolean, description: an increase within tolerance waits for Finance }
+        ack_at: { type: [string, 'null'], format: date-time }
+        ack_by: { oneOf: [{ $ref: '#/components/schemas/UserRef' }, { type: 'null' }] }
     RevisionDiff:
       type: object
       required: [from, to, changes]
@@ -802,6 +979,10 @@ components:
         due_at: { type: [string, 'null'], format: date-time }
         escalated_to: { oneOf: [{ $ref: '#/components/schemas/UserRef' }, { type: 'null' }] }
         superseded: { type: boolean }
+        revision_id: { type: string, format: uuid }
+        read_at: { type: [string, 'null'], format: date-time }
+        activated_at: { type: [string, 'null'], format: date-time }
+        substituted_for: { oneOf: [{ $ref: '#/components/schemas/UserRef' }, { type: 'null' }], description: the person who could not approve their own request }
     UserRef:
       type: object
       required: [id, display_name]
@@ -827,6 +1008,16 @@ components:
         rail: { $ref: '#/components/schemas/RailSummary' }
         created_at: { type: string, format: date-time }
         submitted_at: { type: [string, 'null'], format: date-time }
+        vendor: { type: string }
+        split_flag: { type: boolean }
+        after_the_fact: { type: boolean }
+        recurring: { type: boolean }
+        department_id: { type: string, format: uuid }
+        site_id: { type: string, format: uuid }
+        approved_at: { type: [string, 'null'], format: date-time }
+        paid_at: { type: [string, 'null'], format: date-time }
+        paid_usd_minor: { type: integer, format: int64 }
+        updated_at: { type: string, format: date-time }
     RailSummary:
       type: object
       required: [done, total]
@@ -834,6 +1025,18 @@ components:
         done: { type: integer }
         total: { type: integer }
         current: { type: [string, 'null'], description: display name of the person currently holding it }
+        steps:
+          type: array
+          description: the rail itself, in order. A skipped step is covered by an earlier approval by the same person.
+          items:
+            type: object
+            required: [seq, kind, status, approver]
+            properties:
+              seq: { type: integer }
+              kind: { type: string, enum: [line_manager, dept_head, it, coo, finance_ack] }
+              status: { type: string, enum: [waiting, pending, approved, rejected, skipped, superseded] }
+              approver: { $ref: '#/components/schemas/UserRef' }
+              on_behalf: { type: boolean }
     RequestPage:
       type: object
       required: [items]
@@ -871,6 +1074,13 @@ components:
             invoice_matches: { type: array, items: { $ref: '#/components/schemas/InvoiceMatch' } }
             timeline: { type: array, items: { $ref: '#/components/schemas/AuditEntry' } }
             consequence: { type: [string, 'null'], description: 'e.g. "Takes IT spend on Project Atlas to USD 84,200 of 90,000"' }
+            needed_by: { type: [string, 'null'], format: date }
+            after_the_fact_reason: { type: [string, 'null'] }
+            rejection_reason: { type: [string, 'null'] }
+            split_related: { type: array, items: { type: object, properties: { id: { type: string }, number: { type: string }, title: { type: string }, status: { type: string } } } }
+            renewal_of: { type: [object, 'null'] }
+            renewal_request: { type: [object, 'null'] }
+            pending_revision: { oneOf: [{ $ref: '#/components/schemas/Revision' }, { type: 'null' }] }
             recommendation: { $ref: '#/components/schemas/Recommendation' }
             permissions:
               type: object
@@ -882,6 +1092,12 @@ components:
                 can_approve_step_id: { type: [string, 'null'], format: uuid }
                 can_acknowledge: { type: boolean }
                 can_pay: { type: boolean }
+                can_cancel: { type: boolean }
+                can_record_invoice: { type: boolean }
+                can_close: { type: boolean }
+                can_comment: { type: boolean }
+                acting_for: { oneOf: [{ $ref: '#/components/schemas/UserRef' }, { type: 'null' }], description: set when the caller may decide through a delegation }
+                why_not: { type: object, additionalProperties: { type: string }, description: human reason per refused action }
     Recommendation:
       type: object
       properties:
@@ -931,8 +1147,8 @@ components:
         model: { type: string }
         kind: { type: string, enum: [quote, invoice, other] }
         confidence: { type: number, minimum: 0, maximum: 1 }
-        needs_review: { type: boolean, description: a person must check the prefill before relying on it }
-        demo: { type: boolean, description: produced by the mock extractor, not a model }
+        needs_review: { type: boolean, description: 'a person must check the prefill before relying on it' }
+        demo: { type: boolean, description: 'produced by the mock extractor, not a model' }
         file_sha256: { type: string }
         flags:
           type: array
@@ -1006,6 +1222,13 @@ components:
       properties:
         attachment: { $ref: '#/components/schemas/Attachment' }
         matches: { type: array, items: { $ref: '#/components/schemas/InvoiceMatch' } }
+    InvoiceInput:
+      type: object
+      required: [invoice_ref]
+      properties:
+        invoice_ref: { type: string, minLength: 1 }
+        invoice_amount: { $ref: '#/components/schemas/Money' }
+        invoice_attachment_id: { type: [string, 'null'], format: uuid }
     ApprovalCard:
       type: object
       required: [step, request, sentence, recommendation, can_act]
@@ -1044,6 +1267,7 @@ components:
       type: object
       required: [counts, rows, ageing]
       properties:
+        pending_acknowledgements: { type: array, items: { $ref: '#/components/schemas/RequestSummary' }, description: increases within tolerance waiting for Finance }
         counts: { type: object, properties: { approved: { type: integer }, invoiced: { type: integer }, paid: { type: integer } } }
         totals_usd_minor: { type: object, properties: { approved: { type: integer, format: int64 }, invoiced: { type: integer, format: int64 }, paid: { type: integer, format: int64 } } }
         ageing:
@@ -1163,6 +1387,7 @@ components:
         data: { type: object, additionalProperties: true }
         prev_hash: { type: string }
         hash: { type: string }
+        summary: { type: string, description: 'reads like: Nadia Frost approved PF-1042 on behalf of Daniel Reyes' }
     AuditPage:
       type: object
       required: [items]

@@ -1,0 +1,14 @@
+{
+  "name": "@preflight/contract",
+  "version": "1.0.0",
+  "private": true,
+  "description": "OpenAPI 3.1 and AsyncAPI 3 contracts, and the TypeScript types generated from them",
+  "types": "ts/api.d.ts",
+  "scripts": {
+    "gen": "openapi-typescript openapi.yaml -o ts/api.d.ts",
+    "lint": "redocly lint openapi.yaml"
+  },
+  "devDependencies": {
+    "openapi-typescript": "^7.4.0"
+  }
+}
