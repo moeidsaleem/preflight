@@ -1,6 +1,9 @@
 import { QueryClient } from '@tanstack/react-query'
 import { createRootRouteWithContext, createRoute, createRouter, lazyRouteComponent, Outlet, redirect } from '@tanstack/react-router'
 import { z } from 'zod'
+
+// Zod would otherwise probe for eval support, which the app's CSP forbids and reports.
+z.config({ jitless: true })
 import { api } from '@/api'
 import { RouteError, NotFound } from '@/components/route-states'
 
