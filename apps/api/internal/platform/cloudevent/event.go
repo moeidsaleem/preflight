@@ -156,7 +156,11 @@ type StepPayload struct {
 	ApproverID string    `json:"approver_id"`
 	DueAt      time.Time `json:"due_at"`
 	Reason     string    `json:"reason"`
-	Stage      string    `json:"stage"`
+	Stage      string    `json:"stage"` // ApprovalOverdue: reminder | escalation
+	// Platform extensions on ApprovalOverdue (tolerant readers elsewhere):
+	Level        int    `json:"level,omitempty"` // 1 reminder, 2 manager or delegate, 3 COO
+	HoursWaiting int    `json:"hours_waiting,omitempty"`
+	EscalateTo   string `json:"escalate_to,omitempty"`
 }
 
 type RevisedPayload struct {
