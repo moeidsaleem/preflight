@@ -2,17 +2,17 @@
 // prepare(page): optional steps before the capture.
 const openFirstRequest = async (page) => {
   await page.goto(new URL('/requests', page.url()).href, { waitUntil: 'networkidle' });
-  const link = page.locator('a[href^="/requests/"]:not([href="/requests/new"])').first();
+  const link = page.locator('a[href^="/requests/"]:not([href="/requests/new"])').filter({ hasNotText: /playwright|e2e/i }).first();
   await link.click();
   await page.waitForLoadState('networkidle');
 };
 export const shots = [
   { name: 'signin', persona: null, path: '/sign-in' },
   { name: 'demo-switcher', persona: null, path: '/demo' },
-  { name: 'requester-home', persona: 'lucas.mbeki', path: '/' },
-  { name: 'requester-wizard', persona: 'lucas.mbeki', path: '/requests/new' },
-  { name: 'requester-requests', persona: 'lucas.mbeki', path: '/requests' },
-  { name: 'requester-detail', persona: 'lucas.mbeki', path: '/requests', prepare: openFirstRequest },
+  { name: 'requester-home', persona: 'leila.haddad', path: '/' },
+  { name: 'requester-wizard', persona: 'leila.haddad', path: '/requests/new' },
+  { name: 'requester-requests', persona: 'leila.haddad', path: '/requests' },
+  { name: 'requester-detail', persona: 'leila.haddad', path: '/requests', prepare: openFirstRequest },
   { name: 'manager-inbox', persona: 'amara.okafor', path: '/inbox' },
   { name: 'it-inbox', persona: 'daniel.reyes', path: '/inbox' },
   { name: 'coo-home', persona: 'nadia.frost', path: '/' },

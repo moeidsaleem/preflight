@@ -35,7 +35,6 @@ From `deploy/.env.example`.
 | `POSTGRES_USER` | `preflight` | --- Postgres --- |
 | `POSTGRES_DB` | `preflight` |  |
 | `POSTGRES_PASSWORD` |  |  |
-| `KEYCLOAK_DB_PASSWORD` |  |  |
 | `PUBLIC_URL` | `https://preflight.atrix.dev` | --- Public URLs --- |
 | `KC_HOSTNAME` | `https://auth.preflight.atrix.dev` |  |
 | `GRAFANA_ROOT_URL` | `https://grafana.preflight.atrix.dev` |  |

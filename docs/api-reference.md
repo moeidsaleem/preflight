@@ -46,7 +46,7 @@ The approver then lists their steps with `GET /approvals` and decides with `POST
 ## Operations
 
 <!-- api-table:start -->
-59 operations in OpenAPI 3.1.0, version 1.0.0.
+78 operations in OpenAPI 3.1.0, version 1.0.0.
 
 | Method | Path | Tag | Operation | Summary |
 |---|---|---|---|---|
@@ -89,6 +89,7 @@ The approver then lists their steps with `GET /approvals` and decides with `POST
 | `PUT` | `/api/v1/categories` | admin | `replaceCategories` | Admin replaces the category list (Tom's list arrives later; this is the change test) |
 | `GET` | `/api/v1/sites` | requests | `listSites` |  |
 | `GET` | `/api/v1/fx-rates` | requests | `listFxRates` |  |
+| `PUT` | `/api/v1/fx-rates` | admin | `putFxRate` | Finance or admin sets a rate |
 | `GET` | `/api/v1/admin/policies` | admin | `listPolicies` |  |
 | `POST` | `/api/v1/admin/policies` | admin | `createPolicyVersion` | Publish a new policy version (never edits an old one) |
 | `PATCH` | `/api/v1/admin/users/{id}` | admin | `updateUser` |  |
@@ -106,6 +107,24 @@ The approver then lists their steps with `GET /approvals` and decides with `POST
 | `GET` | `/api/v1/audit/verify` | audit | `verifyAuditChain` |  |
 | `GET` | `/api/v1/audit/export.csv` | audit | `exportAuditCsv` |  |
 | `GET` | `/api/v1/events/stream` | system | `eventStream` | Server-Sent Events |
+| `GET` | `/api/v1/auth/login` | auth | `authLogin` | Start the OIDC code flow (PKCE) |
+| `GET` | `/api/v1/auth/callback` | auth | `authCallback` |  |
+| `POST` | `/api/v1/auth/logout` | auth | `authLogout` | End the session |
+| `POST` | `/api/v1/requests/{id}/cancel` | requests | `cancelRequest` | Cancel an approved request before it is invoiced |
+| `POST` | `/api/v1/requests/{id}/clone` | requests | `cloneRequest` | New draft from a rejected, withdrawn, cancelled, paid or closed request of yours |
+| `POST` | `/api/v1/requests/{id}/close` | finance | `closeRequest` | Finance closes a paid request |
+| `POST` | `/api/v1/requests/{id}/revisions/withdraw` | requests | `withdrawRevision` | Drop a pending revision; the approved amount stands |
+| `GET` | `/api/v1/approvals/{stepId}` | approvals | `getApproval` | One approval card by step id (the confirm screen) |
+| `POST` | `/api/v1/approvals/{stepId}/open` | approvals | `openApprovalStep` | Read receipt for the person holding the step |
+| `GET` | `/api/v1/delegations/candidates` | approvals | `delegationCandidates` | People the caller may name as cover (the allowed list) |
+| `POST` | `/api/v1/finance/requests/{id}/invoice` | finance | `recordInvoice` | Record that the invoice arrived (approved to invoiced) |
+| `POST` | `/api/v1/requests/{id}/seen` | requests | `markSeen` | Read receipt (platform lane) |
+| `GET` | `/api/v1/requests/{id}/receipts` | requests | `listReceipts` | Who has seen this request and when (platform lane) |
+| `GET` | `/api/v1/admin/notifications` | admin | `adminNotifications` | Every notification with delivery status (platform lane) |
+| `POST` | `/api/v1/admin/jobs/renewals/run` | admin | `runRenewals` | Run the renewal scan now (demo) |
+| `POST` | `/api/v1/admin/jobs/escalations/run` | admin | `runEscalations` | Run the reminder and escalation sweep now (demo) |
+| `POST` | `/api/v1/demo/tamper-audit` | audit | `demoTamperAudit` | DEMO_MODE and admin only |
+| `POST` | `/api/v1/demo/untamper` | audit | `demoUntamperAudit` | DEMO_MODE and admin only |
 | `GET` | `/api/v1/livez` | system | `livez` |  |
 | `GET` | `/api/v1/readyz` | system | `readyz` |  |
 | `GET` | `/api/v1/version` | system | `version` |  |

@@ -197,6 +197,9 @@ erDiagram
   notification_settings {
     int id PK
   }
+  demo_tamper {
+    int id PK
+  }
   read_receipts {
     uuid request_id PK
     uuid user_id PK
@@ -211,7 +214,7 @@ erDiagram
   }
 ```
 
-29 tables. The diagram shows keys only. Every column is listed below.
+30 tables. The diagram shows keys only. Every column is listed below.
 
 #### sites
 
@@ -612,6 +615,15 @@ erDiagram
 | `email_from` | `text` |  |
 | `smtp_enabled` | `boolean` |  |
 | `last_teams_payload` | `jsonb` |  |
+
+#### demo_tamper
+
+| Column | Type | Notes |
+|---|---|---|
+| `id` | `int` | primary key, nullable |
+| `seq` | `bigint` |  |
+| `original_summary` | `text` |  |
+| `tampered_at` | `timestamptz` |  |
 
 #### read_receipts
 

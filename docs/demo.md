@@ -16,8 +16,8 @@ A 10-minute script that shows every requirement. Each step says who to sign in a
 
 | Person | Role | Use for |
 |---|---|---|
-| Lucas Mbeki | Requester, Lubumbashi, pays in CDF | Raising requests |
-| Amara Okafor | Line manager, Kolwezi | First approval |
+| Leila Haddad | Requester, Lubumbashi, pays in CDF | Raising requests |
+| Amara Okafor | Site manager, line manager for Leila | First approval |
 | Daniel Reyes | IT approver, Technology Lead | IT step on every IT request |
 | Nadia Frost | COO | Large approvals, delegation |
 | Priya Nair | Director of Operations, reports to the COO | The "not clicking twice" case |
@@ -31,11 +31,11 @@ A 10-minute script that shows every requirement. Each step says who to sign in a
 
 ### 1. Sign in with the company login (0:00)
 
-Open the app. Choose Lucas Mbeki in the switcher. You land on the Keycloak sign-in, which stands in for Microsoft Entra. Preflight itself asks for no password. R12, B4.
+Open the app. Choose Leila Haddad in the switcher. You land on the Keycloak sign-in, which stands in for Microsoft Entra. Preflight itself asks for no password. R12, B4.
 
 ### 2. Raise an IT request with a quote (0:45)
 
-As Lucas, choose New request. Category IT Hardware. Project KOLWEZI Plant Connectivity. Upload the quote. The AI reads it: supplier Lubumbashi Bureautique SARL, amount CDF 14,250,000. USD appears at the locked rate. Leave the quote out once and see that a reason is required (a visa fee is accepted). R1, R6, R9, R15, O1.
+As Leila, choose New request. Category IT Hardware. Project KOLWEZI Plant Connectivity. Upload the quote. The AI reads it: supplier Lubumbashi Bureautique SARL, amount CDF 14,250,000. USD appears at the locked rate. Leave the quote out once and see that a reason is required (a visa fee is accepted). R1, R6, R9, R15, O1.
 
 The route preview shows two steps: line manager, then IT. The amount is under 5,000 USD, but IT always reviews IT. R2, R3, R4. Submit.
 
@@ -57,7 +57,7 @@ As Nadia, try to approve a request you raised yourself: blocked. As an approver,
 
 ### 7. Change after approval (5:30)
 
-Open the approved request as Lucas and revise the amount by +5 percent. Finance acknowledgement only. Revise another by +60 percent: approval runs again. The revisions tab shows old and new side by side. Approving a stale version fails. R20.
+Open the approved request as Leila and revise the amount by +5 percent. Finance acknowledgement only. Revise another by +60 percent: approval runs again. The revisions tab shows old and new side by side. Approving a stale version fails. R20.
 
 ### 8. Delegation (6:15)
 
@@ -85,7 +85,7 @@ Connect an AI assistant to the MCP server and ask "what is waiting for me?" See 
 |---|---|
 | Policy change | As Karim (admin), publish a new policy with a COO threshold of 7,500 USD. New requests use it. Old requests keep version 1. R3, O4. |
 | Categories | As Karim, edit the category list. The wizard changes at once. R10. |
-| Visibility | As Lucas, the dashboard shows only his requests. As Nadia, all. A sensitive request is hidden from others, in the API too. R8. |
+| Visibility | As Leila, the dashboard shows only his requests. As Nadia, all. A sensitive request is hidden from others, in the API too. R8. |
 | Three-year contract | Raise an IT request of 3,000 USD a month for 36 months. It counts as 108,000 USD and reaches the COO. D1. |
 | Split purchase | Raise two requests of 3,000 USD in the same category, to the same vendor, within a month. The second carries a split flag. D2. |
 | Recurring | Mark a request as recurring with a renewal date. A reminder opens a new request before renewal. O2. |
