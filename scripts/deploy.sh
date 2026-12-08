@@ -26,7 +26,7 @@ Everything lands in /opt/preflight (compose project name \`preflight\`, never \`
 
 1. Networks (exist already or create once): \`atrix-web\`, \`preflight_internal\` (10.97.0.0/24).
 2. Copy the bundle: \`scp -r dist/handoff/* <host>:/opt/preflight/\` (compose.yml, keycloak/, grafana/, postgres/, caddy/).
-3. Secrets: \`cp .env.example .env && chmod 600 .env\`, fill POSTGRES_PASSWORD, KEYCLOAK_DB_PASSWORD, KEYCLOAK_ADMIN_PASSWORD,
+3. Secrets: \`cp .env.example .env && chmod 600 .env\`, fill POSTGRES_PASSWORD, KEYCLOAK_ADMIN_PASSWORD,
    GRAFANA_ADMIN_PASSWORD, SESSION_SECRET (openssl rand -hex 32), SCIM_TOKEN (openssl rand -hex 24). ANTHROPIC_API_KEY optional.
 4. Load the image: \`gunzip -c preflight-app-$TAG.tar.gz | docker load\` then set \`PREFLIGHT_TAG=$TAG\` in .env.
 5. Start: \`cd /opt/preflight && docker compose --env-file .env -f compose.yml up -d\` (first start imports the Keycloak realm; allow ~90 s).

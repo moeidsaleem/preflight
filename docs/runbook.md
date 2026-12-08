@@ -33,7 +33,7 @@ Application logs are also in Grafana (Explore, Loki, `{service_name="preflight-a
 A nightly `pg_dump` runs inside the Postgres container and writes into `/opt/preflight/backups`. The cron entry (root) is:
 
 ```cron
-15 2 * * * mkdir -p /opt/preflight/backups && docker exec preflight-postgres sh -c 'pg_dump -U "$POSTGRES_USER" -d "$POSTGRES_DB" -Fc' > /opt/preflight/backups/preflight-$(date +\%F).dump && docker exec preflight-postgres sh -c 'pg_dump -U "$POSTGRES_USER" -d keycloak -Fc' > /opt/preflight/backups/keycloak-$(date +\%F).dump && find /opt/preflight/backups -name '*.dump' -mtime +14 -delete
+15 2 * * * mkdir -p /opt/preflight/backups && docker exec preflight-postgres sh -c 'pg_dump -U "$POSTGRES_USER" -d "$POSTGRES_DB" -Fc' > /opt/preflight/backups/preflight-$(date +\%F).dump && find /opt/preflight/backups -name '*.dump' -mtime +14 -delete
 ```
 
 It reads `POSTGRES_USER` and `POSTGRES_DB` from the container environment, which is why both are set on the service. Uploaded quotes and invoices live in the `preflight_storage` volume; copy it with the dump:
@@ -58,12 +58,12 @@ docker run --rm -v preflight_storage:/data -v /opt/preflight/backups:/out alpine
 
 Run the drill once before go-live and note the date at the bottom of this file.
 
-## Keycloak database
+## Keycloak schema
 
-The init script creates the `keycloak` role and database on the first start of an empty Postgres volume. On an existing volume create them by hand:
+Keycloak stores its tables in the `keycloak` schema of the `preflight` database, so every dump and restore covers both. The init file creates the schema on the first start of an empty Postgres volume. On an existing volume create it by hand:
 
 ```bash
-docker exec preflight-postgres psql -U preflight -d preflight -c "CREATE ROLE keycloak LOGIN PASSWORD '<KEYCLOAK_DB_PASSWORD>'" -c "CREATE DATABASE keycloak OWNER keycloak"
+docker exec preflight-postgres psql -U preflight -d preflight -c "CREATE SCHEMA IF NOT EXISTS keycloak"
 ```
 
 ## Rotating secrets
@@ -74,8 +74,7 @@ Edit `/opt/preflight/.env`, then recreate only the affected containers (`$COMPOS
 |---|---|
 | `SESSION_SECRET` | Signs the session cookie and email tokens. Rotating signs everyone out and invalidates unread email links. `openssl rand -hex 32`, `$COMPOSE up -d app`. |
 | `SCIM_TOKEN` | Update the bearer in the identity provider at the same time. `openssl rand -hex 24`. |
-| `POSTGRES_PASSWORD` | `ALTER ROLE preflight PASSWORD '...'` inside Postgres first, then change `.env`, then `up -d app`. |
-| `KEYCLOAK_DB_PASSWORD` | Same pattern for the `keycloak` role, then `up -d keycloak`. |
+| `POSTGRES_PASSWORD` | `ALTER ROLE preflight PASSWORD '...'` inside Postgres first, then change `.env`, then `up -d app keycloak`. |
 | `KEYCLOAK_ADMIN_PASSWORD` | Used only for the first bootstrap; change it in the admin console, then update `.env`. |
 | `GRAFANA_ADMIN_PASSWORD` | `up -d grafana`. The login form is disabled; the password is only for provisioning. |
 | `ANTHROPIC_API_KEY` | Empty value switches AI prefill and invoice matching off cleanly. `up -d app`. |

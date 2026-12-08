@@ -12,11 +12,9 @@ services:
       POSTGRES_USER: preflight
       POSTGRES_PASSWORD: preflight
       POSTGRES_DB: preflight
-      KEYCLOAK_DB_PASSWORD: keycloak
     ports: ["127.0.0.1:5442:5432"]
     volumes:
       - pgdata:/var/lib/postgresql/data
-      - ./postgres/init-keycloak.sh:/docker-entrypoint-initdb.d/10-keycloak.sh:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U preflight -d preflight"]
       interval: 3s
