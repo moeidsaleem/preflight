@@ -6,6 +6,7 @@ import (
 	"log/slog"
 	"os"
 	"os/signal"
+	"strings"
 	"syscall"
 	"time"
 
@@ -124,8 +125,12 @@ func main() {
 	defer plat.Stop(context.Background())
 	srv.Ready = plat.Ready
 	srv.Build.Bus = plat.Mode
+	mcpURL := cfg.MCPResourceURL
+	if mcpURL == "" {
+		mcpURL = strings.TrimRight(cfg.PublicURL, "/") + "/mcp"
+	}
 	mb := &httpapi.MCPBackend{S: srv}
-	mcp.Mount(f, mcp.New(mcp.Config{Backend: mb, Authenticator: mb, Signer: mcp.NewSigner([]byte(cfg.SessionSecret)), Logger: log, Version: cfg.Version, ResourceURL: cfg.MCPResourceURL, Issuer: cfg.OIDCIssuer}))
+	mcp.Mount(f, mcp.New(mcp.Config{Backend: mb, Authenticator: mb, Signer: mcp.NewSigner([]byte(cfg.SessionSecret)), Logger: log, Version: cfg.Version, ResourceURL: mcpURL, Issuer: cfg.OIDCIssuer}))
 	srv.Extras(ctx, f)
 	srv.WatchAuditChain(ctx, 15*time.Minute)
 	httpapi.MountDocs(f, os.Getenv("DOCS_DIR"))
