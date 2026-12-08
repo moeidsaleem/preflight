@@ -102,7 +102,7 @@ export function createWizardMachine(input: WizardInput = {}) {
                   return {
                     extraction: x,
                     vendor: context.vendor || f.supplier?.value || '',
-                    amount: context.amount || (f.amount?.value ? String(f.amount.value.amount_minor / 10 ** (['CDF', 'TZS'].includes(f.amount.value.currency) ? 0 : 2)) : ''),
+                    amount: context.amount || (f.amount?.value ? String(f.amount.value.amount_minor / 100) : ''),
                     currency: f.amount?.value?.currency ?? context.currency,
                     termMonths: f.term_months?.value && context.termMonths === '1' ? String(f.term_months.value) : context.termMonths,
                   }

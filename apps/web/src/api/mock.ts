@@ -129,8 +129,8 @@ function build(s: Seed): void {
   const requester = U[s.who]!
   const c = CATEGORIES.find((x) => x.code === s.cat)!
   const rate = FX[s.amount[1]]!
-  const minor = s.amount[1] === 'CDF' || s.amount[1] === 'TZS' ? Math.round(s.amount[0]) : Math.round(s.amount[0] * 100)
-  const exp = s.amount[1] === 'CDF' || s.amount[1] === 'TZS' ? 0 : 2
+  const minor = Math.round(s.amount[0] * 100)
+  const exp = 2
   const usd = Math.round((minor / 10 ** exp) * rate * 100)
   const term = s.term ?? 1
   const total = s.perMonth ? usd * term : usd
@@ -318,7 +318,7 @@ export const mockApi: Api = {
     const me = current()
     const c = CATEGORIES.find((x) => x.id === input.category_id)!
     const rate = FX[input.amount.currency] ?? 1
-    const exp = input.amount.currency === 'CDF' || input.amount.currency === 'TZS' ? 0 : 2
+    const exp = 2
     const usd = Math.round((input.amount.amount_minor / 10 ** exp) * rate * 100)
     const total = input.amount_is_per_month ? usd * input.term_months : usd
     const id = uid('4e01', ++seq)
@@ -350,7 +350,7 @@ export const mockApi: Api = {
   withdraw: (id, reason, meta) => once(meta, () => { const d = find(id); d.status = 'withdrawn'; d.version += 1; log('request.withdrawn', current(), d, { reason }); return withPerms(d) }),
   revise: (id, input, meta) => once(meta, () => {
     const me = current(); const d = find(id); guardVersion(d, meta)
-    const exp = input.amount.currency === 'CDF' || input.amount.currency === 'TZS' ? 0 : 2
+    const exp = 2
     const usd = Math.round((input.amount.amount_minor / 10 ** exp) * (FX[input.amount.currency] ?? 1) * 100)
     const total = input.amount_is_per_month ? usd * input.term_months : usd
     const approved = d.revisions.find((r) => r.rev_no === d.approved_revision_no) ?? d.revision
@@ -378,7 +378,7 @@ export const mockApi: Api = {
   },
   addComment: (id, body) => { const d = find(id); const c: T.Comment = { id: uid('c0c1', ++seq), author: ref(current()), body, created_at: iso(0) }; d.comments.push(c); log('comment.added', current(), d); return done(c) },
   uploadAttachment: (id, file, kind) => { const d = find(id); const a: T.Attachment = { id: uid('a772', ++seq), request_id: id, kind, filename: file.name, content_type: file.type, size_bytes: file.size, extraction_status: 'done', created_at: iso(0) }; d.attachments.push(a); return done(a) },
-  extract: (file) => done<T.Extraction>({ model: 'claude-sonnet-5-5', confidence: 0.93, fields: { supplier: { value: /dell/i.test(file.name) ? 'Dell Technologies' : 'Datadog Inc', confidence: 0.97 }, amount: { value: money(35_000_000, 'CDF'), confidence: 0.94 }, term_months: { value: 12, confidence: 0.81 } }, line_items: [{ description: 'Infrastructure monitoring, 40 hosts', quantity: 40, unit_minor: 875_000, total_minor: 35_000_000, confidence: 0.9 }] }, 700),
+  extract: (file) => done<T.Extraction>({ model: 'claude-sonnet-5-5', confidence: 0.93, fields: { supplier: { value: /dell/i.test(file.name) ? 'Dell Technologies' : 'Datadog Inc', confidence: 0.97 }, amount: { value: money(3_500_000_000, 'CDF'), confidence: 0.94 }, term_months: { value: 12, confidence: 0.81 } }, line_items: [{ description: 'Infrastructure monitoring, 40 hosts', quantity: 40, unit_minor: 87_500_000, total_minor: 3_500_000_000, confidence: 0.9 }] }, 700),
 
   approvals: (state = 'waiting_for_me') => {
     const me = current()

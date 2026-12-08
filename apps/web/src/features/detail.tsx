@@ -250,7 +250,7 @@ function ReviseDialog({ d, open, onOpenChange, locked }: { d: RequestDetail; ope
   const minor = toMinor(Number(amount) || 0, d.amount.currency)
   const perMonth = d.revision.amount_is_per_month
   const rate = Number(d.revision.fx_rate)
-  const newTotal = Math.round((minor / 10 ** (d.amount.currency === 'CDF' || d.amount.currency === 'TZS' ? 0 : 2)) * rate * 100 * (perMonth ? Number(term) : 1))
+  const newTotal = Math.round((minor / 100) * rate * 100 * (perMonth ? Number(term) : 1))
   const pct = ((newTotal - base.total_usd_minor) / base.total_usd_minor) * 100
   const tol = me?.policy.revision_tolerance_pct ?? 10
   const outcome = pct <= 0 ? 'Decrease. Recorded, no approval needed.' : pct <= tol ? `Increase of ${pct.toFixed(1)}%, within the ${tol}% tolerance. Finance acknowledges, no new approval.` : `Increase of ${pct.toFixed(1)}%, above the ${tol}% tolerance. Approval runs again.`

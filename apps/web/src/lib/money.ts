@@ -1,7 +1,7 @@
 import type { Currency, Money } from '@/api/types'
 
-/** Minor-unit exponent per currency. CDF and TZS are used without fractions in practice. */
-export const EXPONENT: Record<string, number> = { USD: 2, AED: 2, CDF: 0, TZS: 0, KES: 2, ZAR: 2 }
+/** Minor-unit exponent per currency. ISO 4217 gives all six used here two decimals, and the API stores them that way. */
+export const EXPONENT: Record<string, number> = { USD: 2, AED: 2, CDF: 2, TZS: 2, KES: 2, ZAR: 2 }
 export const CURRENCIES: Currency[] = ['USD', 'AED', 'CDF', 'TZS', 'KES', 'ZAR']
 
 /** Illustrative rates, USD per 1 unit. Fallback when the rate list has not loaded; the server's locked rate is authoritative. */

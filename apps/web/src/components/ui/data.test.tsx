@@ -5,7 +5,7 @@ import { Amount, StatusBadge } from './data'
 
 describe('Amount', () => {
   it('shows the currency code, grouped digits and a USD line for local currency', () => {
-    renderApp(<Amount money={{ amount_minor: 35_000_000, currency: 'CDF' }} usd={1_225_000} showUsd />)
+    renderApp(<Amount money={{ amount_minor: 3_500_000_000, currency: 'CDF' }} usd={1_225_000} showUsd />)
     expect(screen.getByText('CDF')).toBeInTheDocument()
     expect(screen.getByText(/35,000,000/)).toBeInTheDocument()
     expect(screen.getByText('USD 12,250')).toBeInTheDocument()

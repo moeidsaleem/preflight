@@ -7,7 +7,7 @@ const it_cat: Category = { code: 'it-sw', name: 'IT and Software', is_it: true, 
 const other: Category = { code: 'other', name: 'Other', is_it: false, requires_tag: null }
 
 function start() {
-  const a = createActor(createWizardMachine({ extract: async () => ({ confidence: 0.9, fields: { supplier: { value: 'Datadog', confidence: 0.9 }, amount: { value: { amount_minor: 3500000, currency: 'CDF' }, confidence: 0.9 } } }) }))
+  const a = createActor(createWizardMachine({ extract: async () => ({ confidence: 0.9, fields: { supplier: { value: 'Datadog', confidence: 0.9 }, amount: { value: { amount_minor: 350000000, currency: 'CDF' }, confidence: 0.9 } } }) }))
   a.start()
   return a
 }

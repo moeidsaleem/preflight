@@ -44,7 +44,7 @@ test.describe('2, 8. new request wizard', () => {
     await page.getByTestId('wizard-quote-input').setInputFiles({ name: 'datadog-quote.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.4 demo') })
     await expect(page.getByTestId('ai-prefill')).toBeVisible()
     await page.getByTestId('wizard-next').click()
-    await expect(page.getByTestId('wizard-amount')).toHaveValue('35000000')
+    await expect(page.getByTestId('wizard-amount')).toHaveValue("35000000")
     await page.getByTestId('wizard-title').fill('Network monitoring subscription')
     await page.getByTestId('wizard-next').click()
     const usd = page.getByTestId('usd-at-locked-rate')
