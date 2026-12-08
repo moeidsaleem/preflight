@@ -86,9 +86,10 @@ var Named = []Person{
 	{"Dev", "Kapoor", "Software Engineer", "TECH", "DXB", "daniel.reyes", r()},
 	{"Mei", "Tanaka", "Network Engineer", "TECH", "DXB", "daniel.reyes", r()},
 	{"Sam", "Okafor", "Service Desk Analyst", "TECH", "DXB", "daniel.reyes", r()},
-	{"Amara", "Okafor", "Site Manager, Katanga", "OPS", "KWZ", "priya.nair", r("manager")},
-	{"Leila", "Haddad", "Site Administrator", "OPS", "LUB", "amara.okafor", r()},
-	{"Lucas", "Mbeki", "Process Engineer", "OPS", "LUB", "amara.okafor", r()},
+	{"Emmanuel", "Kabila", "Site Manager, Lubumbashi", "OPS", "LUB", "priya.nair", r("manager")},
+	{"Amara", "Okafor", "Site Manager, Kolwezi", "OPS", "KWZ", "priya.nair", r("manager")},
+	{"Leila", "Haddad", "Site Administrator", "OPS", "LUB", "emmanuel.kabila", r()},
+	{"Lucas", "Mbeki", "Process Engineer", "OPS", "LUB", "emmanuel.kabila", r()},
 	{"Chantal", "Mukendi", "Metallurgist", "OPS", "KWZ", "amara.okafor", r()},
 	{"Grace", "Kimaro", "Logistics Coordinator", "OPS", "DAR", "priya.nair", r()},
 	{"Baraka", "Mushi", "Dispatch Supervisor", "OPS", "DAR", "grace.kimaro", r()},
@@ -107,7 +108,7 @@ var lastNames = []string{"Kasongo", "Nyerere", "Banda", "Khalil", "Otieno", "Mwa
 func generated(n int) []Person {
 	type slot struct{ dept, site, mgr, title string }
 	slots := []slot{
-		{"OPS", "LUB", "amara.okafor", "Plant Operator"}, {"OPS", "LUB", "amara.okafor", "Maintenance Technician"},
+		{"OPS", "LUB", "emmanuel.kabila", "Plant Operator"}, {"OPS", "LUB", "emmanuel.kabila", "Maintenance Technician"},
 		{"OPS", "KWZ", "amara.okafor", "Plant Operator"}, {"OPS", "KWZ", "amara.okafor", "Geologist"}, {"OPS", "DAR", "grace.kimaro", "Port Agent"},
 		{"OPS", "JNB", "thandi.nkosi", "Procurement Officer"}, {"TRD", "DXB", "joseph.mwangi", "Trader"}, {"TRD", "NBO", "joseph.mwangi", "Trade Analyst"},
 		{"FIN", "DXB", "tom.becker", "Accountant"}, {"TECH", "DXB", "daniel.reyes", "Support Engineer"}, {"PPL", "DXB", "fatima.alzaabi", "Recruiter"},
@@ -195,7 +196,7 @@ func Base(ctx context.Context, tx pgx.Tx, asOf string, extra int) (map[string]st
 		asOf, `{"coo_threshold_usd_minor":500000,"travel_threshold_usd_minor":1000000,"revision_tolerance_pct":10,"split_window_days":30,"reminder_hours":24,"escalation_hours":48,"hold_to_confirm_usd_minor":500000,"quote_required":true}`); err != nil {
 		return nil, err
 	}
-	allowed := [][2]string{{"nadia.frost", "omar.haddad"}, {"nadia.frost", "priya.nair"}, {"tom.becker", "sofia.marin"}, {"daniel.reyes", "mei.tanaka"}, {"priya.nair", "amara.okafor"}, {"joseph.mwangi", "hassan.idris"}}
+	allowed := [][2]string{{"nadia.frost", "omar.haddad"}, {"nadia.frost", "priya.nair"}, {"tom.becker", "sofia.marin"}, {"daniel.reyes", "mei.tanaka"}, {"priya.nair", "emmanuel.kabila"}, {"joseph.mwangi", "hassan.idris"}}
 	for _, p := range allowed {
 		if _, err := tx.Exec(ctx, `INSERT INTO delegation_allowed (delegator_id, delegate_id) VALUES ($1,$2)`, ids[p[0]], ids[p[1]]); err != nil {
 			return nil, err

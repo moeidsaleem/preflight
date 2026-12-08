@@ -15,7 +15,7 @@ import (
 
 type Options struct {
 	Force   bool // seed even when people already exist
-	Extra   int  // generated extra staff (default 93 so the directory reaches 120)
+	Extra   int  // generated extra staff (default 92 so the directory reaches 120)
 	History bool // play the request history
 }
 
@@ -39,7 +39,7 @@ func Run(ctx context.Context, pool *pgxpool.Pool, cfg config.Config, opt Options
 		return res, nil
 	}
 	if opt.Extra == 0 {
-		opt.Extra = 93
+		opt.Extra = 92
 	}
 	now := time.Now().UTC().Truncate(time.Second)
 	asOf := now.AddDate(0, 0, -45).Format("2006-01-02")

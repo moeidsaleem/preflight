@@ -27,7 +27,7 @@ func TestSeedBuildsOrvane(t *testing.T) {
 	now := time.Now().UTC().Truncate(time.Second)
 	tx, err := pool.Begin(ctx)
 	require.NoError(t, err)
-	ids, err := seed.Base(ctx, tx, now.AddDate(0, 0, -45).Format("2006-01-02"), 93)
+	ids, err := seed.Base(ctx, tx, now.AddDate(0, 0, -45).Format("2006-01-02"), 92)
 	require.NoError(t, err)
 	require.NoError(t, tx.Commit(ctx))
 	clk := clock.NewFake(now.AddDate(0, 0, -45))

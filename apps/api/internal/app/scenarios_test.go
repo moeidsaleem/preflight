@@ -71,11 +71,11 @@ func TestTom_ApprovedForFiveThousandThenSomeoneMakesItEight(t *testing.T) {
 	}
 	require.Len(t, fresh, 2)
 	// an approver holding the old version is refused
-	_, err := w.app.Approve(w.ctx, w.user("amara.okafor"), fresh[0].ID, d.Version-1, app.ApproveInput{})
+	_, err := w.app.Approve(w.ctx, w.user("emmanuel.kabila"), fresh[0].ID, d.Version-1, app.ApproveInput{})
 	w.mustProblem(err, "stale_version")
-	_, err = w.app.Approve(w.ctx, w.user("amara.okafor"), fresh[0].ID, d.Version, app.ApproveInput{RevisionHash: old.ContentHash, ConfirmHold: true})
+	_, err = w.app.Approve(w.ctx, w.user("emmanuel.kabila"), fresh[0].ID, d.Version, app.ApproveInput{RevisionHash: old.ContentHash, ConfirmHold: true})
 	w.mustProblem(err, "stale_revision")
-	d = w.approve("amara.okafor", d)
+	d = w.approve("emmanuel.kabila", d)
 	require.Equal(t, "revision_pending", d.Status)
 	d = w.approve("nadia.frost", d)
 	require.Equal(t, "approved", d.Status)
@@ -96,7 +96,7 @@ func TestTom_RefusedRevisionLeavesTheApprovedAmount(t *testing.T) {
 	d := w.approvedAt("lucas.mbeki", "PRO", 4000)
 	d = w.revise("lucas.mbeki", d, 7000, "Bigger scope")
 	s := w.pending(d)
-	out, err := w.app.Reject(w.ctx, w.user("amara.okafor"), s.ID, d.Version, app.RejectInput{Reason: "Stay with the original scope"})
+	out, err := w.app.Reject(w.ctx, w.user("emmanuel.kabila"), s.ID, d.Version, app.RejectInput{Reason: "Stay with the original scope"})
 	require.NoError(t, err)
 	require.Equal(t, "approved", out.Status)
 	require.EqualValues(t, 4000_00, out.Amount.Amount)
@@ -169,10 +169,10 @@ func TestNadia_NotJustAnyone_DelegationAllowlistAndWindow(t *testing.T) {
 
 func TestDelegateCannotApproveTheirOwnRequest(t *testing.T) {
 	w := newWorld(t)
-	_, err := w.app.CreateDelegation(w.ctx, w.user("priya.nair"), app.DelegationInput{DelegateID: w.ids["amara.okafor"], StartsAt: start.Add(-time.Hour), EndsAt: start.Add(48 * time.Hour)})
+	_, err := w.app.CreateDelegation(w.ctx, w.user("priya.nair"), app.DelegationInput{DelegateID: w.ids["emmanuel.kabila"], StartsAt: start.Add(-time.Hour), EndsAt: start.Add(48 * time.Hour)})
 	require.NoError(t, err)
-	d := w.raise("amara.okafor", "PRO", usd(900), nil) // Amara's manager is Priya, who has named Amara as cover
-	_, err = w.app.Approve(w.ctx, w.user("amara.okafor"), w.pending(d).ID, d.Version, app.ApproveInput{})
+	d := w.raise("emmanuel.kabila", "PRO", usd(900), nil) // Emmanuel's manager is Priya, who has named Amara as cover
+	_, err = w.app.Approve(w.ctx, w.user("emmanuel.kabila"), w.pending(d).ID, d.Version, app.ApproveInput{})
 	w.mustProblem(err, "self_approval")
 }
 
@@ -300,7 +300,7 @@ func TestChangesRequested_EditOpensNewRevisionAndResubmits(t *testing.T) {
 	w := newWorld(t)
 	d := w.raise("lucas.mbeki", "PRO", usd(900), nil)
 	s := w.pending(d)
-	out, err := w.app.Reject(w.ctx, w.user("amara.okafor"), s.ID, d.Version, app.RejectInput{Reason: "Please add the supplier name", RequestChanges: true})
+	out, err := w.app.Reject(w.ctx, w.user("emmanuel.kabila"), s.ID, d.Version, app.RejectInput{Reason: "Please add the supplier name", RequestChanges: true})
 	require.NoError(t, err)
 	require.Equal(t, "changes_requested", out.Status)
 	require.Len(t, out.Comments, 1)
@@ -325,7 +325,7 @@ func TestReadReceiptMovesSubmittedToInReview(t *testing.T) {
 	w := newWorld(t)
 	d := w.raise("lucas.mbeki", "PRO", usd(900), nil)
 	require.Equal(t, "submitted", d.Status)
-	out, err := w.app.OpenStep(w.ctx, w.user("amara.okafor"), w.pending(d).ID)
+	out, err := w.app.OpenStep(w.ctx, w.user("emmanuel.kabila"), w.pending(d).ID)
 	require.NoError(t, err)
 	require.Equal(t, "in_review", out.Status)
 	require.NotNil(t, out.Steps[0].ReadAt)
@@ -335,7 +335,7 @@ func TestEmailLinkNeverActsAndIsSingleUse(t *testing.T) {
 	w := newWorld(t)
 	d := w.raise("lucas.mbeki", "PRO", usd(900), nil)
 	s := w.pending(d)
-	amara := w.user("amara.okafor")
+	amara := w.user("emmanuel.kabila")
 	tok, err := w.app.IssueActionToken(w.ctx, s.ID, "approve", time.Hour)
 	require.NoError(t, err)
 	// opening the link, many times, changes nothing
@@ -512,7 +512,7 @@ func TestADraftIsPrivateToItsAuthor(t *testing.T) {
 	reason := "none"
 	d, err := w.app.CreateRequest(w.ctx, u, app.RequestInput{Title: "Half written request", CategoryID: w.cats["PRO"], Amount: usd(900), TermMonths: 1, NoQuoteReason: &reason})
 	require.NoError(t, err)
-	for _, who := range []string{"amara.okafor", "priya.nair", "nadia.frost", "tom.becker", "karim.saleh"} {
+	for _, who := range []string{"emmanuel.kabila", "priya.nair", "nadia.frost", "tom.becker", "karim.saleh"} {
 		_, err := w.app.GetRequest(w.ctx, w.user(who), d.ID)
 		w.mustProblem(err, "not_found")
 		require.Empty(t, mustList(t, w, w.user(who), "all"), who)
@@ -521,6 +521,6 @@ func TestADraftIsPrivateToItsAuthor(t *testing.T) {
 	require.NoError(t, err)
 	_, err = w.app.Submit(w.ctx, u, d.ID, d.Version)
 	require.NoError(t, err)
-	_, err = w.app.GetRequest(w.ctx, w.user("amara.okafor"), d.ID)
+	_, err = w.app.GetRequest(w.ctx, w.user("emmanuel.kabila"), d.ID)
 	require.NoError(t, err, "once submitted the manager sees it")
 }

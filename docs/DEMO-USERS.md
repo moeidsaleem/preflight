@@ -5,7 +5,7 @@ Preflight has no passwords of its own. Everyone signs in through Keycloak (the s
 these people (`GET /api/v1/demo/people`), and each row there signs in with one click.
 
 Orvane Group is fictional: head office in Dubai (JLT), sites in Lubumbashi, Kolwezi, Dar es Salaam, Nairobi, Johannesburg and Kinshasa.
-About 120 people are in the directory; the 16 below can sign in.
+All 120 people in the directory can sign in with the same password; these are the ones worth starting with.
 
 | Username | Name | Role in Preflight | Site | Try this |
 |---|---|---|---|---|
@@ -17,7 +17,8 @@ About 120 people are in the directory; the 16 below can sign in.
 | `elena.petrova` | Elena Petrova, Internal Auditor | Auditor | Dubai | Search and export the audit log, verify the hash chain. Cannot read sensitive requests, only who did what and when. |
 | `omar.haddad` | Omar Haddad, Chief of Staff | Manager, on Nadia's cover list | Dubai | Decides on Nadia's behalf while her delegation is active. The record says "on behalf of". |
 | `priya.nair` | Priya Nair, Director of Operations | Manager, head of Operations | Dubai | Reports to the COO. Raise something over 5,000 USD: Nadia approves once and both steps are done. |
-| `amara.okafor` | Amara Okafor, Site Manager (Katanga) | Manager | Kolwezi | First approver for Leila and Lucas. Approve from a phone with the slide control. |
+| `emmanuel.kabila` | Emmanuel Kabila, Site Manager, Lubumbashi | Manager | Lubumbashi | First approver for Leila and Lucas. Approve from a phone with the slide control. |
+| `amara.okafor` | Amara Okafor, Site Manager, Kolwezi | Manager | Kolwezi | Raise a large trip or a plant purchase and watch it climb to the COO. |
 | `leila.haddad` | Leila Haddad, Site Administrator | Requester | Lubumbashi | Pays in Congolese francs. Raise an IT request with a quote; the dollar value is locked at submission. |
 | `lucas.mbeki` | Lucas Mbeki, Process Engineer | Requester | Lubumbashi | A plain requester: raise, track, revise after approval, mark a request sensitive. |
 | `grace.kimaro` | Grace Kimaro, Logistics Coordinator | Requester | Dar es Salaam | Pays in shillings. Freight and port charges. |
@@ -34,4 +35,4 @@ About 120 people are in the directory; the 16 below can sign in.
 - Nadia is "away": Omar covers her for three more days, and a decision already carries "on behalf of".
 - Exchange rates (USD per unit, illustrative): AED 0.2723, CDF 0.00035, TZS 0.00039, KES 0.00775, ZAR 0.0560.
 
-The list is also in `docs/demo-users.csv` and mirrors `deploy/keycloak/realm-preflight.json`.
+The full list is in `docs/demo-users.csv`; the Keycloak realm (`deploy/keycloak/realm-preflight.json`) is generated from the seeded directory, so every person in it can sign in.

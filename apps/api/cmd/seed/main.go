@@ -23,7 +23,7 @@ import (
 func main() {
 	migrate := flag.Bool("migrate", true, "apply migrations first")
 	force := flag.Bool("force", false, "seed even if people already exist")
-	extra := flag.Int("extra", 93, "generated extra staff so the directory reaches about 120")
+	extra := flag.Int("extra", 92, "generated extra staff so the directory reaches about 120")
 	history := flag.Bool("history", true, "play the request history")
 	flag.Parse()
 	log := slog.New(slog.NewTextHandler(os.Stdout, nil))
