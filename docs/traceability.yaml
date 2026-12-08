@@ -1,0 +1,224 @@
+# Source of the requirements traceability table (docs/requirements.md).
+# One entry per row id in docs/requirements.md (D rows are numbered D1.. in order).
+# scripts/gen-traceability.mjs checks every endpoint against packages/contract/openapi.yaml and
+# searches test names (Go Test*, t.Run, Playwright/Vitest test/it) for each phrase in `tests`.
+# status: built | partial | left-out. A left-out row needs `reason`.
+B1:
+  status: built
+  where: Go 1.23 and Fiber v3 API in apps/api.
+B2:
+  status: built
+  where: Hosted at https://preflight.atrix.dev on a single host with Docker compose; reviewers need no install.
+B3:
+  status: built
+  where: SSO, roles, hash-chained audit, backups, observability, SCIM, runbook, CI. See the architecture and operations sections.
+B4:
+  status: built
+  where: Live URL, private repo moeidsaleem/preflight, and the demo switcher with one login per role.
+  screens: ["Sign-in", "Demo switcher"]
+  endpoints: ["GET /demo/people"]
+B5:
+  status: left-out
+  reason: Moeid decides the repository invitation. Nothing was sent to Auremin.
+B6:
+  status: built
+  where: The one-page note is docs/note.md.
+B7:
+  status: left-out
+  reason: I worked from the call alone. Questions are listed in docs/open-questions.md and each has an assumption in docs/ASSUMPTIONS.md.
+R1:
+  status: built
+  where: Draft, submit, approve, then spend. A request in draft or in review cannot be paid.
+  screens: ["New request wizard", "Request detail"]
+  endpoints: ["POST /requests", "POST /requests/{id}/submit"]
+  tests: ["submit"]
+R2:
+  status: built
+  where: The line manager comes from the directory (users.manager_id).
+  screens: ["Request detail", "Approvals inbox"]
+  endpoints: ["POST /requests/{id}/preview-route", "GET /approvals"]
+  tests: ["line manager"]
+R3:
+  status: built
+  where: Versioned policy table with a COO threshold and a separate travel threshold. Each request stores the policy version it used.
+  screens: ["Admin > Policies"]
+  endpoints: ["GET /admin/policies", "POST /admin/policies"]
+  tests: ["coo threshold", "travel threshold", "policy version"]
+R4:
+  status: built
+  where: Every IT-category request gets an IT approver step, whatever the amount. Seed approver is Daniel Reyes.
+  screens: ["Request detail", "Approval Rail"]
+  endpoints: ["POST /requests/{id}/preview-route"]
+  tests: ["it approver"]
+R5:
+  status: built
+  where: Finance queue with approved, invoiced, paid and unpaid. Mark paid needs an invoice reference.
+  screens: ["Finance"]
+  endpoints: ["GET /finance/queue", "POST /finance/requests/{id}/pay"]
+  tests: ["mark paid"]
+R6:
+  status: built
+  where: A quote is required unless the requester gives a "no quote" reason.
+  screens: ["New request wizard"]
+  endpoints: ["POST /requests/{id}/attachments"]
+  tests: ["no quote"]
+R7:
+  status: built
+  where: Home shows what waits for me and my requests. The dashboard shows spend by department, project, trip, category and site.
+  screens: ["Home", "Approvals inbox", "Dashboard"]
+  endpoints: ["GET /approvals", "GET /dashboard/summary", "GET /dashboard/brief"]
+  tests: ["dashboard"]
+R8:
+  status: built
+  where: Own, team, department and all scopes. A sensitive flag limits a request to the requester, approvers, Finance and the COO. Enforced in the API.
+  screens: ["Request list scopes", "New request wizard (sensitive flag)"]
+  endpoints: ["GET /requests", "GET /requests/{id}"]
+  tests: ["sensitive", "visibility"]
+R9:
+  status: built
+  where: Every IT request is tagged to a project and every travel request to a trip. Totals per project and trip.
+  screens: ["Projects and trips", "Dashboard"]
+  endpoints: ["GET /projects", "GET /projects/{id}", "POST /projects"]
+  tests: ["project roll"]
+R10:
+  status: built
+  where: Categories are a list that Admin can replace. The seed list is a placeholder until Tom sends his.
+  screens: ["Admin > Categories"]
+  endpoints: ["GET /categories", "PUT /categories"]
+  tests: ["categories"]
+R11:
+  status: built
+  where: Email to Mailpit and a Teams adaptive-card webhook. Read receipts, reminder after 24 hours, escalation after 48 hours.
+  screens: ["Admin > Notification settings", "Notifications"]
+  endpoints: ["GET /notifications", "POST /notifications/{id}/read", "GET /admin/notification-settings", "PUT /admin/notification-settings"]
+  tests: ["reminder", "escalat"]
+R12:
+  status: built
+  where: OIDC sign-in. Keycloak in the demo, Microsoft Entra in production. Preflight stores no passwords.
+  screens: ["Sign-in"]
+  endpoints: ["GET /me"]
+  tests: ["oidc"]
+R13:
+  status: built
+  where: Mobile-first layout, slide to approve, swipe deck, installable PWA, email link opens a confirm screen.
+  screens: ["Approvals inbox (mobile deck)"]
+  endpoints: ["GET /action-links/{token}", "POST /approvals/{stepId}/approve"]
+  tests: ["mobile"]
+R14:
+  status: built
+  where: Time-boxed delegation to people on an allowed list. The audit log says "on behalf of".
+  screens: ["Delegation", "Admin > Delegation allowed list"]
+  endpoints: ["GET /delegations", "POST /delegations", "DELETE /delegations/{id}", "GET /admin/delegation-allowed", "PUT /admin/delegation-allowed"]
+  tests: ["delegat"]
+R15:
+  status: built
+  where: The requester enters the local currency. USD is computed at a rate locked on the revision.
+  screens: ["New request wizard", "Request detail"]
+  endpoints: ["GET /fx-rates", "GET /sites"]
+  tests: ["currency", "fx"]
+R16:
+  status: built
+  where: SCIM 2.0 Users and Groups. A leaver's pending approvals go to the manager.
+  screens: ["Admin > SCIM status"]
+  endpoints: ["GET /admin/scim-status"]
+  other_endpoints: ["POST /scim/v2/Users", "PATCH /scim/v2/Users/{id}"]
+  tests: ["scim", "deprovision"]
+R17:
+  status: built
+  where: When the same person is approver in two steps, one approval covers both and the earlier step shows as skipped.
+  screens: ["Approval Rail"]
+  endpoints: ["POST /approvals/{stepId}/approve"]
+  tests: ["COO not asked twice"]
+R18:
+  status: built
+  where: Append-only audit log with a sha256 hash chain, verification and CSV export.
+  screens: ["Audit"]
+  endpoints: ["GET /audit", "GET /audit/verify", "GET /audit/export.csv"]
+  tests: ["hash chain", "tamper"]
+R19:
+  status: built
+  where: Reject needs a reason. Preset reasons are offered.
+  screens: ["Approvals inbox", "Request detail"]
+  endpoints: ["POST /approvals/{stepId}/reject"]
+  tests: ["reason"]
+R20:
+  status: built
+  where: Revisions keep every version. Up to 10 percent needs a Finance acknowledgement, more re-runs approval, and a stale version cannot be approved.
+  screens: ["Request detail > Revisions diff"]
+  endpoints: ["POST /requests/{id}/revisions", "GET /requests/{id}/revisions/diff", "POST /finance/requests/{id}/acknowledge"]
+  tests: ["tolerance", "stale"]
+R21:
+  status: built
+  where: The product is called Preflight.
+R22:
+  status: built
+  where: Design follows the Auremin design language, own mark, light and dark themes, WCAG AA, RTL.
+  screens: ["All screens"]
+R23:
+  status: built
+  where: A working first version with the whole flow, built in one day.
+O1:
+  status: built
+  where: Claude reads quotes and invoices and suggests matches. Switches off cleanly with no API key.
+  screens: ["New request wizard (prefill)", "Finance (invoice match)"]
+  endpoints: ["POST /extract", "POST /finance/invoices", "POST /finance/invoices/{attachmentId}/matches/{requestId}"]
+  tests: ["extract", "match"]
+O2:
+  status: built
+  where: The full term value is approved once. A renewal reminder creates a new request before the renewal date.
+  screens: ["New request wizard (recurring)", "Request detail"]
+  tests: ["renewal", "recurring"]
+O3:
+  status: built
+  where: Named delegates for set dates from an allowed list.
+  screens: ["Delegation"]
+  endpoints: ["POST /delegations"]
+  tests: ["delegat"]
+O4:
+  status: built
+  where: Thresholds are configuration in the policy table, edited by Admin. Seeded at 5,000 USD and 10,000 USD for travel.
+  screens: ["Admin > Policies"]
+  endpoints: ["POST /admin/policies"]
+  tests: ["policy"]
+D1:
+  status: built
+  where: Thresholds apply to the total commitment over the contract term, not the monthly price.
+  screens: ["New request wizard", "Approval Rail"]
+  tests: ["total commitment", "three-year"]
+D2:
+  status: built
+  where: A flag marks requests that look like a split purchase (same requester and category in a window of 30 days).
+  screens: ["Request detail"]
+  tests: ["split"]
+D3:
+  status: built
+  where: Self-approval is blocked and the payer cannot be the requester.
+  endpoints: ["POST /approvals/{stepId}/approve", "POST /finance/requests/{id}/pay"]
+  tests: ["self-approval", "payer"]
+D4:
+  status: built
+  where: Reminders after 24 hours, escalation after 48 hours, for every approver.
+  tests: ["escalat"]
+D5:
+  status: built
+  where: Deprovisioning hands pending approvals and open requests to the manager.
+  tests: ["deprovision", "leaver"]
+D6:
+  status: built
+  where: Requesters can withdraw. Spend that already happened is flagged as after the fact.
+  endpoints: ["POST /requests/{id}/withdraw"]
+  tests: ["withdraw", "after the fact"]
+D7:
+  status: built
+  where: The rate is locked on the revision. The paid amount is recorded separately.
+  endpoints: ["POST /finance/requests/{id}/pay"]
+  tests: ["locked rate", "paid amount"]
+D8:
+  status: built
+  where: Managers and org data come from the directory (SCIM and seed), never typed on a request.
+  endpoints: ["GET /users", "PATCH /admin/users/{id}"]
+D9:
+  status: built
+  where: Audit rows are never deleted. CSV export for auditors.
+  endpoints: ["GET /audit/export.csv"]
+  tests: ["export"]

@@ -1,0 +1,66 @@
+/* Preflight docs theme: maps Starlight variables onto packages/tokens/tokens.css (copied by scripts/sync.mjs). */
+:root, :root[data-theme='light'] {
+  --sl-font: var(--font-sans);
+  --sl-font-mono: var(--font-mono);
+  --sl-color-accent-low: var(--accent-wash);
+  --sl-color-accent: var(--accent);
+  --sl-color-accent-high: var(--accent-hover);
+  --sl-color-white: var(--text-1);
+  --sl-color-gray-1: var(--text-1);
+  --sl-color-gray-2: var(--text-2);
+  --sl-color-gray-3: var(--text-3);
+  --sl-color-gray-4: var(--line-strong);
+  --sl-color-gray-5: var(--line);
+  --sl-color-gray-6: var(--surface-2);
+  --sl-color-black: var(--bg);
+  --sl-color-bg: var(--bg);
+  --sl-color-bg-nav: var(--bg);
+  --sl-color-bg-sidebar: var(--bg);
+  --sl-color-bg-inline-code: var(--surface-2);
+  --sl-color-hairline: var(--line);
+  --sl-color-hairline-light: var(--line);
+  --sl-color-hairline-shade: var(--line);
+  --sl-color-text: var(--text-1);
+  --sl-color-text-accent: var(--accent);
+  --sl-color-text-invert: var(--on-accent);
+  --sl-color-bg-accent: var(--accent);
+  --sl-content-width: 46rem;
+  --sl-text-h1: 2.25rem; --sl-text-h2: 1.5rem; --sl-text-h3: 1.2rem;
+}
+:root[data-theme='dark'] {
+  --sl-color-white: var(--text-1);
+  --sl-color-black: var(--bg);
+  --sl-color-accent-low: var(--accent-wash);
+  --sl-color-accent: var(--accent);
+  --sl-color-accent-high: var(--accent-hover);
+  --sl-color-text-invert: var(--on-accent);
+}
+body { background: var(--bg); font-feature-settings: 'ss01' 0; }
+h1, h2, h3, h4 { color: var(--heading); font-weight: 500; letter-spacing: var(--track-h1); }
+h1 { letter-spacing: var(--track-display); }
+.sl-markdown-content :not(a) { text-wrap: pretty; }
+.sl-markdown-content code, .sl-markdown-content kbd, .tnum { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+header.header, .sidebar-pane, .right-sidebar { border-color: var(--line); }
+.sl-markdown-content table { display: table; width: 100%; border-collapse: collapse; font-size: .875rem; }
+.sl-markdown-content th, .sl-markdown-content td { border: 0; border-bottom: 1px solid var(--line); padding: .5rem .6rem; vertical-align: top; text-align: start; background: transparent; }
+.sl-markdown-content th { font-weight: 500; color: var(--text-2); background: var(--surface-2); }
+.sl-markdown-content tr:nth-child(even) td { background: transparent; }
+.table-wrap { overflow-x: auto; }
+.sl-markdown-content :is(button, a.btn) { border-radius: var(--radius); }
+.sl-markdown-content pre, .expressive-code .frame { border-radius: var(--radius) !important; }
+.sl-markdown-content img { border: 1px solid var(--line); border-radius: var(--radius); }
+.sl-markdown-content .shot-pair { display: grid; grid-template-columns: 1fr 140px; gap: 1rem; align-items: start; }
+.sl-markdown-content .shot-pair img { width: 100%; height: auto; }
+@media (max-width: 40rem) { .sl-markdown-content .shot-pair { grid-template-columns: 1fr; } }
+.status { display: inline-block; padding: 0 .4rem; border: 1px solid var(--line-strong); border-radius: var(--radius); font-size: .75rem; font-family: var(--font-mono); }
+.status.built { color: var(--ok); border-color: var(--ok); background: var(--ok-wash); }
+.status.left-out { color: var(--warn); border-color: var(--warn); background: var(--warn-wash); }
+.status.partial { color: var(--warn); border-color: var(--warn); background: var(--warn-wash); }
+.status.pending { color: var(--bad); border-color: var(--bad); background: var(--bad-wash); }
+.mermaid-fig { margin: 1.5rem 0; overflow-x: auto; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-card); padding: 1rem; }
+.mermaid-fig svg { max-width: 100%; height: auto; }
+.mm-dark { display: none; }
+:root[data-theme='dark'] .mm-light { display: none; }
+:root[data-theme='dark'] .mm-dark { display: block; }
+a:focus-visible, button:focus-visible, summary:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; } }

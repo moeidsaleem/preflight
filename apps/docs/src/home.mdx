@@ -1,0 +1,29 @@
+---
+title: Preflight documentation
+description: Spend approvals for Orvane Group. Overview, requirements, guides, architecture, API, AI, operations, tests, decisions and the demo script.
+template: splash
+hero:
+  tagline: Approve spend before it happens. Short routes, one audit trail, nothing silent.
+  actions:
+    - text: Start with the overview
+      link: /docs/overview/
+      icon: right-arrow
+    - text: Run the 10-minute demo
+      link: /docs/demo/
+      variant: minimal
+---
+
+import { LinkCard, CardGrid } from '@astrojs/starlight/components';
+
+<CardGrid>
+  <LinkCard title="1. Overview" href="/docs/overview/" description="What Preflight is, the problem from the call, a 60-second tour." />
+  <LinkCard title="2. Requirements" href="/docs/requirements/" description="Every requirement row mapped to a screen, endpoint and test, or to the reason it was left out." />
+  <LinkCard title="3. User guides" href="/docs/guides/requester/" description="Requester, line manager, IT approver, COO, Finance, admin and auditor, with screenshots." />
+  <LinkCard title="4. Architecture" href="/docs/architecture/" description="System, state machine, approval engine, events, data model, security, idempotency, observability." />
+  <LinkCard title="5. API and MCP" href="/docs/api-reference/" description="OpenAPI reference, events reference, MCP tools with example prompts." />
+  <LinkCard title="6. AI" href="/docs/ai/" description="Quote and invoice reading, matching, confidence, fallbacks, cost and privacy." />
+  <LinkCard title="7. Operations" href="/docs/operations/" description="Deploy, configuration, backups, Entra and SCIM, Teams, scaling, alerts." />
+  <LinkCard title="8. Testing" href="/docs/testing/" description="How to run each suite, what it covers, latest results." />
+  <LinkCard title="9. Decisions and notes" href="/docs/adr/" description="ADRs, assumptions, open questions, the one-page note, changelog." />
+  <LinkCard title="10. Demo guide" href="/docs/demo/" description="Who to sign in as and a 10-minute script that shows every requirement." />
+</CardGrid>

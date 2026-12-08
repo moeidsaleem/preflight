@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Preflight API reference</title>
+<link rel="icon" href="/docs/favicon.svg" />
+<style>
+  html, body { margin: 0; background: #f4f0ea; }
+  .back { position: fixed; z-index: 20; inset-block-start: 10px; inset-inline-end: 16px; font: 500 13px Switzer, system-ui, sans-serif; background: #fff; border: 1px solid #d3cfcb; border-radius: 3px; padding: 6px 10px; color: #2d5167; text-decoration: none; }
+  @media (prefers-color-scheme: dark) { html, body { background: #17171a; } .back { background: #1f2024; border-color: #34353a; color: #7fa6c1; } }
+</style>
+</head>
+<body>
+<a class="back" href="/docs/api-reference/">Back to the docs</a>
+<div id="app"></div>
+<script src="/docs/api/scalar.js"></script>
+<script>
+  var stored = null;
+  try { stored = localStorage.getItem('starlight-theme'); } catch (e) {}
+  var dark = stored ? stored === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
+  Scalar.createApiReference('#app', {
+    url: '/docs/api/openapi.yaml',
+    hideDownloadButton: false,
+    darkMode: dark,
+    hideDarkModeToggle: true,
+    showDeveloperTools: 'never',
+    agent: { disabled: true },
+    mcp: { disabled: true },
+    telemetry: false,
+    hideClientButton: true,
+    withDefaultFonts: false,
+    customCss: ':root{--scalar-font:Switzer,system-ui,sans-serif;--scalar-font-code:"DM Mono",ui-monospace,monospace;--scalar-radius:3px;--scalar-radius-lg:6px}.light-mode{--scalar-background-1:#f4f0ea;--scalar-background-2:#fff;--scalar-background-3:#faf8f4;--scalar-color-1:#2c2d32;--scalar-color-2:#524b44;--scalar-color-3:#6f675f;--scalar-color-accent:#2d5167;--scalar-border-color:#d3cfcb}.dark-mode{--scalar-background-1:#17171a;--scalar-background-2:#1f2024;--scalar-background-3:#232428;--scalar-color-1:#f1ede6;--scalar-color-2:#c9c2b8;--scalar-color-3:#a39b91;--scalar-color-accent:#7fa6c1;--scalar-border-color:#34353a}'
+  });
+</script>
+</body>
+</html>
