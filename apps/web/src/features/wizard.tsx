@@ -100,6 +100,7 @@ export default function Wizard() {
           </li>
         ))}
       </ol>
+      <p className="border-b border-line px-5 py-2 text-[13px] text-muted md:hidden" aria-hidden>{idx + 1} of {STEPS.length}, {t(`ui.step.${step}`)}</p>
       <div className="grid lg:grid-cols-[1fr_22rem] lg:divide-x lg:divide-line rtl:lg:divide-x-reverse">
         <div className="min-h-[24rem] px-5 py-8 md:px-8">
           <AnimatePresence mode="wait" initial={false}>

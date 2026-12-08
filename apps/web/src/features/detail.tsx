@@ -95,12 +95,12 @@ function DetailView({ d }: { d: RequestDetail }) {
       {card && (
         <div className="border-b border-line bg-accent-wash px-5 py-4 md:px-8" role="region" aria-label="Your decision">
           <div className="flex flex-wrap items-center gap-4">
-            <div className="min-w-0 flex-1 space-y-1.5">
+            <div className="min-w-0 basis-full space-y-1.5 md:basis-0 md:flex-1">
               <p className="text-[14px] font-medium">{t('ui.waitingForYou')}{pendingStep?.approver.id !== me?.user.id ? `, covering for ${pendingStep?.approver.display_name}` : ''}</p>
               <RecommendationLine card={card} />
               <ConsequenceLine text={d.consequence} className="bg-surface" />
             </div>
-            <div className="flex gap-2">
+            <div className="grid w-full grid-cols-2 gap-2 md:flex md:w-auto">
               <Button size="lg" onClick={() => flow.start(card)}><Check size={16} strokeWidth={2} />{t('action.approve')} <kbd className="num rounded-[2px] bg-on-accent/15 px-1 text-[11px] max-md:hidden">A</kbd></Button>
               <Button size="lg" variant="secondary" onClick={() => setReject(true)}>{t('ui.reject')} <kbd className="num rounded-[2px] border border-line px-1 text-[11px] max-md:hidden">R</kbd></Button>
             </div>

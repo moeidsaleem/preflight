@@ -25,12 +25,12 @@ export function BudgetBar({ p }: { p: Project }) {
 
 export function projectColumns(): Column<Project>[] {
   return [
-    { key: 'name', header: 'Name', sort: (a, b) => a.name.localeCompare(b.name), cell: (p) => <span className="inline-flex items-center gap-2 font-medium">{p.kind === 'trip' ? <Plane size={14} strokeWidth={1.5} className="text-muted" /> : <Briefcase size={14} strokeWidth={1.5} className="text-muted" />}{p.name}<span className="num text-[12px] font-normal text-muted">{p.code}</span></span> },
+    { key: 'name', header: 'Name', sort: (a, b) => a.name.localeCompare(b.name), cell: (p) => <span className="block"><span className="inline-flex items-center gap-2 font-medium">{p.kind === 'trip' ? <Plane size={14} strokeWidth={1.5} className="shrink-0 text-muted" /> : <Briefcase size={14} strokeWidth={1.5} className="shrink-0 text-muted" />}{p.name}</span><span className="num mt-0.5 block text-[12px] font-normal text-muted">{p.code}</span><span className="mt-2 block md:hidden"><BudgetBar p={p} /></span></span> },
     { key: 'travellers', header: 'Travellers', align: 'end', hideOnMobile: true, cell: (p) => (p.kind === 'trip' ? <span className="num">{(p as Project & { travellers?: number }).travellers ?? 0}</span> : <span className="text-muted">n/a</span>) },
     { key: 'committed', header: 'Committed (USD)', align: 'end', sort: (a, b) => (a.committed_usd_minor ?? 0) - (b.committed_usd_minor ?? 0), cell: (p) => <span className="num">{formatUsd(p.committed_usd_minor ?? 0)}</span> },
     { key: 'approved', header: 'Approved (USD)', align: 'end', hideOnMobile: true, sort: (a, b) => (a.approved_usd_minor ?? 0) - (b.approved_usd_minor ?? 0), cell: (p) => <span className="num">{formatUsd(p.approved_usd_minor ?? 0)}</span> },
     { key: 'paid', header: 'Paid (USD)', align: 'end', hideOnMobile: true, cell: (p) => <span className="num">{formatUsd(p.paid_usd_minor ?? 0)}</span> },
-    { key: 'budget', header: 'Budget', cell: (p) => <BudgetBar p={p} /> },
+    { key: 'budget', header: 'Budget', hideOnMobile: true, cell: (p) => <BudgetBar p={p} /> },
   ]
 }
 
