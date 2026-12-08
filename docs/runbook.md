@@ -47,10 +47,10 @@ docker run --rm -v preflight_storage:/data -v /opt/preflight/backups:/out alpine
 1. Stop writers: `$COMPOSE stop app`.
 2. Restore into a fresh database (keeps the old one for comparison):
 
-```bash
-docker exec preflight-postgres psql -U preflight -d postgres -c 'CREATE DATABASE preflight_restore'
-docker exec -i preflight-postgres pg_restore -U preflight -d preflight_restore --no-owner < /opt/preflight/backups/preflight-YYYY-MM-DD.dump
-```
+   ```bash
+   docker exec preflight-postgres psql -U preflight -d postgres -c 'CREATE DATABASE preflight_restore'
+   docker exec -i preflight-postgres pg_restore -U preflight -d preflight_restore --no-owner < /opt/preflight/backups/preflight-YYYY-MM-DD.dump
+   ```
 
 3. Swap: rename `preflight` to `preflight_old`, `preflight_restore` to `preflight` (`ALTER DATABASE ... RENAME TO ...`, connect to `postgres` first, no active sessions).
 4. Start the app, sign in as `elena.petrova`, open Audit, press Verify. The chain must verify. Then drop `preflight_old` once everyone agrees.
