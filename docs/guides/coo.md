@@ -36,3 +36,22 @@ While the delegation is active, your delegate sees your pending approvals and ca
 **I can see a number that looks wrong.** Open the table beside the map. It lists the requests behind each total.
 
 **Can the delegate approve their own request?** No. Self-approval is blocked for delegates too.
+
+## Screens
+
+![Home with the Morning Brief on a phone](../../apps/docs/public/screenshots/coo-home-mobile-light.png)
+
+*Home with the Morning Brief on a phone.*
+
+![Approvals deck on a phone](../../apps/docs/public/screenshots/coo-inbox-mobile-light.png)
+
+*Approvals deck on a phone.*
+
+![Delegation](../../apps/docs/public/screenshots/coo-delegation-desktop-light.png)
+
+*Delegation.*
+
+![Dashboard, dark theme](../../apps/docs/public/screenshots/coo-dashboard-desktop-dark.png)
+
+*Dashboard, dark theme.*
+

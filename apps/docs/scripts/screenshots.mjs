@@ -9,10 +9,16 @@ import { shots, viewports, themes } from './screenshots.config.mjs';
 const BASE = (process.env.BASE_URL ?? 'http://localhost:8088').replace(/\/$/, '');
 const PASSWORD = process.env.DEMO_PASSWORD ?? 'preflight';
 const filter = process.argv[2];
+const MOCK = process.env.MODE === 'mock'; // apps/web with VITE_MOCK=1: sign in by setting the mock user
 const out = path.join(siteRoot, 'public/screenshots');
 fs.mkdirSync(out, { recursive: true });
 
 async function signIn(page, handle) {
+  if (MOCK) {
+    await page.context().addInitScript((email) => { try { localStorage.setItem('pf-mock-user', email); } catch {} }, `${handle}@orvane.example`);
+    await page.goto(BASE + '/', { waitUntil: 'networkidle' });
+    return;
+  }
   await page.goto(`${BASE}/auth/login?login_hint=${encodeURIComponent(handle)}`);
   await page.waitForURL(/\/realms\/preflight\//, { timeout: 30_000 });
   const user = page.locator('#username');

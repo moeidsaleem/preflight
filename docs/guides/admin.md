@@ -47,3 +47,22 @@ If a consumer fails after retries, the event lands here. Inspect it, fix the cau
 **Can I edit an old policy?** No. Publish a new one.
 
 **Can I delete an audit row?** No. Nothing can.
+
+## Screens
+
+![Policy versions](../../apps/docs/public/screenshots/admin-policy-desktop-light.png)
+
+*Policy versions.*
+
+![Categories](../../apps/docs/public/screenshots/admin-categories-desktop-light.png)
+
+*Categories.*
+
+![SCIM status](../../apps/docs/public/screenshots/admin-scim-desktop-light.png)
+
+*SCIM status.*
+
+![Dead letters and queue](../../apps/docs/public/screenshots/admin-queue-desktop-light.png)
+
+*Dead letters and queue.*
+

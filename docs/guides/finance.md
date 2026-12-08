@@ -37,3 +37,14 @@ USD amounts use the rate locked on each revision. Rates in the demo are illustra
 **Why is a request not in my queue?** It may still be waiting for approval. Only approved requests appear.
 
 **Can I see sensitive requests?** Yes. Finance sees them.
+
+## Screens
+
+![Finance pipeline, desktop](../../apps/docs/public/screenshots/finance-queue-desktop-light.png)
+
+*Finance pipeline, desktop.*
+
+![Finance pipeline, phone](../../apps/docs/public/screenshots/finance-queue-mobile-light.png)
+
+*Finance pipeline, phone.*
+

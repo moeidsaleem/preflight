@@ -30,3 +30,14 @@ For a multi-year contract, the thresholds use the full term. A contract at 3,000
 **I am away.** Name a delegate in **Delegation**. Only people on your allowed list can cover.
 
 **An IT request has no project.** The wizard requires one for IT categories. If you find one without, flag it to Admin.
+
+## Screens
+
+![IT approvals inbox](../../apps/docs/public/screenshots/it-inbox-desktop-light.png)
+
+*IT approvals inbox.*
+
+![Projects and trips](../../apps/docs/public/screenshots/coo-project-desktop-light.png)
+
+*Projects and trips.*
+

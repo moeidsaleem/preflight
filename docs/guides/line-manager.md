@@ -40,3 +40,14 @@ Open **Dashboard**. You see your team's requests and their totals. You do not se
 **I approved by mistake.** Within five seconds, use undo. After that, you cannot reverse it. Ask Finance or the requester to cancel.
 
 **The amount changed after I approved.** Increases within 10 percent go to Finance. Larger increases come back to you.
+
+## Screens
+
+![Approvals inbox on a phone](../../apps/docs/public/screenshots/manager-inbox-mobile-light.png)
+
+*Approvals inbox on a phone.*
+
+![Approvals inbox on a laptop](../../apps/docs/public/screenshots/manager-inbox-desktop-light.png)
+
+*Approvals inbox on a laptop.*
+

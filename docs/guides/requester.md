@@ -58,3 +58,18 @@ Open the request and choose **Withdraw**. You can do this until it is approved. 
 **Who is my approver?** Your line manager from the company directory. You cannot choose it.
 
 **I cannot see someone else's request.** Visibility is limited. Managers see their team. Department heads see their department. Sensitive requests are limited further.
+
+## Screens
+
+![New request wizard, desktop](../../apps/docs/public/screenshots/requester-wizard-desktop-light.png)
+
+*New request wizard, desktop.*
+
+![Request detail with the Approval Rail, desktop](../../apps/docs/public/screenshots/requester-detail-desktop-light.png)
+
+*Request detail with the Approval Rail, desktop.*
+
+![Home on a phone](../../apps/docs/public/screenshots/requester-home-mobile-light.png)
+
+*Home on a phone.*
+

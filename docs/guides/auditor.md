@@ -36,3 +36,14 @@ Application logs are not the audit trail. They are operational and short-lived. 
 ## Retention
 
 Nothing deletes an audit row. How long Orvane keeps the data is a policy question. See [open questions](../open-questions.md).
+
+## Screens
+
+![Audit log, light](../../apps/docs/public/screenshots/auditor-audit-desktop-light.png)
+
+*Audit log, light.*
+
+![Audit log, dark](../../apps/docs/public/screenshots/auditor-audit-desktop-dark.png)
+
+*Audit log, dark.*
+
