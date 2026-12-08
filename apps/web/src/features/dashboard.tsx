@@ -6,7 +6,6 @@ import { api } from '@/api'
 import type { DashboardSummary, SpendMap } from '@/api/types'
 import { Button } from '@/components/ui/button'
 import { DataTable, EmptyState, PageHeader, Skeleton, Stat, type Column } from '@/components/ui/data'
-import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { cn } from '@/lib/cn'
 import { formatUsd } from '@/lib/money'
 
@@ -48,9 +47,11 @@ export default function Dashboard() {
 
       <section aria-labelledby="by-h" className="border-b border-line">
         <div className="flex flex-wrap items-center justify-between gap-3 px-5 pt-4 md:px-8"><h2 id="by-h" className="text-[16px]">Spend by</h2></div>
-        <Tabs value={group} onValueChange={(v) => void nav({ search: { group: v as Group } })} className="px-5 md:px-8">
-          <TabsList label="Group spend by">{GROUPS.map(([v, l]) => <TabsTrigger key={v} value={v}>{l}</TabsTrigger>)}</TabsList>
-        </Tabs>
+        <div className="flex gap-5 overflow-x-auto border-b border-line px-5 md:px-8" role="group" aria-label="Group spend by">
+          {GROUPS.map(([v, l]) => (
+            <button key={v} aria-pressed={group === v} onClick={() => void nav({ search: { group: v } })} className="-mb-px inline-flex h-10 shrink-0 items-center border-b-2 border-transparent text-[14px] text-muted hover:text-ink aria-pressed:border-accent aria-pressed:text-ink max-md:h-11">{l}</button>
+          ))}
+        </div>
         <div className="grid lg:grid-cols-2 lg:divide-x lg:divide-line rtl:lg:divide-x-reverse">
           <div className="px-5 py-5 md:px-8" role="img" aria-label={data?.aria_summary ?? 'Spend breakdown chart'}>
             {isLoading ? <Skeleton className="h-40" /> : (data?.breakdown.length ?? 0) === 0 ? <EmptyState title="No spend in this view" /> : (

@@ -20,10 +20,10 @@ export default function Demo() {
         <div className="mt-8 grid border-t border-s border-line sm:grid-cols-2 lg:grid-cols-3">
           {isLoading && <div className="col-span-full border-e border-b border-line"><RowsSkeleton rows={6} /></div>}
           {data?.map((p) => (
-            <button key={p.id} onClick={() => api.signIn(p.email)} className="group flex flex-col gap-3 border-b border-e border-line bg-surface p-5 text-start transition-colors hover:bg-accent-wash focus-visible:bg-accent-wash" aria-label={`Sign in as ${p.display_name}, ${p.title}`}>
+            <button key={p.id} onClick={() => api.signIn(p.email)} className="group flex flex-col gap-3 border-b border-e border-line bg-surface p-5 text-start transition-colors hover:bg-accent-wash focus-visible:bg-accent-wash">
               <div className="flex items-start gap-3">
                 <Avatar name={p.display_name} size={36} />
-                <div className="min-w-0 flex-1"><p className="truncate text-[15px] font-medium">{p.display_name}</p><p className="truncate text-[13px] text-muted">{p.title}</p></div>
+                <div className="min-w-0 flex-1"><p className="truncate text-[15px] font-medium"><span className="sr-only">Sign in as </span>{p.display_name}</p><p className="truncate text-[13px] text-muted">{p.title}</p></div>
                 <ArrowRight size={16} strokeWidth={1.5} className="flip-rtl mt-1 text-muted transition-transform group-hover:translate-x-0.5" />
               </div>
               <div className="flex flex-wrap gap-1.5">{p.roles.filter((r) => r !== 'requester' || p.roles.length === 1).map((r) => <Badge key={r} tone={r === 'coo' || r === 'finance' || r === 'admin' ? 'accent' : 'neutral'}>{roleLabel[r] ?? r}</Badge>)}</div>

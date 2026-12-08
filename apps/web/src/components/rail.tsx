@@ -82,9 +82,9 @@ export function ApprovalRail({ detail, className }: { detail: Pick<RequestDetail
                   </div>
                 )}
               </div>
-              <div className={cn('min-w-0 flex-1 -mt-0.5', n.node === 'waiting' && 'opacity-70')}>
+              <div className="min-w-0 flex-1 -mt-0.5">
                 <div className="flex flex-wrap items-baseline gap-x-2">
-                  <span className={cn('text-[14px] font-medium text-ink', n.node === 'skipped' && 'text-muted')}>{n.title}</span>
+                  <span className={cn('text-[14px] font-medium', n.node === 'skipped' || n.node === 'waiting' ? 'text-ink-2' : 'text-ink')}>{n.title}</span>
                   <span className="text-[12px] text-muted">{n.sub}</span>
                 </div>
                 <p className={cn('text-[12.5px]', n.node === 'rejected' ? 'text-bad' : 'text-muted')}>{n.meta}</p>

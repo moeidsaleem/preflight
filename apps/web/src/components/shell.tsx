@@ -135,7 +135,7 @@ export function AppShell() {
       <div className="flex min-w-0 flex-col">
         <header className="sticky top-0 z-30 flex h-14 items-center gap-2 border-b border-line bg-bg/95 px-4 backdrop-blur md:px-8">
           <Link to="/" className="md:hidden" aria-label="Preflight home"><Wordmark /></Link>
-          <button onClick={() => window.dispatchEvent(new Event('pf:palette'))} className="ms-auto hidden h-9 w-72 items-center gap-2 rounded-sm border border-line-strong bg-surface px-3 text-[13px] text-muted hover:border-accent md:ms-0 md:flex" aria-label="Open command palette">
+          <button onClick={() => window.dispatchEvent(new Event('pf:palette'))} className="ms-auto hidden h-9 w-72 items-center gap-2 rounded-sm border border-line-strong bg-surface px-3 text-[13px] text-muted hover:border-accent md:ms-0 md:flex">
             <Search size={14} strokeWidth={1.5} /> Search or run a command <kbd className="num ms-auto rounded-[2px] border border-line px-1 text-[11px]">⌘K</kbd>
           </button>
           <div className="ms-auto flex items-center gap-1">
