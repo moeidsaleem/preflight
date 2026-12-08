@@ -1,0 +1,52 @@
+// Package access holds the visibility rules from the call: own; manager sees the team; the head sees the department;
+// COO, Finance and Admin see everything; a request marked sensitive narrows to the requester, its approvers, Finance and the COO.
+package access
+
+import "slices"
+
+type Viewer struct {
+	ID    string
+	Roles []string
+}
+
+func (v Viewer) Has(role string) bool { return slices.Contains(v.Roles, role) }
+
+type Subject struct {
+	RequesterID  string
+	Sensitive    bool
+	ManagerChain []string // everyone above the requester in the reporting line
+	DeptHeadID   string
+	ApproverIDs  []string // approvers on any step of any revision, escalation targets, and delegates covering them
+}
+
+// CanView applies the rules. Auditors read everything that is not sensitive; for sensitive requests they see the
+// audit trail (who, what, when) but not the content (see AuditContentVisible).
+func CanView(v Viewer, s Subject) bool {
+	if v.ID == s.RequesterID || slices.Contains(s.ApproverIDs, v.ID) {
+		return true
+	}
+	if v.Has("finance") || v.Has("coo") {
+		return true
+	}
+	if s.Sensitive {
+		return false
+	}
+	if v.Has("admin") || v.Has("auditor") {
+		return true
+	}
+	if slices.Contains(s.ManagerChain, v.ID) {
+		return true
+	}
+	return s.DeptHeadID != "" && s.DeptHeadID == v.ID
+}
+
+// SeesAll reports whether the viewer's role reaches every non-sensitive request.
+func SeesAll(v Viewer) bool {
+	return v.Has("coo") || v.Has("finance") || v.Has("admin") || v.Has("auditor")
+}
+
+// SeesSensitiveAll reports whether the viewer may read sensitive requests they are not part of.
+func SeesSensitiveAll(v Viewer) bool { return v.Has("coo") || v.Has("finance") }
+
+// AuditContentVisible says whether audit rows for a request show their detail (titles, amounts, reasons).
+func AuditContentVisible(v Viewer, s Subject) bool { return CanView(v, s) }

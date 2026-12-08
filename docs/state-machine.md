@@ -1,6 +1,6 @@
 # Request state machine
 
-Generated from `apps/api/internal/domain/workflow/machine.go` (`go run ./cmd/gendocs`). Do not edit by hand.
+Generated from `apps/api/internal/domain/workflow/machine.go` (`UPDATE_DOCS=1 go test ./internal/domain/workflow`). Do not edit by hand.
 
 ```mermaid
 stateDiagram-v2

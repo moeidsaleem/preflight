@@ -194,7 +194,7 @@ func TestTranscriptScenarios(t *testing.T) {
 // The diagram in docs is generated from the table; this fails when someone edits one and not the other.
 func TestMermaidDocInSync(t *testing.T) {
 	path := filepath.Join("..", "..", "..", "..", "..", "docs", "state-machine.md")
-	want := "# Request state machine\n\nGenerated from `apps/api/internal/domain/workflow/machine.go` (`go run ./cmd/gendocs`). Do not edit by hand.\n\n```mermaid\n" + Mermaid() + "```\n"
+	want := "# Request state machine\n\nGenerated from `apps/api/internal/domain/workflow/machine.go` (`UPDATE_DOCS=1 go test ./internal/domain/workflow`). Do not edit by hand.\n\n```mermaid\n" + Mermaid() + "```\n"
 	if os.Getenv("UPDATE_DOCS") != "" {
 		if err := os.WriteFile(path, []byte(want), 0o644); err != nil {
 			t.Fatal(err)
