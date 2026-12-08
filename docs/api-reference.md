@@ -17,6 +17,32 @@ The HTTP API is described by an OpenAPI 3.1 contract, `packages/contract/openapi
 
 Outside OpenAPI: SCIM 2.0 at `/scim/v2` and the MCP server at `/mcp`. See [MCP](mcp.md) and [Security](architecture/security.md).
 
+## Quick start with curl
+
+In the demo you can get a token for any person from Keycloak with the direct grant, using the `preflight-mcp` client. Demo passwords are `preflight`. This only works in the demo realm.
+
+```bash
+BASE=https://preflight.atrix.dev
+TOKEN=$(curl -s https://auth.preflight.atrix.dev/realms/preflight/protocol/openid-connect/token \
+  -d grant_type=password -d client_id=preflight-mcp -d scope=openid \
+  -d username=lucas.mbeki -d password=preflight | jq -r .access_token)
+H="Authorization: Bearer $TOKEN"
+
+# what categories exist
+curl -s -H "$H" $BASE/api/v1/categories | jq '.[].name'
+
+# create a draft (amount is integer minor units)
+curl -s -X POST $BASE/api/v1/requests -H "$H" -H "Idempotency-Key: $(uuidgen)" \
+  -H 'Content-Type: application/json' \
+  -d '{"title":"Laptops for the Kolwezi plant","category_id":"<category id>","amount":{"amount_minor":1425000000,"currency":"CDF"},"term_months":1}'
+
+# submit it: If-Match carries the version from the response above
+curl -s -X POST $BASE/api/v1/requests/<id>/submit -H "$H" \
+  -H "Idempotency-Key: $(uuidgen)" -H 'If-Match: 1'
+```
+
+The approver then lists their steps with `GET /approvals` and decides with `POST /approvals/{stepId}/approve`, sending `If-Match` with the request version and `revision_hash` with the content hash they saw. Repeating a call with the same `Idempotency-Key` returns the stored response.
+
 ## Operations
 
 <!-- api-table:start -->
