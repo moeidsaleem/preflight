@@ -25,7 +25,7 @@ FROM node:${NODE_VERSION}-alpine AS js
 ARG PNPM_VERSION
 WORKDIR /src
 RUN corepack enable && corepack prepare pnpm@${PNPM_VERSION} --activate
-COPY package.json pnpm-workspace.yaml pnpm-lock.yaml* turbo.json* ./
+COPY package.json pnpm-workspace.yaml pnpm-lock.yaml* turbo.json* tsconfig*.json ./
 COPY packages packages
 RUN --mount=type=bind,source=apps,target=/mnt/apps \
     --mount=type=cache,target=/root/.local/share/pnpm/store \
