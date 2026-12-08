@@ -28,11 +28,12 @@ const (
 )
 
 type StepRef struct {
-	ID         string
-	Seq        int
-	Kind       Kind
-	ApproverID string
-	Status     StepStatus
+	ID            string
+	Seq           int
+	Kind          Kind
+	ApproverID    string
+	Status        StepStatus
+	EscalatedToID string // an overdue step is also open to the person it was escalated to
 }
 
 type Decision struct {
@@ -51,6 +52,9 @@ func CanDecide(step StepRef, requesterID, actorID string, ds []delegation.Delega
 	}
 	if actorID == step.ApproverID {
 		return Decision{ActorID: actorID}, nil
+	}
+	if step.EscalatedToID != "" && actorID == step.EscalatedToID {
+		return Decision{ActorID: actorID, OnBehalfOfID: step.ApproverID}, nil
 	}
 	if _, ok := delegation.Covering(actorID, step.ApproverID, ds, allowed, now); ok {
 		return Decision{ActorID: actorID, OnBehalfOfID: step.ApproverID}, nil

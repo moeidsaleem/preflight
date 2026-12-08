@@ -51,10 +51,10 @@ func (c Config) Normalize() Config {
 	if c.SplitWindowDays <= 0 {
 		c.SplitWindowDays = d.SplitWindowDays
 	}
-	if c.ReminderHours <= 0 {
+	if c.ReminderHours < 0 { // zero is allowed: reminders and escalation fire at once, which is how they are tested
 		c.ReminderHours = d.ReminderHours
 	}
-	if c.EscalationHours <= 0 {
+	if c.EscalationHours < 0 {
 		c.EscalationHours = d.EscalationHours
 	}
 	if c.HoldToConfirmUSDMinor <= 0 {

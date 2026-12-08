@@ -43,6 +43,7 @@ func TestCanDecide(t *testing.T) {
 		{"Nadia: not just anyone, Daniel is not on my list", step, "lucas", "daniel", []delegation.Delegation{{DelegatorID: "nadia", DelegateID: "daniel", StartsAt: t0.Add(-time.Hour), EndsAt: t0.Add(time.Hour)}}, al, ErrNotApprover, ""},
 		{"cover has ended", step, "lucas", "omar", []delegation.Delegation{{DelegatorID: "nadia", DelegateID: "omar", StartsAt: t0.Add(-48 * time.Hour), EndsAt: t0.Add(-time.Hour)}}, al, ErrNotApprover, ""},
 		{"a delegate cannot approve their own request through cover", step, "omar", "omar", []delegation.Delegation{away}, al, ErrSelfApproval, ""},
+		{"overdue and escalated: the manager it went to may decide, on behalf of the approver", StepRef{ID: "s1", ApproverID: "nadia", Status: Pending, EscalatedToID: "priya"}, "lucas", "priya", nil, al, nil, "nadia"},
 		{"already decided", StepRef{ID: "s1", ApproverID: "nadia", Status: Approved}, "lucas", "nadia", nil, al, ErrStepNotActive, ""},
 		{"not their turn yet", StepRef{ID: "s2", ApproverID: "nadia", Status: Waiting}, "lucas", "nadia", nil, al, ErrStepNotActive, ""},
 	}
