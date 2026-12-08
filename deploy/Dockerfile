@@ -9,7 +9,7 @@ ARG GO_VERSION=1.26
 ARG PNPM_VERSION=9.15.9
 
 # ---------- docs (Astro Starlight, own lockfile; Mermaid SVGs are committed so no browser is needed) ----------
-FROM node:${NODE_VERSION}-alpine AS docs
+FROM --platform=$BUILDPLATFORM node:${NODE_VERSION}-alpine AS docs
 ARG PNPM_VERSION
 WORKDIR /src
 RUN corepack enable && corepack prepare pnpm@${PNPM_VERSION} --activate
@@ -21,7 +21,7 @@ COPY apps/docs apps/docs
 RUN cd apps/docs && pnpm run build:site
 
 # ---------- web ----------
-FROM node:${NODE_VERSION}-alpine AS js
+FROM --platform=$BUILDPLATFORM node:${NODE_VERSION}-alpine AS js
 ARG PNPM_VERSION
 WORKDIR /src
 RUN corepack enable && corepack prepare pnpm@${PNPM_VERSION} --activate
@@ -35,13 +35,15 @@ RUN --mount=type=bind,source=apps,target=/mnt/apps \
     else mkdir -p apps/web/dist; fi
 
 # ---------- api ----------
-FROM golang:${GO_VERSION}-alpine AS api
+FROM --platform=$BUILDPLATFORM golang:${GO_VERSION}-alpine AS api
+ARG TARGETOS
+ARG TARGETARCH
 ARG MAIN_PKG=./cmd/api
 ARG GO_TAGS=webembed
 # Where the Go code expects the embedded dist (see apps/api web embed file).
 ARG WEB_EMBED_DIR=apps/api/internal/webdist/dist
 WORKDIR /src
-ENV CGO_ENABLED=0 GOFLAGS=-trimpath
+ENV CGO_ENABLED=0 GOFLAGS=-trimpath GOOS=${TARGETOS} GOARCH=${TARGETARCH}
 COPY apps/api/go.mod apps/api/go.sum* apps/api/
 RUN --mount=type=cache,target=/go/pkg/mod cd apps/api && go mod download
 COPY apps/api apps/api
