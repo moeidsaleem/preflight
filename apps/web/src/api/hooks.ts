@@ -16,7 +16,7 @@ export function useMe() {
   return useQuery({
     queryKey: qk.me,
     queryFn: async () => {
-      try { return await api.me() } catch (e) { if (e instanceof ApiError && e.status === 401) return null; throw e }
+      try { const m = await api.me(); try { localStorage.setItem('pf-name', m.user.display_name.split(' ')[0] ?? '') } catch { /* ignore */ } return m } catch (e) { if (e instanceof ApiError && e.status === 401) return null; throw e }
     },
     staleTime: 60_000,
     retry: false,
@@ -25,7 +25,14 @@ export function useMe() {
 export const useRequests = (f: Parameters<typeof api.requests>[0] = {}) => useQuery({ queryKey: qk.requests(f), queryFn: () => api.requests(f) })
 export const useRequest = (id: string) => useQuery({ queryKey: qk.request(id), queryFn: () => api.request(id) })
 export const useApprovals = (state: 'waiting_for_me' | 'decided' = 'waiting_for_me') => useQuery({ queryKey: qk.approvals(state), queryFn: () => api.approvals(state) })
-export const useBrief = () => useQuery({ queryKey: qk.brief, queryFn: () => api.brief() })
+const cachedBrief = (): T.Brief | undefined => { try { return JSON.parse(localStorage.getItem('pf-brief') ?? 'null') ?? undefined } catch { return undefined } }
+/** The sentence is painted from the last one seen while the fresh one loads, so the first screen never waits on the API. */
+export const useBrief = () => useQuery({
+  queryKey: qk.brief,
+  queryFn: async () => { const b = await api.brief(); try { localStorage.setItem('pf-brief', JSON.stringify(b)) } catch { /* ignore */ } return b },
+  initialData: cachedBrief,
+  initialDataUpdatedAt: 0,
+})
 export const useCategories = () => useQuery({ queryKey: ['categories'], queryFn: () => api.categories(), staleTime: 300_000 })
 export const useProjects = (kind?: 'project' | 'trip') => useQuery({ queryKey: ['projects', kind ?? 'all'], queryFn: () => api.projects(kind) })
 export const useSites = () => useQuery({ queryKey: ['sites'], queryFn: () => api.sites(), staleTime: 300_000 })

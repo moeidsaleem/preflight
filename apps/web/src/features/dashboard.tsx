@@ -37,7 +37,7 @@ export default function Dashboard() {
   const maxRow = Math.max(1, ...(data?.breakdown ?? []).map((r) => r.total_usd_minor))
   return (
     <div data-testid="dashboard">
-      <PageHeader eyebrow="Spend overview" title="Dashboard" sub={data?.aria_summary ?? 'What we are spending, where, and what is waiting.'} />
+      <PageHeader eyebrow="Spend overview" title="Dashboard" sub="What we are spending, where, and what is waiting. Every figure links to the requests behind it, and every chart has a table." />
       <div className="grid grid-cols-2 divide-x divide-line border-b border-line rtl:divide-x-reverse md:grid-cols-4">
         <Stat label="In review" value={isLoading ? <Skeleton className="h-8 w-24" /> : <span>USD <CountUp to={t?.pending_usd_minor ?? 0} format={(n) => formatUsd(n, { compact: true })} /></span>} />
         <Stat label="Approved" value={isLoading ? <Skeleton className="h-8 w-24" /> : <span>USD <CountUp to={t?.approved_usd_minor ?? 0} format={(n) => formatUsd(n, { compact: true })} /></span>} />

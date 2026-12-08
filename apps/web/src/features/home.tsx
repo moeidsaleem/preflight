@@ -1,35 +1,35 @@
 import { Link } from '@tanstack/react-router'
 import { ArrowRight, Plus } from 'lucide-react'
-import { motion, useReducedMotion } from 'motion/react'
 import { useApprovals, useBrief, useMe, useRequests } from '@/api/hooks'
 import { Button } from '@/components/ui/button'
 import { Avatar, CountUp, EmptyState, RowsSkeleton, Skeleton, Stat } from '@/components/ui/data'
-import { dubaiGreeting } from '@/lib/time'
+import { useEffect } from 'react'
+import { bootDone, briefPlaceholder } from '@/lib/time'
 import { formatUsd } from '@/lib/money'
 import { useT } from '@/lib/i18n'
 import { RequestRow } from './parts'
 import { ConsequenceLine, useQueuedStepIds } from './decision'
 
+const savedName = () => { try { return localStorage.getItem('pf-name') ?? '' } catch { return '' } }
+
 export default function Home() {
   const t = useT()
-  const reduce = useReducedMotion()
+  useEffect(() => { bootDone() }, [])
   const { data: me } = useMe()
   const brief = useBrief()
   const waiting = useApprovals('waiting_for_me')
   const mine = useRequests({ scope: 'mine', limit: 8 })
   const queued = useQueuedStepIds()
   const cards = (waiting.data ?? []).filter((c) => !queued.has(c.step.id))
-  const sentence = brief.data?.sentence ?? `${dubaiGreeting()}, ${me?.user.display_name.split(' ')[0] ?? ''}.`
+  const sentence = brief.data?.sentence ?? briefPlaceholder(me?.user.display_name.split(' ')[0] ?? savedName())
   const counts = brief.data?.counts
   return (
     <div>
       <section className="border-b border-line px-5 pb-8 pt-8 md:px-8 md:pb-10 md:pt-10">
         <span className="eyebrow">{t('ui.morningBrief')}</span>
-        {brief.isLoading ? <div className="mt-4 min-h-[5.5rem] max-w-3xl space-y-2.5 md:min-h-[7.5rem]"><div className="skeleton h-8 w-full" /><div className="skeleton h-8 w-2/3" /></div> : (
-          <motion.h1 key={sentence} initial={reduce ? false : { opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.3 }} className="mt-4 max-w-3xl text-[26px] leading-[1.15] tracking-[-0.03em] md:text-[34px]" data-testid="brief-sentence">
-            {sentence}
-          </motion.h1>
-        )}
+        <h1 className="mt-4 min-h-[5.5rem] max-w-3xl text-[26px] leading-[1.15] tracking-[-0.03em] md:min-h-[7.5rem] md:text-[34px]" data-testid="brief-sentence" id="brief-h1">
+          {sentence}
+        </h1>
         <div className="mt-6 flex flex-wrap gap-2">
           <Button asChild><Link to="/requests/new"><Plus size={16} strokeWidth={1.75} />{t('nav.new')}</Link></Button>
           <Button asChild variant="secondary"><Link to="/inbox">{t('ui.openApprovals')}{cards.length > 0 && <span className="num rounded-[3px] bg-accent px-1.5 text-[11px] text-on-accent">{cards.length}</span>}</Link></Button>

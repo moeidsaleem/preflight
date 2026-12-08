@@ -22,7 +22,7 @@ export default function Inbox() {
   const mobile = useIsMobile()
   return (
     <div className="min-h-[calc(100dvh-3.5rem)]">
-      <PageHeader eyebrow={`${cards.length} waiting`} title={t('inbox.title')} sub={mobile ? undefined : 'Decide from the list. A approves, R rejects, J and K move.'} />
+      <PageHeader eyebrow={`${cards.length} waiting`} title={t('inbox.title')} sub="Slide a card to approve it, hold the slider above the limit, or reject with a reason. On a computer, A approves, R rejects, J and K move." />
       {isLoading ? <RowsSkeleton rows={4} /> : cards.length === 0 ? <AllClear /> : mobile ? <Deck cards={cards} /> : <MasterDetail cards={cards} />}
     </div>
   )

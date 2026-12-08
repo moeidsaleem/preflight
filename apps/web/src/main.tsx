@@ -14,7 +14,7 @@ const queryClient = new QueryClient({
 
 /* Returning, signed-in visitors: fetch the shell, the landing screen and its data in parallel with the router start-up. */
 try {
-  if (localStorage.getItem('pf-authed') === '1' && !location.pathname.startsWith('/sign-in') && !location.pathname.startsWith('/demo')) {
+  if (['/', '/inbox', '/dashboard'].includes(location.pathname)) {
     void import('./components/shell')
     if (location.pathname === '/') void import('./features/home')
     if (location.pathname === '/inbox') void import('./features/inbox')

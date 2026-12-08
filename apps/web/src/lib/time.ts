@@ -1,3 +1,8 @@
+/** Removes the static first paint once the real screen has painted. */
+export function bootDone() {
+  requestAnimationFrame(() => requestAnimationFrame(() => document.getElementById('boot-app')?.remove()))
+}
+
 export const NOW_ISO = () => new Date().toISOString()
 
 const dtf = (locale: string, opts: Intl.DateTimeFormatOptions) =>
@@ -19,6 +24,9 @@ export function ago(iso: string, now = Date.now()): string {
   if (h < 48) return `${h} h ago`
   return `${Math.round(h / 24)} d ago`
 }
+
+/** First-paint wording; must match public/theme-init.js so the heading never changes size when the real sentence arrives. */
+export const briefPlaceholder = (name: string) => `${dubaiGreeting()}${name ? ', ' + name : ''}. Your approvals, your open requests, what is overdue and what was approved this week are on their way to this screen.`
 
 export function dubaiGreeting(date = new Date()): string {
   const h = Number(

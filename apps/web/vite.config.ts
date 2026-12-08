@@ -2,10 +2,32 @@ import { fileURLToPath, URL } from 'node:url'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 import { defineConfig } from 'vitest/config'
+import type { Plugin } from 'vite'
+
+/** Inlines the stylesheet into index.html so first paint needs no extra round trip (style-src allows inline). */
+function inlineCss(): Plugin {
+  return {
+    name: 'pf-inline-css',
+    enforce: 'post',
+    transformIndexHtml: {
+      order: 'post',
+      handler(html, ctx) {
+        if (!ctx.bundle) return html
+        return html.replace(/<link rel="stylesheet"[^>]*href="\/([^"]+\.css)"[^>]*>/g, (m, file: string) => {
+          const asset = ctx.bundle?.[file]
+          if (!asset || asset.type !== 'asset') return m
+          const css = String(asset.source)
+          delete ctx.bundle![file]
+          return `<style>${css}</style>`
+        })
+      },
+    },
+  }
+}
 
 export default defineConfig({
   cacheDir: process.env.VITE_CACHE ?? 'node_modules/.vite',
-  plugins: [react(), tailwindcss()],
+  plugins: [react(), tailwindcss(), inlineCss()],
   resolve: { alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) } },
   build: {
     target: 'es2022',

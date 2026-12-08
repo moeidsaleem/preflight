@@ -1,6 +1,8 @@
 import { Link } from '@tanstack/react-router'
 import { ArrowRight, ShieldCheck } from 'lucide-react'
+import { useEffect } from 'react'
 import { api } from '@/api'
+import { bootDone } from '@/lib/time'
 import { Button } from '@/components/ui/button'
 import { Wordmark } from '@/components/ui/logo'
 import { useI18n } from '@/lib/i18n'
@@ -8,6 +10,7 @@ import { useI18n } from '@/lib/i18n'
 const lines = ['Request before you spend.', 'Approve from your phone.', 'Every decision on the record.']
 
 export default function SignIn() {
+  useEffect(() => { bootDone() }, [])
   const { t, lang, setLang } = useI18n()
   return (
     <main className="grid min-h-dvh bg-bg md:grid-cols-2">

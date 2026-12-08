@@ -6,6 +6,7 @@ import { cn } from '@/lib/cn'
 import { formatNumber, formatUsd, splitAmount } from '@/lib/money'
 import type { Money, RequestStatus } from '@/api/types'
 import { useT } from '@/lib/i18n'
+import { bootDone } from '@/lib/time'
 
 /* ---------- Badge ---------- */
 type Tone = 'neutral' | 'accent' | 'ok' | 'warn' | 'bad'
@@ -211,6 +212,7 @@ export function DataTable<T>({ columns, rows, rowKey, onRowClick, caption, empty
 }
 
 export function PageHeader({ eyebrow, title, actions, sub }: { eyebrow?: string; title: ReactNode; actions?: ReactNode; sub?: ReactNode }) {
+  useEffect(() => { bootDone() }, [])
   return (
     <header className="flex flex-wrap items-end justify-between gap-4 border-b border-line px-5 pb-5 pt-6 md:px-8">
       <div className="space-y-2">
