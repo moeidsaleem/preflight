@@ -17,12 +17,13 @@ import { newKey } from '@/lib/idempotency'
 import { stepLabel } from '@/components/rail'
 import { createWizardMachine, guards, STEPS, type StepId, type WizardCtx } from './wizard-machine'
 import { Avatar } from '@/components/ui/data'
+import { useI18n } from '@/lib/i18n'
 
-const TITLES: Record<StepId, string> = { category: 'Category', target: 'Project or trip', quote: 'Quote', amount: 'Amount', review: 'Review' }
 
 export default function Wizard() {
   const nav = useNavigate()
   const reduce = useReducedMotion()
+  const { t } = useI18n()
   const { data: me } = useMe()
   const cats = useCategories()
   const fx = useFx()
@@ -95,7 +96,7 @@ export default function Wizard() {
         {STEPS.map((s, i) => (
           <li key={s} className="flex flex-1 items-center gap-2 border-b-2 py-3 text-[13px] md:flex-none md:pe-8" style={{ borderColor: i === idx ? 'var(--accent)' : 'transparent' }} aria-current={i === idx ? 'step' : undefined}>
             <NumBadge n={i < idx ? '✓' : i + 1} active={i === idx} className={i < idx ? 'bg-accent-wash' : ''} />
-            <span className={cn('max-md:hidden', i === idx ? 'text-ink' : 'text-muted')}>{TITLES[s]}</span>
+            <span className={cn('max-md:hidden', i === idx ? 'text-ink' : 'text-muted')}>{t(`ui.step.${s}`)}</span>
           </li>
         ))}
       </ol>
@@ -161,23 +162,23 @@ export default function Wizard() {
           </AnimatePresence>
           {c.error && <p role="alert" className="mt-4 text-[13px] text-bad">{c.error}</p>}
           <div className="mt-8 flex max-w-xl items-center justify-between gap-3 border-t border-line pt-5">
-            <Button variant="ghost" onClick={() => (idx === 0 ? void nav({ to: '/' }) : send({ type: 'BACK' }))}><ArrowLeft size={15} className="flip-rtl" />{idx === 0 ? 'Cancel' : 'Back'}</Button>
+            <Button variant="ghost" onClick={() => (idx === 0 ? void nav({ to: '/' }) : send({ type: 'BACK' }))}><ArrowLeft size={15} className="flip-rtl" />{idx === 0 ? t('ui.cancel') : t('ui.back')}</Button>
             {step === 'review' ? (
-              <Button size="lg" data-testid="wizard-submit" loading={submit.isPending} disabled={!route || (route.blockers?.length ?? 0) > 0} onClick={() => submit.run()}><Check size={16} strokeWidth={2} />Submit for approval</Button>
+              <Button size="lg" data-testid="wizard-submit" loading={submit.isPending} disabled={!route || (route.blockers?.length ?? 0) > 0} onClick={() => submit.run()}><Check size={16} strokeWidth={2} />{t('ui.submit')}</Button>
             ) : (
-              <Button size="lg" data-testid="wizard-next" disabled={!canNext || c.extracting} onClick={() => send({ type: 'NEXT' })}>Continue<ArrowRight size={15} className="flip-rtl" /></Button>
+              <Button size="lg" data-testid="wizard-next" disabled={!canNext || c.extracting} onClick={() => send({ type: 'NEXT' })}>{t('ui.continue')}<ArrowRight size={15} className="flip-rtl" /></Button>
             )}
           </div>
         </div>
         <aside className="bg-surface px-5 py-8 lg:px-6" aria-label="Summary">
-          <span className="eyebrow">Summary</span>
+          <span className="eyebrow">{t('ui.summary')}</span>
           <div className="mt-4 space-y-4">
             <div>
               <p className="text-[12px] text-muted">{c.perMonth ? 'Monthly price' : 'Amount'}</p>
               {minor > 0 ? <Amount money={{ amount_minor: minor, currency: c.currency }} usd={usd} showUsd size="lg" className="items-start" /> : <p className="num text-[20px] text-muted">{c.currency} 0</p>}
             </div>
             <div>
-              <p className="text-[12px] text-muted">Total commitment, full term</p>
+              <p className="text-[12px] text-muted">{t('ui.totalCommitment')}</p>
               <p className="num text-[28px] font-medium tracking-[-0.03em]" data-testid="usd-at-locked-rate" data-usd-minor={total}>USD {formatUsd(total)}</p>
               {c.currency !== 'USD' && <p className="num text-[12px] text-muted">at {rate} USD per {c.currency}. The rate locks when you submit.</p>}
             </div>
@@ -235,13 +236,14 @@ function QuoteStep({ c, send, set }: { c: WizardCtx; send: ReturnType<typeof use
 }
 
 function RoutePanel({ route, err }: { route: RoutePreview | null; err: string | null }) {
+  const { t } = useI18n()
   const { data } = useQuery({ queryKey: ['users'], queryFn: () => api.users({ active: true }), staleTime: 120_000 })
   void data
   if (err) return <p role="alert" className="rounded-sm border border-bad/40 bg-bad-wash px-3 py-2 text-[13px] text-bad">{err}</p>
   if (!route) return <div className="skeleton h-24 w-full" role="status" aria-label="Building the approval route" />
   return (
     <div className="rounded-md border border-line-strong bg-surface p-4" data-testid="route-preview">
-      <h3 className="mb-3 flex items-center gap-2">Who will approve <span className="text-[12px] font-normal text-muted">policy v{route.policy_version}</span></h3>
+      <h3 className="mb-3 flex items-center gap-2">{t('ui.whoApproves')} <span className="text-[12px] font-normal text-muted">policy v{route.policy_version}</span></h3>
       <ol className="space-y-2.5">
         {route.steps.map((s, i) => (
           <li key={s.id} className="flex items-start gap-3 text-[14px]"><NumBadge n={i + 1} active={s.status !== 'skipped'} /><div><p className={cn('font-medium', s.status === 'skipped' && 'text-muted line-through')}><Avatar name={s.approver.display_name} size={18} className="me-1.5" />{s.approver.display_name} <span className="font-normal text-muted">{stepLabel[s.kind]}</span></p><p className="text-[12.5px] text-muted">{s.status === 'skipped' ? s.skip_reason : s.why}</p></div></li>

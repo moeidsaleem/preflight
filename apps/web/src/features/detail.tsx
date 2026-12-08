@@ -35,7 +35,7 @@ export default function Detail() {
 }
 
 function DetailView({ d }: { d: RequestDetail }) {
-  const { locale } = useI18n()
+  const { locale, t } = useI18n()
   const { data: me } = useMe()
   const flow = useApproveFlow()
   const qc = useQueryClient()
@@ -88,13 +88,13 @@ function DetailView({ d }: { d: RequestDetail }) {
         <div className="border-b border-line bg-accent-wash px-5 py-4 md:px-8" role="region" aria-label="Your decision">
           <div className="flex flex-wrap items-center gap-4">
             <div className="min-w-0 flex-1 space-y-1.5">
-              <p className="text-[14px] font-medium">Waiting for you{pendingStep?.approver.id !== me?.user.id ? `, covering for ${pendingStep?.approver.display_name}` : ''}</p>
+              <p className="text-[14px] font-medium">{t('ui.waitingForYou')}{pendingStep?.approver.id !== me?.user.id ? `, covering for ${pendingStep?.approver.display_name}` : ''}</p>
               <RecommendationLine card={card} />
               <ConsequenceLine text={d.consequence} className="bg-surface" />
             </div>
             <div className="flex gap-2">
-              <Button size="lg" onClick={() => flow.start(card)}><Check size={16} strokeWidth={2} />Approve <kbd className="num rounded-[2px] bg-on-accent/15 px-1 text-[11px] max-md:hidden">A</kbd></Button>
-              <Button size="lg" variant="secondary" onClick={() => setReject(true)}>Reject <kbd className="num rounded-[2px] border border-line px-1 text-[11px] max-md:hidden">R</kbd></Button>
+              <Button size="lg" onClick={() => flow.start(card)}><Check size={16} strokeWidth={2} />{t('action.approve')} <kbd className="num rounded-[2px] bg-on-accent/15 px-1 text-[11px] max-md:hidden">A</kbd></Button>
+              <Button size="lg" variant="secondary" onClick={() => setReject(true)}>{t('ui.reject')} <kbd className="num rounded-[2px] border border-line px-1 text-[11px] max-md:hidden">R</kbd></Button>
             </div>
           </div>
         </div>
@@ -110,10 +110,10 @@ function DetailView({ d }: { d: RequestDetail }) {
         <div className="min-w-0">
           <Tabs defaultValue="overview" className="px-5 pt-1 md:px-8">
             <TabsList label="Request sections">
-              <TabsTrigger value="overview">Overview</TabsTrigger>
-              <TabsTrigger value="revisions" count={d.revisions.length}>Revisions</TabsTrigger>
-              <TabsTrigger value="comments" count={d.comments.length}>Comments</TabsTrigger>
-              <TabsTrigger value="audit" count={d.timeline.length}>Audit</TabsTrigger>
+              <TabsTrigger value="overview">{t('ui.overview')}</TabsTrigger>
+              <TabsTrigger value="revisions" count={d.revisions.length}>{t('ui.revisions')}</TabsTrigger>
+              <TabsTrigger value="comments" count={d.comments.length}>{t('ui.comments')}</TabsTrigger>
+              <TabsTrigger value="audit" count={d.timeline.length}>{t('ui.audit')}</TabsTrigger>
             </TabsList>
             <TabsContent value="overview" className="py-6"><Overview d={d} locked={locked} /></TabsContent>
             <TabsContent value="revisions" className="py-6"><Revisions d={d} /></TabsContent>
@@ -122,7 +122,7 @@ function DetailView({ d }: { d: RequestDetail }) {
           </Tabs>
         </div>
         <aside className="px-5 py-6 md:px-8 lg:px-6" aria-label="Approval progress">
-          <h2 className="mb-4 flex items-center gap-2 text-[15px]"><NumBadge n={d.steps.filter((s) => !s.superseded).filter((s) => s.status === 'approved' || s.status === 'skipped').length} />Approval rail</h2>
+          <h2 className="mb-4 flex items-center gap-2 text-[15px]"><NumBadge n={d.steps.filter((s) => !s.superseded).filter((s) => s.status === 'approved' || s.status === 'skipped').length} />{t('ui.approvalRail')}</h2>
           <ApprovalRail detail={d} />
           <Receipts id={d.id} />
           <div className="mt-6 flex flex-col gap-2 border-t border-line pt-5">
