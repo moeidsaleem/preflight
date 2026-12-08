@@ -1850,6 +1850,13 @@ export interface components {
                 request_count?: number;
                 median_hours_to_approve?: number;
                 overdue_count?: number;
+                /** @description split purchases and spend that already happened */
+                flagged_count?: number;
+                /**
+                 * Format: int64
+                 * @description committed IT spend (categories marked IT)
+                 */
+                it_usd_minor?: number;
             };
             series: {
                 /** Format: date */

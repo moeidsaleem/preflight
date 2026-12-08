@@ -44,6 +44,8 @@ func main() {
 		log.Error("database url", "err", err)
 		os.Exit(1)
 	}
+	pcfg.MaxConns = 24 // a request in an idempotency transaction holds one; River, the relay and the bus need their own
+	pcfg.ConnConfig.RuntimeParams["application_name"] = "preflight-api"
 	pcfg.ConnConfig.Tracer = otelpgx.NewTracer() // database spans join the trace of the request that caused them
 	pool, err := pgxpool.NewWithConfig(ctx, pcfg)
 	if err != nil {

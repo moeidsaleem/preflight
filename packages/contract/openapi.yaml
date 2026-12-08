@@ -1363,6 +1363,8 @@ components:
             request_count: { type: integer }
             median_hours_to_approve: { type: number }
             overdue_count: { type: integer }
+            flagged_count: { type: integer, description: split purchases and spend that already happened }
+            it_usd_minor: { type: integer, format: int64, description: committed IT spend (categories marked IT), for what is IT spending }
         series: { type: array, items: { type: object, required: [month, approved_usd_minor, paid_usd_minor], properties: { month: { type: string, format: date }, approved_usd_minor: { type: integer, format: int64 }, paid_usd_minor: { type: integer, format: int64 }, submitted_usd_minor: { type: integer, format: int64 } } } }
         breakdown:
           type: array

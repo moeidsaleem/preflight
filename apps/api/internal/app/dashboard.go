@@ -37,6 +37,7 @@ type DashboardSummary struct {
 		MedianHours  float64 `json:"median_hours_to_approve"`
 		OverdueCount int     `json:"overdue_count"`
 		FlaggedCount int     `json:"flagged_count"`
+		ITUSD        int64   `json:"it_usd_minor"`
 	} `json:"totals"`
 	Series      []SeriesPoint `json:"series"`
 	Breakdown   []SpendRow    `json:"breakdown"`
@@ -59,14 +60,15 @@ func (a *App) DashboardSummary(ctx context.Context, viewer User, from, to *time.
 		args = append(args, to.Add(24*time.Hour))
 		period += fmt.Sprintf(" AND COALESCE(f.submitted_at, f.created_at) < $%d", len(args))
 	}
-	base := `FROM request_facts f WHERE f.status IN ` + liveStatuses + ` AND ` + vis + period
+	base := `FROM request_facts f JOIN categories c ON c.id = f.category_id WHERE f.status IN ` + liveStatuses + ` AND ` + vis + period
 	err := a.Q(ctx).QueryRow(ctx, `SELECT count(*),
   COALESCE(sum(f.total_usd_minor) FILTER (WHERE f.status IN ('submitted','in_review')),0),
   COALESCE(sum(f.total_usd_minor) FILTER (WHERE f.status IN ('approved','revision_pending','invoiced','paid','closed')),0),
   COALESCE(sum(f.paid_usd_minor) FILTER (WHERE f.status IN ('paid','closed')),0),
   count(*) FILTER (WHERE f.split_flag OR f.after_the_fact),
+  COALESCE(sum(f.total_usd_minor) FILTER (WHERE c.is_it),0),
   COALESCE(percentile_cont(0.5) WITHIN GROUP (ORDER BY extract(epoch FROM (f.approved_at - f.submitted_at))/3600) FILTER (WHERE f.approved_at IS NOT NULL AND f.submitted_at IS NOT NULL),0)
-`+base, args...).Scan(&d.Totals.RequestCount, &d.Totals.PendingUSD, &d.Totals.ApprovedUSD, &d.Totals.PaidUSD, &d.Totals.FlaggedCount, &d.Totals.MedianHours)
+`+base, args...).Scan(&d.Totals.RequestCount, &d.Totals.PendingUSD, &d.Totals.ApprovedUSD, &d.Totals.PaidUSD, &d.Totals.FlaggedCount, &d.Totals.ITUSD, &d.Totals.MedianHours)
 	if err != nil {
 		return d, err
 	}
