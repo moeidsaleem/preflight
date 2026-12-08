@@ -1,0 +1,70 @@
+/* Preflight design tokens. Derived from the Auremin design language (see docs/design-language.md).
+   One accent only: steel blue. Lines, not boxes. 3px radius. Almost no shadow. */
+@font-face { font-family: "Switzer"; src: url("./fonts/Switzer-Variable.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
+
+:root {
+  --font-sans: "Switzer", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "DM Mono", ui-monospace, "SF Mono", monospace;
+  --font-ar: "IBM Plex Sans Arabic", "Switzer", sans-serif;
+
+  --bg: #f4f0ea;            /* beige paper */
+  --surface: #ffffff;
+  --surface-2: #faf8f4;
+  --text-1: #2c2d32;        /* charcoal */
+  --text-2: #524b44;        /* warm brown */
+  --text-3: #6f675f;        /* muted, AA on bg (>=4.5) */
+  --heading: #4a4643;       /* brown */
+  --line: #d3cfcb;          /* hairline */
+  --line-strong: #b1a9a0;
+  --accent: #2d5167;        /* steel blue, the only accent */
+  --accent-hover: #234255;
+  --accent-soft: #b2c6d5;
+  --accent-wash: #e6edf2;
+  --on-accent: #ffffff;
+  --ok: #2f6b4f;
+  --warn: #8a5a12;
+  --bad: #a3342b;
+  --ok-wash: #e4efe8; --warn-wash: #f3e9d6; --bad-wash: #f4e2df;
+  --focus: #2d5167;
+
+  --radius: 3px; --radius-card: 6px; --radius-lg: 8px;
+  --shadow-none: none;
+  --shadow-float: 0 1px 0 rgba(44,45,50,.04), 0 8px 24px rgba(44,45,50,.08); /* sheets/menus only */
+
+  --space-1: 4px; --space-2: 8px; --space-3: 12px; --space-4: 16px; --space-5: 20px; --space-6: 28px; --space-7: 40px; --space-8: 64px;
+  --gutter: 20px;
+
+  --t-display: 36px; --t-h1: 28px; --t-h2: 20px; --t-body: 14px; --t-small: 12px; --t-lead: 16px;
+  --track-display: -0.03em; --track-h1: -0.02em;
+
+  --ease: cubic-bezier(.2,.7,.2,1);
+  --dur-fast: 120ms; --dur: 180ms; --dur-slow: 300ms;
+  color-scheme: light;
+}
+
+/* Dark theme: same palette, warm ink instead of beige. */
+:root[data-theme="dark"] {
+  --bg: #17171a; --surface: #1f2024; --surface-2: #232428;
+  --text-1: #f1ede6; --text-2: #c9c2b8; --text-3: #a39b91;
+  --heading: #e8e2d8;
+  --line: #34353a; --line-strong: #4a4b51;
+  --accent: #7fa6c1; --accent-hover: #9ab9ce; --accent-soft: #2d5167; --accent-wash: #1d2a33;
+  --on-accent: #10181d;
+  --ok: #6fbf97; --warn: #d9a64f; --bad: #e88b82;
+  --ok-wash: #1b2a22; --warn-wash: #2c2417; --bad-wash: #2f1d1b;
+  --focus: #7fa6c1; --shadow-float: 0 8px 24px rgba(0,0,0,.5);
+  color-scheme: dark;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #17171a; --surface: #1f2024; --surface-2: #232428;
+    --text-1: #f1ede6; --text-2: #c9c2b8; --text-3: #a39b91; --heading: #e8e2d8;
+    --line: #34353a; --line-strong: #4a4b51;
+    --accent: #7fa6c1; --accent-hover: #9ab9ce; --accent-soft: #2d5167; --accent-wash: #1d2a33; --on-accent: #10181d;
+    --ok: #6fbf97; --warn: #d9a64f; --bad: #e88b82; --ok-wash: #1b2a22; --warn-wash: #2c2417; --bad-wash: #2f1d1b;
+    --focus: #7fa6c1; color-scheme: dark;
+  }
+}
+:lang(ar), [dir="rtl"] { font-family: var(--font-ar); }
+.tnum, .money { font-family: var(--font-mono); font-variant-numeric: tabular-nums; font-feature-settings: "tnum"; }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; scroll-behavior: auto !important; } }

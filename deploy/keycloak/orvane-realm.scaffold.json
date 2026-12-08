@@ -1,0 +1,186 @@
+{
+  "realm": "orvane",
+  "enabled": true,
+  "displayName": "Orvane Group (dev IdP)",
+  "sslRequired": "none",
+  "registrationAllowed": false,
+  "loginWithEmailAllowed": true,
+  "duplicateEmailsAllowed": false,
+  "accessTokenLifespan": 3600,
+  "ssoSessionIdleTimeout": 28800,
+  "clients": [
+    {
+      "clientId": "nod-web",
+      "name": "Nod web",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": false,
+      "secret": "dev-only-secret",
+      "standardFlowEnabled": true,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": false,
+      "redirectUris": [
+        "http://localhost:3000/api/auth/callback"
+      ],
+      "webOrigins": [
+        "http://localhost:3000"
+      ],
+      "attributes": {
+        "pkce.code.challenge.method": "S256",
+        "post.logout.redirect.uris": "http://localhost:3000/*"
+      }
+    }
+  ],
+  "users": [
+    {
+      "username": "nadia.frost@orvane.example",
+      "email": "nadia.frost@orvane.example",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Nadia",
+      "lastName": "Frost",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "orvane",
+          "temporary": false
+        }
+      ]
+    },
+    {
+      "username": "tom.becker@orvane.example",
+      "email": "tom.becker@orvane.example",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Tom",
+      "lastName": "Becker",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "orvane",
+          "temporary": false
+        }
+      ]
+    },
+    {
+      "username": "daniel.reyes@orvane.example",
+      "email": "daniel.reyes@orvane.example",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Daniel",
+      "lastName": "Reyes",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "orvane",
+          "temporary": false
+        }
+      ]
+    },
+    {
+      "username": "sam.okafor@orvane.example",
+      "email": "sam.okafor@orvane.example",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Sam",
+      "lastName": "Okafor",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "orvane",
+          "temporary": false
+        }
+      ]
+    },
+    {
+      "username": "priya.nair@orvane.example",
+      "email": "priya.nair@orvane.example",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Priya",
+      "lastName": "Nair",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "orvane",
+          "temporary": false
+        }
+      ]
+    },
+    {
+      "username": "leila.haddad@orvane.example",
+      "email": "leila.haddad@orvane.example",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Leila",
+      "lastName": "Haddad",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "orvane",
+          "temporary": false
+        }
+      ]
+    },
+    {
+      "username": "marcus.lee@orvane.example",
+      "email": "marcus.lee@orvane.example",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Marcus",
+      "lastName": "Lee",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "orvane",
+          "temporary": false
+        }
+      ]
+    },
+    {
+      "username": "jon.weber@orvane.example",
+      "email": "jon.weber@orvane.example",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Jon",
+      "lastName": "Weber",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "orvane",
+          "temporary": false
+        }
+      ]
+    },
+    {
+      "username": "amina.juma@orvane.example",
+      "email": "amina.juma@orvane.example",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Amina",
+      "lastName": "Juma",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "orvane",
+          "temporary": false
+        }
+      ]
+    },
+    {
+      "username": "rosa.mbeki@orvane.example",
+      "email": "rosa.mbeki@orvane.example",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Rosa",
+      "lastName": "Mbeki",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "orvane",
+          "temporary": false
+        }
+      ]
+    }
+  ]
+}

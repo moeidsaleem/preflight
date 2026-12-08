@@ -5,8 +5,10 @@ dist
 .env
 .env.*
 !.env.example
-bin/
-coverage/
-playwright-report/
-test-results/
+apps/api/bin
+apps/api/internal/webdist/*
+!apps/api/internal/webdist/.gitkeep
+playwright-report
+test-results
+screenshots/out
 .DS_Store

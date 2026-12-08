@@ -1,0 +1,92 @@
+asyncapi: 3.0.0
+info:
+  title: Preflight domain events
+  version: 1.0.0
+  description: |
+    CloudEvents 1.0 (structured JSON) written to the transactional outbox in the command transaction and relayed to NATS JetStream
+    (stream PREFLIGHT, subjects `preflight.<type>`; postgres-only mode polls the outbox). Subject key = request id (ordering).
+    At-least-once delivery; consumers are idempotent via processed_events(consumer, event_id). Tolerant readers: ignore unknown fields.
+defaultContentType: application/cloudevents+json
+servers:
+  nats: { host: nats:4222, protocol: nats }
+channels:
+  requestEvents:
+    address: preflight.request.>
+    messages:
+      requestSubmitted: { $ref: '#/components/messages/RequestSubmitted' }
+      stepActivated: { $ref: '#/components/messages/StepActivated' }
+      stepApproved: { $ref: '#/components/messages/StepApproved' }
+      stepRejected: { $ref: '#/components/messages/StepRejected' }
+      changesRequested: { $ref: '#/components/messages/ChangesRequested' }
+      amountRevised: { $ref: '#/components/messages/AmountRevised' }
+      requestApproved: { $ref: '#/components/messages/RequestApproved' }
+      invoiceAttached: { $ref: '#/components/messages/InvoiceAttached' }
+      invoiceMatched: { $ref: '#/components/messages/InvoiceMatched' }
+      paymentRecorded: { $ref: '#/components/messages/PaymentRecorded' }
+      approvalOverdue: { $ref: '#/components/messages/ApprovalOverdue' }
+  directoryEvents:
+    address: preflight.directory.>
+    messages:
+      delegationStarted: { $ref: '#/components/messages/DelegationStarted' }
+      userProvisioned: { $ref: '#/components/messages/UserProvisioned' }
+      userDeprovisioned: { $ref: '#/components/messages/UserDeprovisioned' }
+operations:
+  publishRequestEvents: { action: send, channel: { $ref: '#/channels/requestEvents' } }
+  publishDirectoryEvents: { action: send, channel: { $ref: '#/channels/directoryEvents' } }
+  notifier: { action: receive, channel: { $ref: '#/channels/requestEvents' }, summary: durable consumer "notifier" (email, Teams, in-app) }
+  projector: { action: receive, channel: { $ref: '#/channels/requestEvents' }, summary: durable consumer "projector" (spend_facts) }
+  escalator: { action: receive, channel: { $ref: '#/channels/requestEvents' }, summary: durable consumer "escalator" (River delayed jobs) }
+  matcher: { action: receive, channel: { $ref: '#/channels/requestEvents' }, summary: durable consumer "matcher" (AI invoice matching) }
+  sse: { action: receive, channel: { $ref: '#/channels/requestEvents' }, summary: durable consumer "sse" (fan-out to browsers and MCP) }
+components:
+  schemas:
+    Envelope:
+      type: object
+      required: [specversion, id, type, source, subject, time, data]
+      properties:
+        specversion: { const: '1.0' }
+        id: { type: string, description: UUIDv7 }
+        type: { type: string, description: 'com.orvane.preflight.<aggregate>.<verb>.v<schema>' }
+        source: { const: /preflight }
+        subject: { type: string, description: request id or user id }
+        time: { type: string, format: date-time }
+        datacontenttype: { const: application/json }
+        traceparent: { type: string, description: W3C trace context of the command that caused the event }
+        data: { type: object }
+    RequestRef:
+      type: object
+      required: [request_id, number, revision_id, revision_hash, actor_id]
+      properties:
+        request_id: { type: string, format: uuid }
+        number: { type: string }
+        revision_id: { type: string, format: uuid }
+        revision_hash: { type: string }
+        actor_id: { type: string, format: uuid }
+        on_behalf_of: { type: string, format: uuid }
+        total_usd_minor: { type: integer, format: int64 }
+        policy_version: { type: integer }
+  messages:
+    RequestSubmitted: { name: com.orvane.preflight.request.submitted.v1, payload: { $ref: '#/components/schemas/RequestRef' } }
+    StepActivated:
+      name: com.orvane.preflight.request.step_activated.v1
+      payload: { allOf: [{ $ref: '#/components/schemas/RequestRef' }, { type: object, required: [step_id, kind, approver_id], properties: { step_id: { type: string }, kind: { type: string }, approver_id: { type: string }, due_at: { type: string, format: date-time } } }] }
+    StepApproved:
+      name: com.orvane.preflight.request.step_approved.v1
+      payload: { allOf: [{ $ref: '#/components/schemas/RequestRef' }, { type: object, required: [step_id, kind], properties: { step_id: { type: string }, kind: { type: string }, covered_step_ids: { type: array, items: { type: string } } } }] }
+    StepRejected:
+      name: com.orvane.preflight.request.step_rejected.v1
+      payload: { allOf: [{ $ref: '#/components/schemas/RequestRef' }, { type: object, required: [step_id, reason], properties: { step_id: { type: string }, reason: { type: string } } }] }
+    ChangesRequested:
+      name: com.orvane.preflight.request.changes_requested.v1
+      payload: { allOf: [{ $ref: '#/components/schemas/RequestRef' }, { type: object, required: [reason], properties: { reason: { type: string } } }] }
+    AmountRevised:
+      name: com.orvane.preflight.request.amount_revised.v1
+      payload: { allOf: [{ $ref: '#/components/schemas/RequestRef' }, { type: object, required: [from_rev, to_rev, classification, delta_pct], properties: { from_rev: { type: integer }, to_rev: { type: integer }, classification: { type: string, enum: [decrease, within_tolerance, above_tolerance] }, delta_pct: { type: number } } }] }
+    RequestApproved: { name: com.orvane.preflight.request.approved.v1, payload: { $ref: '#/components/schemas/RequestRef' } }
+    InvoiceAttached: { name: com.orvane.preflight.request.invoice_attached.v1, payload: { allOf: [{ $ref: '#/components/schemas/RequestRef' }, { type: object, properties: { attachment_id: { type: string } } }] } }
+    InvoiceMatched: { name: com.orvane.preflight.request.invoice_matched.v1, payload: { allOf: [{ $ref: '#/components/schemas/RequestRef' }, { type: object, properties: { attachment_id: { type: string }, score: { type: number } } }] } }
+    PaymentRecorded: { name: com.orvane.preflight.request.payment_recorded.v1, payload: { allOf: [{ $ref: '#/components/schemas/RequestRef' }, { type: object, properties: { invoice_ref: { type: string }, paid_usd_minor: { type: integer, format: int64 } } }] } }
+    ApprovalOverdue: { name: com.orvane.preflight.request.approval_overdue.v1, payload: { allOf: [{ $ref: '#/components/schemas/RequestRef' }, { type: object, properties: { step_id: { type: string }, stage: { type: string, enum: [reminder, escalation] } } }] } }
+    DelegationStarted: { name: com.orvane.preflight.directory.delegation_started.v1, payload: { type: object, properties: { delegation_id: { type: string }, delegator_id: { type: string }, delegate_id: { type: string }, starts_at: { type: string }, ends_at: { type: string } } } }
+    UserProvisioned: { name: com.orvane.preflight.directory.user_provisioned.v1, payload: { type: object, properties: { user_id: { type: string }, external_id: { type: string } } } }
+    UserDeprovisioned: { name: com.orvane.preflight.directory.user_deprovisioned.v1, payload: { type: object, properties: { user_id: { type: string }, handed_over_steps: { type: integer }, handed_over_requests: { type: integer }, new_owner_id: { type: string } } } }
