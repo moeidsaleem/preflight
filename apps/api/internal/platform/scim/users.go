@@ -373,7 +373,7 @@ VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) RETURNING id::text`,
 			return res, err
 		}
 		res.user, res.created = u, true
-		if err := s.auditEntry(ctx, tx, ports.AuditEntry{Action: "user.provisioned", EntityType: "user", EntityID: id,
+		if err := s.auditEntry(ctx, tx, ports.AuditEntry{Summary: "Account provisioned by SCIM", Action: "user.provisioned", EntityType: "user", EntityID: id,
 			Data: map[string]any{"external_id": deref(a.externalID), "email": email, "roles": roles, "source": "scim"}}); err != nil {
 			return res, err
 		}
@@ -467,7 +467,7 @@ VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) RETURNING id::text`,
 			if err := s.event(ctx, tx, cloudevent.UserProvisioned, existing.ID, cloudevent.UserPayload{UserID: existing.ID, ExternalID: deref(existing.ExternalID)}); err != nil {
 				return res, err
 			}
-			if err := s.auditEntry(ctx, tx, ports.AuditEntry{Action: "user.reactivated", EntityType: "user", EntityID: existing.ID, Data: map[string]any{"source": "scim"}}); err != nil {
+			if err := s.auditEntry(ctx, tx, ports.AuditEntry{Summary: "Account reactivated by SCIM", Action: "user.reactivated", EntityType: "user", EntityID: existing.ID, Data: map[string]any{"source": "scim"}}); err != nil {
 				return res, err
 			}
 		}
@@ -478,7 +478,7 @@ VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) RETURNING id::text`,
 	}
 	res.user = u
 	if len(res.changed) > 0 && !res.left {
-		if err := s.auditEntry(ctx, tx, ports.AuditEntry{Action: "user.updated", EntityType: "user", EntityID: existing.ID, Data: map[string]any{"fields": res.changed, "source": "scim"}}); err != nil {
+		if err := s.auditEntry(ctx, tx, ports.AuditEntry{Summary: "Account updated by SCIM", Action: "user.updated", EntityType: "user", EntityID: existing.ID, Data: map[string]any{"fields": res.changed, "source": "scim"}}); err != nil {
 			return res, err
 		}
 	}

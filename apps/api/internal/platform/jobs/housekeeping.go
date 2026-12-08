@@ -67,7 +67,7 @@ ORDER BY g.ends_at`, now)
 				}
 			}
 			if d.Audit != nil {
-				if err := d.Audit.Append(ctx, tx, ports.AuditEntry{Action: "delegation.ended", EntityType: "delegation", EntityID: x.ID, OnBehalfOf: x.From,
+				if err := d.Audit.Append(ctx, tx, ports.AuditEntry{Summary: "Delegation ended on its end date", Action: "delegation.ended", EntityType: "delegation", EntityID: x.ID, OnBehalfOf: x.From,
 					Data: map[string]any{"delegator_id": x.From, "delegate_id": x.To, "ended_by": "expiry"}}); err != nil {
 					tx.Rollback(ctx)
 					return n, err

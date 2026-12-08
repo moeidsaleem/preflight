@@ -32,6 +32,7 @@ type AuditEntry struct {
 	ActorID    string // empty = system
 	ActorRole  string
 	OnBehalfOf string
+	Summary    string // one human sentence for the audit screen
 	Action     string // e.g. approval.escalated, user.deprovisioned
 	EntityType string
 	EntityID   string
@@ -43,6 +44,11 @@ type AuditEntry struct {
 type Auditor interface {
 	Append(ctx context.Context, tx pgx.Tx, e AuditEntry) error
 }
+
+// AuditFunc adapts a function (the core lane's App.Audit) to Auditor.
+type AuditFunc func(ctx context.Context, tx pgx.Tx, e AuditEntry) error
+
+func (f AuditFunc) Append(ctx context.Context, tx pgx.Tx, e AuditEntry) error { return f(ctx, tx, e) }
 
 // SessionRevoker ends every session of a user (leaver). Core's auth also rejects inactive users on every request.
 type SessionRevoker interface {

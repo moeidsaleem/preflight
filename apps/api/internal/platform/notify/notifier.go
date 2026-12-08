@@ -57,7 +57,9 @@ type Notifier struct {
 	Clock   clock.Clock
 	Metrics *telemetry.Metrics
 	Log     *slog.Logger
-	look    lookup
+	// OnCreated is called after an in-app notification row is written (SSE notification.created).
+	OnCreated func(recipientID, notificationID string)
+	look      lookup
 }
 
 func New(n Notifier) *Notifier {
@@ -169,6 +171,9 @@ func (n *Notifier) deliver(ctx context.Context, ev cloudevent.Event, in Intent, 
 		if id == "" {
 			continue // already handled: de-duplicated
 		}
+		if ch == "inapp" && n.OnCreated != nil {
+			n.OnCreated(in.RecipientID, id)
+		}
 		if err := n.send(ctx, id); err != nil {
 			n.Log.WarnContext(ctx, "notification send failed", "notification_id", id, "channel", ch, "err", err.Error())
 		}
@@ -241,15 +246,16 @@ type row struct {
 	ID, Channel, Subject, Body, RecipientEmail, RecipientName string
 	Payload                                                   stored
 	Attempts                                                  int
+	EventTime                                                 time.Time
 }
 
 func (n *Notifier) load(ctx context.Context, tx pgx.Tx, id string) (row, error) {
 	var r row
 	var p []byte
 	err := tx.QueryRow(ctx, `
-SELECT n.id::text, n.channel, n.subject, n.body, COALESCE(n.payload, '{}'::jsonb), n.attempts, u.email, u.display_name
+SELECT n.id::text, n.channel, n.subject, n.body, COALESCE(n.payload, '{}'::jsonb), n.attempts, u.email, u.display_name, COALESCE((SELECT o.created_at FROM outbox o WHERE o.id = n.event_id), n.created_at)
 FROM notifications n JOIN users u ON u.id = n.recipient_id WHERE n.id = $1 FOR UPDATE OF n SKIP LOCKED`, id).
-		Scan(&r.ID, &r.Channel, &r.Subject, &r.Body, &p, &r.Attempts, &r.RecipientEmail, &r.RecipientName)
+		Scan(&r.ID, &r.Channel, &r.Subject, &r.Body, &p, &r.Attempts, &r.RecipientEmail, &r.RecipientName, &r.EventTime)
 	if err != nil {
 		return r, err
 	}
@@ -312,6 +318,9 @@ func (n *Notifier) send(ctx context.Context, id string) error {
 		return err
 	}
 	n.Metrics.NotificationSent(ctx, r.Channel)
+	if r.Channel != "inapp" {
+		n.Metrics.NotificationDelivered(ctx, r.Channel, now.Sub(r.EventTime))
+	}
 	return nil
 }
 

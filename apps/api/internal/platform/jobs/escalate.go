@@ -6,6 +6,7 @@ package jobs
 import (
 	"context"
 	"errors"
+	"fmt"
 	"log/slog"
 	"time"
 
@@ -202,7 +203,7 @@ func (e *Escalator) fire(ctx context.Context, s pendingStep, level int, silent b
 		stage, action = "escalation", "approval.escalated"
 	}
 	if level == 1 {
-		_, err = tx.Exec(ctx, `UPDATE approval_steps SET reminded_at = $2 WHERE id = $1`, s.StepID, now)
+		_, err = tx.Exec(ctx, `UPDATE approval_steps SET reminded_at = $2, reminder_count = reminder_count + 1 WHERE id = $1`, s.StepID, now)
 	} else if target != "" {
 		_, err = tx.Exec(ctx, `UPDATE approval_steps SET escalated_at = $2, escalated_to = $3 WHERE id = $1`, s.StepID, now, target)
 	} else {
@@ -228,7 +229,7 @@ func (e *Escalator) fire(ctx context.Context, s pendingStep, level int, silent b
 		if target != "" {
 			data["escalated_to"] = target
 		}
-		if err := e.Audit.Append(ctx, tx, ports.AuditEntry{Action: action, EntityType: "approval_step", EntityID: s.StepID, RequestID: s.RequestID, Data: data}); err != nil {
+		if err := e.Audit.Append(ctx, tx, ports.AuditEntry{Summary: fmt.Sprintf("Approval %s after %d hours without a decision", map[string]string{"approval.reminded": "reminder sent", "approval.escalated": "escalated"}[action], hours), Action: action, EntityType: "approval_step", EntityID: s.StepID, RequestID: s.RequestID, Data: data}); err != nil {
 			return Result{}, err
 		}
 	}

@@ -23,7 +23,7 @@ type Renewer struct {
 	Clock    clock.Clock
 	Events   ports.EventWriter
 	Audit    ports.Auditor
-	LeadDays int // default 30, or policy config renewal_lead_days
+	LeadDays int // when > 0 overrides every request's renewal_lead_days (demo trigger); otherwise each request's own value (default 30)
 	Hash     func(title, vendor string, amountMinor int64, currency string, termMonths int) string
 	Log      *slog.Logger
 }
@@ -50,11 +50,19 @@ type dueRenewal struct {
 	PolicyVersion                                                         *int
 }
 
+// RunWithin creates every renewal whose date is within days of today, whatever each request's own lead time
+// (the demo trigger behind POST /admin/jobs/renewals/run).
+func (r *Renewer) RunWithin(ctx context.Context, days int) ([]string, error) {
+	cp := *r
+	cp.LeadDays = days
+	return cp.Run(ctx)
+}
+
 // Run creates the renewals due on the clock's date and returns the new request ids.
 func (r *Renewer) Run(ctx context.Context) ([]string, error) {
-	lead := r.LeadDays
-	if lead <= 0 {
-		lead = 30
+	var lead any
+	if r.LeadDays > 0 {
+		lead = r.LeadDays
 	}
 	today := r.now().Truncate(24 * time.Hour)
 	rows, err := r.Pool.Query(ctx, `
@@ -63,7 +71,7 @@ SELECT r.id::text, r.owner_id::text, r.requester_id::text, COALESCE(r.department
 FROM requests r JOIN request_revisions v ON v.id = COALESCE(r.approved_revision_id, r.current_revision_id)
 WHERE r.recurring AND r.renewal_date IS NOT NULL
   AND r.status IN ('approved','invoiced','paid','closed')
-  AND r.renewal_date - $1::int <= $2::date
+  AND r.renewal_date - COALESCE($1::int, r.renewal_lead_days) <= $2::date
   AND NOT EXISTS (SELECT 1 FROM requests x WHERE x.renews_request_id = r.id)
 ORDER BY r.renewal_date`, lead, today)
 	if err != nil {
@@ -158,6 +166,9 @@ VALUES ($1,1,$2,$3,$4,$5,$6,$7::numeric,$8,$9,$10,$11,$12,$13,$14) RETURNING id:
 	if _, err := tx.Exec(ctx, `UPDATE requests SET current_revision_id = $1 WHERE id = $2`, revID, newID); err != nil {
 		return "", err
 	}
+	if _, err := tx.Exec(ctx, `UPDATE requests SET renewal_request_id = $1 WHERE id = $2`, newID, d.ID); err != nil {
+		return "", err
+	}
 	if r.Events != nil {
 		if err := r.Events.Write(ctx, tx, cloudevent.RenewalRequestMade, newID, map[string]any{
 			"request_id": newID, "revision_id": revID, "renews_request_id": d.ID, "renewal_date": d.RenewalDate.Format("2006-01-02"), "total_usd_minor": d.TotalUSDMinor,
@@ -166,7 +177,7 @@ VALUES ($1,1,$2,$3,$4,$5,$6,$7::numeric,$8,$9,$10,$11,$12,$13,$14) RETURNING id:
 		}
 	}
 	if r.Audit != nil {
-		if err := r.Audit.Append(ctx, tx, ports.AuditEntry{Action: "request.renewal_created", EntityType: "request", EntityID: newID, RequestID: newID,
+		if err := r.Audit.Append(ctx, tx, ports.AuditEntry{Summary: "Renewal request drafted ahead of the renewal date of " + d.Number, Action: "request.renewal_created", EntityType: "request", EntityID: newID, RequestID: newID,
 			Data: map[string]any{"renews_request_id": d.ID, "renews_number": d.Number, "renewal_date": d.RenewalDate.Format("2006-01-02")}}); err != nil {
 			return "", err
 		}

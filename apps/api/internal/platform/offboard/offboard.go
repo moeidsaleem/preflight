@@ -150,7 +150,7 @@ WHERE s.approver_id = $1 AND s.status IN ('pending','waiting') AND r.status IN (
 			return res, err
 		}
 		res.HandedSteps = append(res.HandedSteps, cloudevent.Handover{StepID: x.step, RequestID: x.req, NewApproverID: to})
-		if err := o.audit(ctx, tx, ports.AuditEntry{Action: "approval.handed_over", EntityType: "approval_step", EntityID: x.step, RequestID: x.req,
+		if err := o.audit(ctx, tx, ports.AuditEntry{Summary: "Pending approval handed to the leaver's manager", Action: "approval.handed_over", EntityType: "approval_step", EntityID: x.step, RequestID: x.req,
 			Data: map[string]any{"from": userID, "to": to, "reason": "leaver"}}); err != nil {
 			return res, err
 		}
@@ -176,7 +176,7 @@ SELECT id::text FROM requests WHERE owner_id = $1 AND status IN ('draft','submit
 		if _, err := tx.Exec(ctx, `UPDATE requests SET owner_id = $2, updated_at = $3, version = version + 1 WHERE id = $1`, id, res.SuccessorID, now); err != nil {
 			return res, err
 		}
-		if err := o.audit(ctx, tx, ports.AuditEntry{Action: "request.owner_changed", EntityType: "request", EntityID: id, RequestID: id,
+		if err := o.audit(ctx, tx, ports.AuditEntry{Summary: "Open request given a new owner after the owner left", Action: "request.owner_changed", EntityType: "request", EntityID: id, RequestID: id,
 			Data: map[string]any{"from": userID, "to": res.SuccessorID, "reason": "leaver"}}); err != nil {
 			return res, err
 		}
@@ -199,7 +199,7 @@ SELECT id::text FROM requests WHERE owner_id = $1 AND status IN ('draft','submit
 	}
 	drows.Close()
 	for _, id := range dids {
-		if err := o.audit(ctx, tx, ports.AuditEntry{Action: "delegation.revoked", EntityType: "delegation", EntityID: id, Data: map[string]any{"reason": "leaver", "user": userID}}); err != nil {
+		if err := o.audit(ctx, tx, ports.AuditEntry{Summary: "Delegation ended because a party left", Action: "delegation.revoked", EntityType: "delegation", EntityID: id, Data: map[string]any{"reason": "leaver", "user": userID}}); err != nil {
 			return res, err
 		}
 	}
@@ -225,7 +225,7 @@ SELECT id::text FROM requests WHERE owner_id = $1 AND status IN ('draft','submit
 	if _, err := tx.Exec(ctx, `UPDATE users SET active = false, deprovisioned_at = $2, updated_at = $2 WHERE id = $1`, userID, now); err != nil {
 		return res, err
 	}
-	if err := o.audit(ctx, tx, ports.AuditEntry{Action: "user.deprovisioned", EntityType: "user", EntityID: userID,
+	if err := o.audit(ctx, tx, ports.AuditEntry{Summary: "Account deprovisioned, approvals and requests handed over", Action: "user.deprovisioned", EntityType: "user", EntityID: userID,
 		Data: map[string]any{"handed_over_steps": len(res.HandedSteps), "handed_over_requests": res.HandedReqs, "new_owner": res.SuccessorID, "reports_moved": res.ReportsMoved, "delegations_ended": res.RevokedDeleg}}); err != nil {
 		return res, err
 	}
