@@ -35,7 +35,10 @@ export function collectTests() {
     const add = (name) => tests.push({ name, file: rel(f) });
     for (const m of src.matchAll(/func (Test\w+)\(/g)) add(m[1]);
     for (const m of src.matchAll(/t\.Run\(\s*"((?:[^"\\]|\\.)*)"/g)) add(m[1]);
-    for (const m of src.matchAll(/name:\s*"((?:[^"\\]|\\.)*)"/g)) if (f.endsWith('_test.go')) add(m[1]);
+    if (f.endsWith('_test.go')) {
+      for (const m of src.matchAll(/name:\s*"((?:[^"\\]|\\.)*)"/g)) add(m[1]);
+      for (const m of src.matchAll(/^\s*\{"((?:[^"\\]|\\.)*)",/gm)) add(m[1]);
+    }
     for (const m of src.matchAll(/\b(?:test|it|describe)(?:\.\w+)*\(\s*(['"`])((?:(?!\1).)+)\1/g)) add(m[2]);
   }
   return tests;

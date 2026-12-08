@@ -37,19 +37,19 @@ R2:
   where: The line manager comes from the directory (users.manager_id).
   screens: ["Request detail", "Approvals inbox"]
   endpoints: ["POST /requests/{id}/preview-route", "GET /approvals"]
-  tests: ["line manager"]
+  tests: ["line manager approves"]
 R3:
   status: built
   where: Versioned policy table with a COO threshold and a separate travel threshold. Each request stores the policy version it used.
   screens: ["Admin > Policies"]
   endpoints: ["GET /admin/policies", "POST /admin/policies"]
-  tests: ["coo threshold", "travel threshold", "policy version"]
+  tests: ["five thousand exactly", "Travel at 10,000", "TestThresholdComesFromPolicyVersion"]
 R4:
   status: built
   where: Every IT-category request gets an IT approver step, whatever the amount. Seed approver is Daniel Reyes.
   screens: ["Request detail", "Approval Rail"]
   endpoints: ["POST /requests/{id}/preview-route"]
-  tests: ["it approver"]
+  tests: ["IT always, Tom"]
 R5:
   status: built
   where: Finance queue with approved, invoiced, paid and unpaid. Mark paid needs an invoice reference.
@@ -73,7 +73,7 @@ R8:
   where: Own, team, department and all scopes. A sensitive flag limits a request to the requester, approvers, Finance and the COO. Enforced in the API.
   screens: ["Request list scopes", "New request wizard (sensitive flag)"]
   endpoints: ["GET /requests", "GET /requests/{id}"]
-  tests: ["sensitive", "visibility"]
+  tests: ["TestCanView"]
 R9:
   status: built
   where: Every IT request is tagged to a project and every travel request to a trip. Totals per project and trip.
@@ -109,7 +109,7 @@ R14:
   where: Time-boxed delegation to people on an allowed list. The audit log says "on behalf of".
   screens: ["Delegation", "Admin > Delegation allowed list"]
   endpoints: ["GET /delegations", "POST /delegations", "DELETE /delegations/{id}", "GET /admin/delegation-allowed", "PUT /admin/delegation-allowed"]
-  tests: ["delegat"]
+  tests: ["Omar covers", "not just anyone", "TestStateAndCovering"]
 R15:
   status: built
   where: The requester enters the local currency. USD is computed at a rate locked on the revision.
@@ -140,13 +140,13 @@ R19:
   where: Reject needs a reason. Preset reasons are offered.
   screens: ["Approvals inbox", "Request detail"]
   endpoints: ["POST /approvals/{stepId}/reject"]
-  tests: ["reason"]
+  tests: ["TestReasonAndPayer"]
 R20:
   status: built
   where: Revisions keep every version. Up to 10 percent needs a Finance acknowledgement, more re-runs approval, and a stale version cannot be approved.
   screens: ["Request detail > Revisions diff"]
   endpoints: ["POST /requests/{id}/revisions", "GET /requests/{id}/revisions/diff", "POST /finance/requests/{id}/acknowledge"]
-  tests: ["tolerance", "stale"]
+  tests: ["TestClassify", "TestHashChangesWithAnyApprovedField"]
 R21:
   status: built
   where: The product is called Preflight.
@@ -162,7 +162,7 @@ O1:
   where: Claude reads quotes and invoices and suggests matches. Switches off cleanly with no API key.
   screens: ["New request wizard (prefill)", "Finance (invoice match)"]
   endpoints: ["POST /extract", "POST /finance/invoices", "POST /finance/invoices/{attachmentId}/matches/{requestId}"]
-  tests: ["extract", "match"]
+  tests: ["TestMatchTable", "TestClaudeSuccessAndRequestShape", "TestServiceModes"]
 O2:
   status: built
   where: The full term value is approved once. A renewal reminder creates a new request before the renewal date.
@@ -173,7 +173,7 @@ O3:
   where: Named delegates for set dates from an allowed list.
   screens: ["Delegation"]
   endpoints: ["POST /delegations"]
-  tests: ["delegat"]
+  tests: ["not just anyone", "TestValidate"]
 O4:
   status: built
   where: Thresholds are configuration in the policy table, edited by Admin. Seeded at 5,000 USD and 10,000 USD for travel.
@@ -184,21 +184,21 @@ D1:
   status: built
   where: Thresholds apply to the total commitment over the contract term, not the monthly price.
   screens: ["New request wizard", "Approval Rail"]
-  tests: ["total commitment", "three-year"]
+  tests: ["TestTotalCommitment"]
 D2:
   status: built
   where: A flag marks requests that look like a split purchase (same requester and category in a window of 30 days).
   screens: ["Request detail"]
-  tests: ["split"]
+  tests: ["TestDetectSplit"]
 D3:
   status: built
   where: Self-approval is blocked and the payer cannot be the requester.
   endpoints: ["POST /approvals/{stepId}/approve", "POST /finance/requests/{id}/pay"]
-  tests: ["self-approval", "payer"]
+  tests: ["nobody approves their own", "TestReasonAndPayer"]
 D4:
   status: built
   where: Reminders after 24 hours, escalation after 48 hours, for every approver.
-  tests: ["escalat"]
+  tests: ["TestEscalationTarget"]
 D5:
   status: built
   where: Deprovisioning hands pending approvals and open requests to the manager.

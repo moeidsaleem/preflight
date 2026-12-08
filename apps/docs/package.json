@@ -8,10 +8,11 @@
     "dev": "pnpm sync && astro dev",
     "build": "pnpm sync && astro build && node scripts/postbuild.mjs",
     "check": "node scripts/check.mjs",
-    "lint": "markdownlint-cli2 \"../../docs/**/*.md\" \"#../../docs/adr/**\"",
-    "spell": "cspell --no-progress \"../../docs/**/*.md\"",
+    "lint": "markdownlint-cli2",
+    "spell": "cspell --no-progress",
     "test": "node --test scripts/*.test.mjs",
-    "preview": "astro preview"
+    "preview": "astro preview",
+    "verify": "pnpm test && pnpm lint && pnpm spell && pnpm build && pnpm check"
   },
   "dependencies": {
     "@astrojs/markdown-remark": "^7.3.10",

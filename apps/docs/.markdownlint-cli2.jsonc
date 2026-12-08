@@ -1,0 +1,18 @@
+{
+  "config": {
+    "default": true,
+    "MD013": false,
+    "MD033": false,
+    "MD041": false,
+    "MD001": false,
+    "MD034": false,
+    "MD022": false,
+    "MD058": false,
+    "MD024": { "siblings_only": true },
+    "MD036": false,
+    "MD040": false,
+    "MD060": false
+  },
+  "globs": ["../../docs/**/*.md"],
+  "ignores": ["../../docs/inputs/**", "../../docs/design-*.md", "../../docs/BUILD.md"]
+}
