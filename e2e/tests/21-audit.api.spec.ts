@@ -1,7 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { execSync } from "node:child_process";
 import { Api, type Json } from "../lib/api";
-import { IS_LIVE } from "../lib/env";
 
 // Point 21: every action listed with who/when; hash chain verifies; tampering is detected; CSV opens.
 let elena: Api;
@@ -13,9 +11,9 @@ test("audit lists actions with who and when, and the chain verifies", async () =
   expect(rows.length).toBeGreaterThan(10);
   for (const r of rows.slice(0, 50)) { expect(r.ts).toBeTruthy(); expect(r.action).toBeTruthy(); expect(r.hash).toMatch(/^[0-9a-f]{64}$/); }
   expect(rows.some((r) => r.actor?.display_name)).toBe(true);
-  const v = await elena.post("/audit/verify");
+  const v = await elena.get("/audit/verify");
   expect(v.status).toBe(200);
-  expect(v.body.ok ?? v.body.valid).toBe(true);
+  expect(v.body.ok).toBe(true);
 });
 
 test("CSV export opens as a table", async () => {
@@ -32,18 +30,16 @@ test("staff cannot read the audit log", async () => {
   expect((await (await Api.as("grace.kimaro")).get("/audit")).status).toBe(403);
 });
 
-test("tampering with a row is detected", async () => {
-  test.skip(IS_LIVE && !process.env.TAMPER_CMD, "needs DB access: set TAMPER_CMD for the live box (see docs/runbook.md)");
-  const cmd = process.env.TAMPER_CMD ?? `docker compose -f deploy/compose.dev.yml exec -T postgres psql -U preflight -d preflight -c`;
-  const seq = ((await elena.get("/audit", { limit: 5 })).body.items as Json[])[3].seq;
-  const run = (sql: string) => execSync(`${cmd} "${sql}"`, { cwd: new URL("../../", import.meta.url).pathname, stdio: "pipe" }).toString();
+test("tampering with a row is detected, and restoring it verifies again", async () => {
+  const admin = await Api.as("karim.saleh");
+  const t = await admin.post("/demo/tamper-audit");
+  expect(t.status, JSON.stringify(t.body)).toBe(200);
   try {
-    run(`ALTER TABLE audit_log DISABLE TRIGGER USER; UPDATE audit_log SET data = jsonb_set(data, '{tampered}', 'true') WHERE seq = ${seq}; ALTER TABLE audit_log ENABLE TRIGGER USER;`);
-    const v = await elena.post("/audit/verify");
-    expect(v.body.ok ?? v.body.valid).toBe(false);
-    expect(JSON.stringify(v.body)).toContain(String(seq));
+    const v = await elena.get("/audit/verify");
+    expect(v.body.ok).toBe(false);
+    expect(v.body.first_bad_seq).toBe(t.body.tampered_seq);
   } finally {
-    run(`ALTER TABLE audit_log DISABLE TRIGGER USER; UPDATE audit_log SET data = data - 'tampered' WHERE seq = ${seq}; ALTER TABLE audit_log ENABLE TRIGGER USER;`);
+    expect((await admin.post("/demo/untamper-audit")).status).toBe(200);
   }
-  expect(((await elena.post("/audit/verify")).body.ok ?? true)).toBe(true);
+  expect((await elena.get("/audit/verify")).body.ok).toBe(true);
 });

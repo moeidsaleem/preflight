@@ -31,7 +31,7 @@ test("18. a new policy version applies to new requests only; old requests keep t
 test("19. admin edits categories; the new one is usable", async () => {
   const list = (await admin.categories()) as Json[];
   const name = "E2E Certification " + Date.now().toString(36);
-  const put = await admin.req("PUT", "/categories", { body: [...list.map((c) => ({ id: c.id, name: c.name, is_it: c.is_it, requires_project: c.requires_project, requires_trip: c.requires_trip, active: c.active ?? true })), { name, is_it: false, active: true }] });
+  const put = await admin.req("PUT", "/categories", { body: [...list.map((c) => ({ ...c })), { code: "E2E" + Date.now().toString(36).toUpperCase(), name, is_it: false, active: true }] });
   expect(put.status, JSON.stringify(put.body)).toBe(200);
   const fresh = (await req.categories()).find((c) => c.name === name);
   expect(fresh).toBeTruthy();

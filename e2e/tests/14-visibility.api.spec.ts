@@ -6,7 +6,7 @@ import { loadEnv, cat, uniq, USD, type Env } from "../lib/world";
 // Checked at the API (not just the UI): direct GETs by id too.
 let env: Env; let lucas: Api, amara: Api, priya: Api, nadia: Api, tom: Api, hassan: Api, fatima: Api, elena: Api;
 test.beforeAll(async () => {
-  [lucas, amara, priya, nadia, tom, hassan, fatima, elena] = await Promise.all(["lucas.mbeki", "amara.okafor", "priya.nair", "nadia.frost", "tom.becker", "hassan.idris", "fatima.alzaabi", "elena.petrova"].map((h) => Api.as(h)));
+  [lucas, amara, priya, nadia, tom, hassan, fatima, elena] = await Promise.all(["lucas.mbeki", "emmanuel.kabila", "priya.nair", "nadia.frost", "tom.becker", "hassan.idris", "fatima.alzaabi", "elena.petrova"].map((h) => Api.as(h)));
   env = await loadEnv(lucas);
 });
 const ids = async (a: Api, scope?: string) => ((await a.get("/requests", { scope, limit: 200 })).body.items as Json[]).map((r) => r.id);

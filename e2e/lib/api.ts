@@ -7,7 +7,9 @@ export interface Res<T = any> { status: number; body: T; headers: Headers }
 
 /** Thin typed-ish client for /api/v1 as one demo persona. Mutations always carry an Idempotency-Key. */
 export class Api {
-  private constructor(public handle: string, private token: string) {}
+  handle: string;
+  private token: string;
+  private constructor(handle: string, token: string) { this.handle = handle; this.token = token; }
   static async as(handle: string) { return new Api(handle, await tokenFor(handle)); }
 
   async req<T = any>(method: string, path: string, o: { body?: unknown; ifMatch?: number | string; key?: string; query?: Record<string, string | number | undefined>; raw?: boolean } = {}): Promise<Res<T>> {
@@ -54,6 +56,11 @@ export class Api {
 
   /** Create + submit. Returns the RequestDetail after submit. */
   async raise(input: Json): Promise<Json> {
+    if (!input.project_id) {
+      const c = (await this.categories()).find((x) => x.id === input.category_id);
+      if (c?.is_it) input = { ...input, project_id: (await this.project("ATLAS")).id };
+      else if (c?.code === "TRAVEL") input = { ...input, project_id: (await this.projects()).find((p) => p.code === "INDABA-27")!.id };
+    }
     const created = await this.post("/requests", input);
     if (created.status !== 201) throw new Error(`create failed ${created.status}: ${JSON.stringify(created.body)}`);
     const sub = await this.post(`/requests/${created.body.id}/submit`, undefined, { ifMatch: created.body.version });

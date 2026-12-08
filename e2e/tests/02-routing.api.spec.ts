@@ -22,7 +22,7 @@ test.describe.serial("IT request over the COO threshold from a CDF site", () => 
     const siteId = me.user.site_id ?? (await leila.sites()).find((s) => s.currency === "CDF")?.id;
     const minor = localMinor(env, "CDF", 7_000); // about USD 7,000: above the 5,000 COO threshold
     detail = await leila.raise({
-      title: uniq("Kolwezi plant firewall renewal"), category_id: cat(env, /^IT and Software/).id, site_id: siteId,
+      title: uniq("Kolwezi plant firewall renewal"), category_id: cat(env, /^IT and Software/).id, project_id: (await leila.project("KOLWEZI-NET")).id, site_id: siteId,
       amount: { amount_minor: minor, currency: "CDF" }, term_months: 12, vendor: "Fortinet Africa",
       description: "Firewall licences for the Kolwezi plant", no_quote_reason: "Vendor quote follows; renewal of an existing licence.",
     });
@@ -102,7 +102,7 @@ test("6b. payer cannot be the requester", async () => {
   const d = await sofia.raise({ title: uniq("Finance team reporting licences"), category_id: cat(env, /^IT and Software/).id, amount: { amount_minor: USD(900), currency: "USD" }, term_months: 12, no_quote_reason: "Renewal." });
   const done = await approveAll(sofia, d.id);
   expect(done.status).toBe("approved");
-  const r = await sofia.post(`/finance/requests/${d.id}/pay`, { invoice_ref: "INV-SELF-1", paid_on: new Date().toISOString().slice(0, 10) }, { ifMatch: done.version });
+  const r = await sofia.post(`/finance/requests/${d.id}/pay`, { invoice_ref: "INV-SELF-1", paid_amount: { amount_minor: USD(900), currency: "USD" } }, { ifMatch: done.version });
   expect(r.status).toBe(403);
 });
 

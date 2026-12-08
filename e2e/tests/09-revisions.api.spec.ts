@@ -22,9 +22,10 @@ test("9a. +5% needs Finance acknowledgement only; amount stays locked until then
   const d = await approvedRequest("Customs broker retainer", 3_000);
   const r = await req.post(`/requests/${d.id}/revisions`, { amount: { amount_minor: USD(3_150), currency: "USD" }, term_months: 1, change_reason: "Added one shipment" }, { ifMatch: d.version });
   expect(r.status, JSON.stringify(r.body)).toBe(200);
-  expect(r.body.steps.some((s: Json) => s.kind === "finance_ack" && s.status === "pending")).toBe(true);
-  expect(r.body.steps.filter((s: Json) => s.status === "pending" && s.kind !== "finance_ack")).toHaveLength(0);
-  expect(r.body.approved_revision_no).toBe(d.revision.rev_no);
+  expect(r.body.status).toBe("revision_pending");
+  expect(r.body.steps.filter((s: Json) => s.status === "pending"), "no approver is asked again for a small increase").toHaveLength(0);
+  expect(JSON.stringify((await fin.get("/finance/queue")).body.pending_acknowledgements), "waits for Finance acknowledgement").toContain(d.id);
+  expect(r.body.approved_revision_no, "amount stays locked at the approved revision").toBe(d.revision.rev_no);
   const diff = await req.get(`/requests/${d.id}/revisions/diff`, { from: d.revision.rev_no, to: r.body.revision.rev_no });
   expect(diff.status).toBe(200);
   expect(diff.body.classification).toBe("within_tolerance");
@@ -95,6 +96,6 @@ test("10b. a double approve with the same key decides once", async () => {
   const [x, y] = await Promise.all([mgr.post(`/approvals/${card!.step.id}/approve`, body, { ifMatch: d.version, key }), mgr.post(`/approvals/${card!.step.id}/approve`, body, { ifMatch: d.version, key })]);
   expect([x.status, y.status].filter((s) => s === 200).length).toBeGreaterThanOrEqual(1);
   const after = await req.detail(d.id);
-  const decisions = (after.timeline as Json[]).filter((e) => /step\.approved|approved/.test(e.action) && e.entity_type === "step" && e.entity_id === card!.step.id);
+  const decisions = (after.timeline as Json[]).filter((e) => /step\.approved/.test(e.action) && e.entity_id === card!.step.id);
   expect(decisions).toHaveLength(1);
 });

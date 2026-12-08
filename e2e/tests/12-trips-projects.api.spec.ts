@@ -30,7 +30,7 @@ test("12. trip with four travellers: trip total correct; travel threshold differ
 });
 
 test("13. project roll-up answers: what has the finance system cost us in total", async () => {
-  const atlas = await a.project(/ATLAS/i);
+  const atlas = await a.project("ATLAS");
   const it = cat(env, /^IT and Software/);
   const before = (await a.get(`/projects/${atlas.id}`)).body;
   const d = await a.raise({ title: uniq("ATLAS integration partner"), category_id: it.id, project_id: atlas.id, amount: { amount_minor: USD(1_000), currency: "USD" }, term_months: 1, no_quote_reason: "Existing partner." });

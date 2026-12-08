@@ -15,14 +15,14 @@ test("Finance queue shows the pipeline; mark paid with an invoice reference", as
   expect(JSON.stringify(q)).toContain(d.id);
   const unpaid = (await tom.get("/finance/queue", { stage: "unpaid" })).body;
   expect(JSON.stringify(unpaid)).toContain(d.id);
-  const noRef = await tom.post(`/finance/requests/${d.id}/pay`, { invoice_ref: "" }, { ifMatch: done.version });
+  const noRef = await tom.post(`/finance/requests/${d.id}/pay`, { invoice_ref: "", paid_amount: { amount_minor: USD(2_600), currency: "USD" } }, { ifMatch: done.version });
   expect(noRef.status).toBe(422);
-  const paid = await tom.post(`/finance/requests/${d.id}/pay`, { invoice_ref: "INV-" + Date.now(), paid_on: new Date().toISOString().slice(0, 10), amount: { amount_minor: USD(2_600), currency: "USD" } }, { ifMatch: done.version });
+  const paid = await tom.post(`/finance/requests/${d.id}/pay`, { invoice_ref: "INV-" + Date.now(), paid_amount: { amount_minor: USD(2_600), currency: "USD" }, paid_at: new Date().toISOString() }, { ifMatch: done.version });
   expect(paid.status, JSON.stringify(paid.body)).toBe(200);
   expect(paid.body.status).toBe("paid");
   expect(paid.body.payments?.[0]?.invoice_ref).toMatch(/^INV-/);
   expect(JSON.stringify((await tom.get("/finance/queue", { stage: "paid" })).body)).toContain(d.id);
-  const staffPay = await req.post(`/finance/requests/${d.id}/pay`, { invoice_ref: "X" }, { ifMatch: paid.body.version });
+  const staffPay = await req.post(`/finance/requests/${d.id}/pay`, { invoice_ref: "X", paid_amount: { amount_minor: USD(2_600), currency: "USD" } }, { ifMatch: paid.body.version });
   expect(staffPay.status).toBe(403);
 });
 

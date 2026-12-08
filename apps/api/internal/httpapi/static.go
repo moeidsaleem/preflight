@@ -3,7 +3,6 @@ package httpapi
 import (
 	"io/fs"
 	"mime"
-	"net/http"
 	"os"
 	"path"
 	"path/filepath"
@@ -34,7 +33,11 @@ func MountDocs(app *fiber.App, dir string) {
 	if st, err := os.Stat(dir); err != nil || !st.IsDir() {
 		return
 	}
-	app.Get("/docs", func(c fiber.Ctx) error { return c.Redirect().Status(http.StatusMovedPermanently).To("/docs/") })
+	// Fiber's default routing treats /docs and /docs/ as one route, so a redirect between them loops forever.
+	app.Get("/docs", func(c fiber.Ctx) error {
+		c.Set("Cache-Control", "no-cache")
+		return c.SendFile(filepath.Join(dir, "index.html"))
+	})
 	app.Get("/docs/*", func(c fiber.Ctx) error {
 		rel := path.Clean("/" + c.Params("*"))
 		full := filepath.Join(dir, filepath.FromSlash(rel))
