@@ -1,0 +1,10 @@
+{
+  "name": "Preflight",
+  "short_name": "Preflight",
+  "description": "Spend approvals for Orvane Group",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f4f0ea",
+  "theme_color": "#2d5167",
+  "icons": [{ "src": "/favicon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }]
+}
