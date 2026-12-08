@@ -82,6 +82,14 @@
       "path": "/Finance"
     },
     {
+      "name": "JNB",
+      "path": "/JNB"
+    },
+    {
+      "name": "KIN",
+      "path": "/KIN"
+    },
+    {
       "name": "KWZ",
       "path": "/KWZ"
     },
@@ -326,72 +334,33 @@
   ],
   "users": [
     {
-      "username": "nadia.frost",
-      "email": "nadia.frost@orvane.example",
+      "username": "amara.okafor",
+      "email": "amara.okafor@orvane.example",
       "emailVerified": true,
       "enabled": true,
-      "firstName": "Nadia",
-      "lastName": "Frost",
+      "firstName": "Amara",
+      "lastName": "Okafor",
       "attributes": {
         "title": [
-          "COO"
+          "Site Manager, Kolwezi"
         ],
         "department": [
-          "Executive"
+          "Operations"
         ],
         "site": [
-          "DXB"
+          "KWZ"
         ],
         "manager": [
-          ""
+          "priya.nair"
         ]
       },
       "realmRoles": [
-        "coo",
-        "manager",
-        "dept_head"
-      ],
-      "groups": [
-        "/Executive",
-        "/DXB"
-      ],
-      "credentials": [
-        {
-          "type": "password",
-          "value": "preflight",
-          "temporary": false
-        }
-      ]
-    },
-    {
-      "username": "tom.becker",
-      "email": "tom.becker@orvane.example",
-      "emailVerified": true,
-      "enabled": true,
-      "firstName": "Tom",
-      "lastName": "Becker",
-      "attributes": {
-        "title": [
-          "Head of Finance"
-        ],
-        "department": [
-          "Finance"
-        ],
-        "site": [
-          "DXB"
-        ],
-        "manager": [
-          "nadia.frost"
-        ]
-      },
-      "realmRoles": [
-        "finance",
-        "dept_head",
+        "requester",
         "manager"
       ],
       "groups": [
-        "/Finance",
-        "/DXB"
+        "/Operations",
+        "/KWZ"
       ],
       "credentials": [
         {
@@ -423,12 +392,314 @@
         ]
       },
       "realmRoles": [
+        "requester",
         "it_approver",
         "dept_head",
         "manager"
       ],
       "groups": [
         "/Technology",
+        "/DXB"
+      ],
+      "credentials": [
+        {
+          "type": "password",
+          "value": "preflight",
+          "temporary": false
+        }
+      ]
+    },
+    {
+      "username": "elena.petrova",
+      "email": "elena.petrova@orvane.example",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Elena",
+      "lastName": "Petrova",
+      "attributes": {
+        "title": [
+          "Internal Auditor"
+        ],
+        "department": [
+          "Legal and Compliance"
+        ],
+        "site": [
+          "DXB"
+        ],
+        "manager": [
+          "nadia.frost"
+        ]
+      },
+      "realmRoles": [
+        "requester",
+        "auditor"
+      ],
+      "groups": [
+        "/Legal and Compliance",
+        "/DXB"
+      ],
+      "credentials": [
+        {
+          "type": "password",
+          "value": "preflight",
+          "temporary": false
+        }
+      ]
+    },
+    {
+      "username": "emmanuel.kabila",
+      "email": "emmanuel.kabila@orvane.example",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Emmanuel",
+      "lastName": "Kabila",
+      "attributes": {
+        "title": [
+          "Site Manager, Lubumbashi"
+        ],
+        "department": [
+          "Operations"
+        ],
+        "site": [
+          "LUB"
+        ],
+        "manager": [
+          "priya.nair"
+        ]
+      },
+      "realmRoles": [
+        "requester",
+        "manager"
+      ],
+      "groups": [
+        "/Operations",
+        "/LUB"
+      ],
+      "credentials": [
+        {
+          "type": "password",
+          "value": "preflight",
+          "temporary": false
+        }
+      ]
+    },
+    {
+      "username": "fatima.alzaabi",
+      "email": "fatima.alzaabi@orvane.example",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Fatima",
+      "lastName": "Al Zaabi",
+      "attributes": {
+        "title": [
+          "Head of People"
+        ],
+        "department": [
+          "People"
+        ],
+        "site": [
+          "DXB"
+        ],
+        "manager": [
+          "nadia.frost"
+        ]
+      },
+      "realmRoles": [
+        "requester",
+        "manager",
+        "dept_head"
+      ],
+      "groups": [
+        "/People",
+        "/DXB"
+      ],
+      "credentials": [
+        {
+          "type": "password",
+          "value": "preflight",
+          "temporary": false
+        }
+      ]
+    },
+    {
+      "username": "joseph.mwangi",
+      "email": "joseph.mwangi@orvane.example",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Joseph",
+      "lastName": "Mwangi",
+      "attributes": {
+        "title": [
+          "Country Lead, Kenya"
+        ],
+        "department": [
+          "Trading"
+        ],
+        "site": [
+          "NBO"
+        ],
+        "manager": [
+          "nadia.frost"
+        ]
+      },
+      "realmRoles": [
+        "requester",
+        "manager",
+        "dept_head"
+      ],
+      "groups": [
+        "/Trading",
+        "/NBO"
+      ],
+      "credentials": [
+        {
+          "type": "password",
+          "value": "preflight",
+          "temporary": false
+        }
+      ]
+    },
+    {
+      "username": "karim.saleh",
+      "email": "karim.saleh@orvane.example",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Karim",
+      "lastName": "Saleh",
+      "attributes": {
+        "title": [
+          "Systems Administrator"
+        ],
+        "department": [
+          "Technology"
+        ],
+        "site": [
+          "DXB"
+        ],
+        "manager": [
+          "daniel.reyes"
+        ]
+      },
+      "realmRoles": [
+        "requester",
+        "admin"
+      ],
+      "groups": [
+        "/Technology",
+        "/DXB"
+      ],
+      "credentials": [
+        {
+          "type": "password",
+          "value": "preflight",
+          "temporary": false
+        }
+      ]
+    },
+    {
+      "username": "layla.hussain",
+      "email": "layla.hussain@orvane.example",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Layla",
+      "lastName": "Hussain",
+      "attributes": {
+        "title": [
+          "Accounts Payable Lead"
+        ],
+        "department": [
+          "Finance"
+        ],
+        "site": [
+          "DXB"
+        ],
+        "manager": [
+          "tom.becker"
+        ]
+      },
+      "realmRoles": [
+        "requester",
+        "finance"
+      ],
+      "groups": [
+        "/Finance",
+        "/DXB"
+      ],
+      "credentials": [
+        {
+          "type": "password",
+          "value": "preflight",
+          "temporary": false
+        }
+      ]
+    },
+    {
+      "username": "mia.fontaine",
+      "email": "mia.fontaine@orvane.example",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Mia",
+      "lastName": "Fontaine",
+      "attributes": {
+        "title": [
+          "Compliance Officer"
+        ],
+        "department": [
+          "Legal and Compliance"
+        ],
+        "site": [
+          "DXB"
+        ],
+        "manager": [
+          "nadia.frost"
+        ]
+      },
+      "realmRoles": [
+        "requester",
+        "manager",
+        "dept_head"
+      ],
+      "groups": [
+        "/Legal and Compliance",
+        "/DXB"
+      ],
+      "credentials": [
+        {
+          "type": "password",
+          "value": "preflight",
+          "temporary": false
+        }
+      ]
+    },
+    {
+      "username": "nadia.frost",
+      "email": "nadia.frost@orvane.example",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Nadia",
+      "lastName": "Frost",
+      "attributes": {
+        "title": [
+          "Chief Operating Officer"
+        ],
+        "department": [
+          "Executive"
+        ],
+        "site": [
+          "DXB"
+        ],
+        "manager": [
+          ""
+        ]
+      },
+      "realmRoles": [
+        "requester",
+        "coo",
+        "manager",
+        "dept_head"
+      ],
+      "groups": [
+        "/Executive",
         "/DXB"
       ],
       "credentials": [
@@ -461,6 +732,7 @@
         ]
       },
       "realmRoles": [
+        "requester",
         "manager"
       ],
       "groups": [
@@ -497,6 +769,7 @@
         ]
       },
       "realmRoles": [
+        "requester",
         "manager",
         "dept_head"
       ],
@@ -534,6 +807,7 @@
         ]
       },
       "realmRoles": [
+        "requester",
         "finance"
       ],
       "groups": [
@@ -549,54 +823,18 @@
       ]
     },
     {
-      "username": "karim.saleh",
-      "email": "karim.saleh@orvane.example",
+      "username": "tom.becker",
+      "email": "tom.becker@orvane.example",
       "emailVerified": true,
       "enabled": true,
-      "firstName": "Karim",
-      "lastName": "Saleh",
+      "firstName": "Tom",
+      "lastName": "Becker",
       "attributes": {
         "title": [
-          "Systems Administrator"
+          "Head of Finance"
         ],
         "department": [
-          "Technology"
-        ],
-        "site": [
-          "DXB"
-        ],
-        "manager": [
-          "daniel.reyes"
-        ]
-      },
-      "realmRoles": [
-        "admin"
-      ],
-      "groups": [
-        "/Technology",
-        "/DXB"
-      ],
-      "credentials": [
-        {
-          "type": "password",
-          "value": "preflight",
-          "temporary": false
-        }
-      ]
-    },
-    {
-      "username": "elena.petrova",
-      "email": "elena.petrova@orvane.example",
-      "emailVerified": true,
-      "enabled": true,
-      "firstName": "Elena",
-      "lastName": "Petrova",
-      "attributes": {
-        "title": [
-          "Internal Auditor"
-        ],
-        "department": [
-          "Legal and Compliance"
+          "Finance"
         ],
         "site": [
           "DXB"
@@ -606,10 +844,13 @@
         ]
       },
       "realmRoles": [
-        "auditor"
+        "requester",
+        "finance",
+        "dept_head",
+        "manager"
       ],
       "groups": [
-        "/Legal and Compliance",
+        "/Finance",
         "/DXB"
       ],
       "credentials": [
@@ -621,69 +862,68 @@
       ]
     },
     {
-      "username": "fatima.alzaabi",
-      "email": "fatima.alzaabi@orvane.example",
+      "username": "aisha.kasongo",
+      "email": "aisha.kasongo@orvane.example",
       "emailVerified": true,
       "enabled": true,
-      "firstName": "Fatima",
-      "lastName": "Al Zaabi",
+      "firstName": "Aisha",
+      "lastName": "Kasongo",
       "attributes": {
         "title": [
-          "Head of People"
-        ],
-        "department": [
-          "People"
-        ],
-        "site": [
-          "DXB"
-        ],
-        "manager": [
-          "nadia.frost"
-        ]
-      },
-      "realmRoles": [
-        "manager",
-        "dept_head"
-      ],
-      "groups": [
-        "/People",
-        "/DXB"
-      ],
-      "credentials": [
-        {
-          "type": "password",
-          "value": "preflight",
-          "temporary": false
-        }
-      ]
-    },
-    {
-      "username": "amara.okafor",
-      "email": "amara.okafor@orvane.example",
-      "emailVerified": true,
-      "enabled": true,
-      "firstName": "Amara",
-      "lastName": "Okafor",
-      "attributes": {
-        "title": [
-          "Site Manager, Kolwezi"
+          "Plant Operator"
         ],
         "department": [
           "Operations"
         ],
         "site": [
-          "KWZ"
+          "LUB"
+        ],
+        "manager": [
+          "emmanuel.kabila"
+        ]
+      },
+      "realmRoles": [
+        "requester"
+      ],
+      "groups": [
+        "/Operations",
+        "/LUB"
+      ],
+      "credentials": [
+        {
+          "type": "password",
+          "value": "preflight",
+          "temporary": false
+        }
+      ]
+    },
+    {
+      "username": "aisha.rahman",
+      "email": "aisha.rahman@orvane.example",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Aisha",
+      "lastName": "Rahman",
+      "attributes": {
+        "title": [
+          "Customs Liaison"
+        ],
+        "department": [
+          "Operations"
+        ],
+        "site": [
+          "KIN"
         ],
         "manager": [
           "priya.nair"
         ]
       },
       "realmRoles": [
-        "manager"
+        "requester"
       ],
       "groups": [
         "/Operations",
-        "/KWZ"
+        "/KIN"
       ],
       "credentials": [
         {
@@ -694,15 +934,87 @@
       ]
     },
     {
-      "username": "joseph.mwangi",
-      "email": "joseph.mwangi@orvane.example",
+      "username": "aisha.yusuf",
+      "email": "aisha.yusuf@orvane.example",
       "emailVerified": true,
       "enabled": true,
-      "firstName": "Joseph",
-      "lastName": "Mwangi",
+      "firstName": "Aisha",
+      "lastName": "Yusuf",
       "attributes": {
         "title": [
-          "Country Lead, Kenya"
+          "Trader"
+        ],
+        "department": [
+          "Trading"
+        ],
+        "site": [
+          "DXB"
+        ],
+        "manager": [
+          "joseph.mwangi"
+        ]
+      },
+      "realmRoles": [
+        "requester"
+      ],
+      "groups": [
+        "/Trading",
+        "/DXB"
+      ],
+      "credentials": [
+        {
+          "type": "password",
+          "value": "preflight",
+          "temporary": false
+        }
+      ]
+    },
+    {
+      "username": "andre.nyerere",
+      "email": "andre.nyerere@orvane.example",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Andre",
+      "lastName": "Nyerere",
+      "attributes": {
+        "title": [
+          "Maintenance Technician"
+        ],
+        "department": [
+          "Operations"
+        ],
+        "site": [
+          "LUB"
+        ],
+        "manager": [
+          "emmanuel.kabila"
+        ]
+      },
+      "realmRoles": [
+        "requester"
+      ],
+      "groups": [
+        "/Operations",
+        "/LUB"
+      ],
+      "credentials": [
+        {
+          "type": "password",
+          "value": "preflight",
+          "temporary": false
+        }
+      ]
+    },
+    {
+      "username": "andre.sebastian",
+      "email": "andre.sebastian@orvane.example",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Andre",
+      "lastName": "Sebastian",
+      "attributes": {
+        "title": [
+          "Trade Analyst"
         ],
         "department": [
           "Trading"
@@ -711,12 +1023,11 @@
           "NBO"
         ],
         "manager": [
-          "nadia.frost"
+          "joseph.mwangi"
         ]
       },
       "realmRoles": [
-        "manager",
-        "dept_head"
+        "requester"
       ],
       "groups": [
         "/Trading",
@@ -731,21 +1042,201 @@
       ]
     },
     {
-      "username": "lucas.mbeki",
-      "email": "lucas.mbeki@orvane.example",
+      "username": "andre.tshisekedi",
+      "email": "andre.tshisekedi@orvane.example",
       "emailVerified": true,
       "enabled": true,
-      "firstName": "Lucas",
-      "lastName": "Mbeki",
+      "firstName": "Andre",
+      "lastName": "Tshisekedi",
       "attributes": {
         "title": [
-          "Process Engineer"
+          "Accountant"
+        ],
+        "department": [
+          "Finance"
+        ],
+        "site": [
+          "DXB"
+        ],
+        "manager": [
+          "tom.becker"
+        ]
+      },
+      "realmRoles": [
+        "requester"
+      ],
+      "groups": [
+        "/Finance",
+        "/DXB"
+      ],
+      "credentials": [
+        {
+          "type": "password",
+          "value": "preflight",
+          "temporary": false
+        }
+      ]
+    },
+    {
+      "username": "bakari.nyerere",
+      "email": "bakari.nyerere@orvane.example",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Bakari",
+      "lastName": "Nyerere",
+      "attributes": {
+        "title": [
+          "Procurement Officer"
         ],
         "department": [
           "Operations"
         ],
         "site": [
-          "LUB"
+          "JNB"
+        ],
+        "manager": [
+          "thandi.nkosi"
+        ]
+      },
+      "realmRoles": [
+        "requester"
+      ],
+      "groups": [
+        "/Operations",
+        "/JNB"
+      ],
+      "credentials": [
+        {
+          "type": "password",
+          "value": "preflight",
+          "temporary": false
+        }
+      ]
+    },
+    {
+      "username": "bakari.sebastian",
+      "email": "bakari.sebastian@orvane.example",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Bakari",
+      "lastName": "Sebastian",
+      "attributes": {
+        "title": [
+          "Legal Counsel"
+        ],
+        "department": [
+          "Legal and Compliance"
+        ],
+        "site": [
+          "DXB"
+        ],
+        "manager": [
+          "mia.fontaine"
+        ]
+      },
+      "realmRoles": [
+        "requester"
+      ],
+      "groups": [
+        "/Legal and Compliance",
+        "/DXB"
+      ],
+      "credentials": [
+        {
+          "type": "password",
+          "value": "preflight",
+          "temporary": false
+        }
+      ]
+    },
+    {
+      "username": "baraka.mushi",
+      "email": "baraka.mushi@orvane.example",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Baraka",
+      "lastName": "Mushi",
+      "attributes": {
+        "title": [
+          "Dispatch Supervisor"
+        ],
+        "department": [
+          "Operations"
+        ],
+        "site": [
+          "DAR"
+        ],
+        "manager": [
+          "grace.kimaro"
+        ]
+      },
+      "realmRoles": [
+        "requester"
+      ],
+      "groups": [
+        "/Operations",
+        "/DAR"
+      ],
+      "credentials": [
+        {
+          "type": "password",
+          "value": "preflight",
+          "temporary": false
+        }
+      ]
+    },
+    {
+      "username": "benjamin.farouk",
+      "email": "benjamin.farouk@orvane.example",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Benjamin",
+      "lastName": "Farouk",
+      "attributes": {
+        "title": [
+          "Support Engineer"
+        ],
+        "department": [
+          "Technology"
+        ],
+        "site": [
+          "DXB"
+        ],
+        "manager": [
+          "daniel.reyes"
+        ]
+      },
+      "realmRoles": [
+        "requester"
+      ],
+      "groups": [
+        "/Technology",
+        "/DXB"
+      ],
+      "credentials": [
+        {
+          "type": "password",
+          "value": "preflight",
+          "temporary": false
+        }
+      ]
+    },
+    {
+      "username": "benjamin.rahman",
+      "email": "benjamin.rahman@orvane.example",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Benjamin",
+      "lastName": "Rahman",
+      "attributes": {
+        "title": [
+          "Geologist"
+        ],
+        "department": [
+          "Operations"
+        ],
+        "site": [
+          "KWZ"
         ],
         "manager": [
           "amara.okafor"
@@ -756,7 +1247,1159 @@
       ],
       "groups": [
         "/Operations",
+        "/KWZ"
+      ],
+      "credentials": [
+        {
+          "type": "password",
+          "value": "preflight",
+          "temporary": false
+        }
+      ]
+    },
+    {
+      "username": "benjamin.yusuf",
+      "email": "benjamin.yusuf@orvane.example",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Benjamin",
+      "lastName": "Yusuf",
+      "attributes": {
+        "title": [
+          "Recruiter"
+        ],
+        "department": [
+          "People"
+        ],
+        "site": [
+          "DXB"
+        ],
+        "manager": [
+          "fatima.alzaabi"
+        ]
+      },
+      "realmRoles": [
+        "requester"
+      ],
+      "groups": [
+        "/People",
+        "/DXB"
+      ],
+      "credentials": [
+        {
+          "type": "password",
+          "value": "preflight",
+          "temporary": false
+        }
+      ]
+    },
+    {
+      "username": "celine.banda",
+      "email": "celine.banda@orvane.example",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Celine",
+      "lastName": "Banda",
+      "attributes": {
+        "title": [
+          "Support Engineer"
+        ],
+        "department": [
+          "Technology"
+        ],
+        "site": [
+          "DXB"
+        ],
+        "manager": [
+          "daniel.reyes"
+        ]
+      },
+      "realmRoles": [
+        "requester"
+      ],
+      "groups": [
+        "/Technology",
+        "/DXB"
+      ],
+      "credentials": [
+        {
+          "type": "password",
+          "value": "preflight",
+          "temporary": false
+        }
+      ]
+    },
+    {
+      "username": "celine.kilonzo",
+      "email": "celine.kilonzo@orvane.example",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Celine",
+      "lastName": "Kilonzo",
+      "attributes": {
+        "title": [
+          "Plant Operator"
+        ],
+        "department": [
+          "Operations"
+        ],
+        "site": [
+          "KWZ"
+        ],
+        "manager": [
+          "amara.okafor"
+        ]
+      },
+      "realmRoles": [
+        "requester"
+      ],
+      "groups": [
+        "/Operations",
+        "/KWZ"
+      ],
+      "credentials": [
+        {
+          "type": "password",
+          "value": "preflight",
+          "temporary": false
+        }
+      ]
+    },
+    {
+      "username": "celine.tshisekedi",
+      "email": "celine.tshisekedi@orvane.example",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Celine",
+      "lastName": "Tshisekedi",
+      "attributes": {
+        "title": [
+          "Accountant"
+        ],
+        "department": [
+          "Finance"
+        ],
+        "site": [
+          "DXB"
+        ],
+        "manager": [
+          "tom.becker"
+        ]
+      },
+      "realmRoles": [
+        "requester"
+      ],
+      "groups": [
+        "/Finance",
+        "/DXB"
+      ],
+      "credentials": [
+        {
+          "type": "password",
+          "value": "preflight",
+          "temporary": false
+        }
+      ]
+    },
+    {
+      "username": "chantal.mukendi",
+      "email": "chantal.mukendi@orvane.example",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Chantal",
+      "lastName": "Mukendi",
+      "attributes": {
+        "title": [
+          "Metallurgist"
+        ],
+        "department": [
+          "Operations"
+        ],
+        "site": [
+          "KWZ"
+        ],
+        "manager": [
+          "amara.okafor"
+        ]
+      },
+      "realmRoles": [
+        "requester"
+      ],
+      "groups": [
+        "/Operations",
+        "/KWZ"
+      ],
+      "credentials": [
+        {
+          "type": "password",
+          "value": "preflight",
+          "temporary": false
+        }
+      ]
+    },
+    {
+      "username": "chidi.dlamini",
+      "email": "chidi.dlamini@orvane.example",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Chidi",
+      "lastName": "Dlamini",
+      "attributes": {
+        "title": [
+          "Trade Analyst"
+        ],
+        "department": [
+          "Trading"
+        ],
+        "site": [
+          "NBO"
+        ],
+        "manager": [
+          "joseph.mwangi"
+        ]
+      },
+      "realmRoles": [
+        "requester"
+      ],
+      "groups": [
+        "/Trading",
+        "/NBO"
+      ],
+      "credentials": [
+        {
+          "type": "password",
+          "value": "preflight",
+          "temporary": false
+        }
+      ]
+    },
+    {
+      "username": "chidi.kasongo",
+      "email": "chidi.kasongo@orvane.example",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Chidi",
+      "lastName": "Kasongo",
+      "attributes": {
+        "title": [
+          "Plant Operator"
+        ],
+        "department": [
+          "Operations"
+        ],
+        "site": [
+          "LUB"
+        ],
+        "manager": [
+          "emmanuel.kabila"
+        ]
+      },
+      "realmRoles": [
+        "requester"
+      ],
+      "groups": [
+        "/Operations",
         "/LUB"
+      ],
+      "credentials": [
+        {
+          "type": "password",
+          "value": "preflight",
+          "temporary": false
+        }
+      ]
+    },
+    {
+      "username": "chidi.sebastian",
+      "email": "chidi.sebastian@orvane.example",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Chidi",
+      "lastName": "Sebastian",
+      "attributes": {
+        "title": [
+          "Maintenance Technician"
+        ],
+        "department": [
+          "Operations"
+        ],
+        "site": [
+          "LUB"
+        ],
+        "manager": [
+          "emmanuel.kabila"
+        ]
+      },
+      "realmRoles": [
+        "requester"
+      ],
+      "groups": [
+        "/Operations",
+        "/LUB"
+      ],
+      "credentials": [
+        {
+          "type": "password",
+          "value": "preflight",
+          "temporary": false
+        }
+      ]
+    },
+    {
+      "username": "dalia.kilonzo",
+      "email": "dalia.kilonzo@orvane.example",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Dalia",
+      "lastName": "Kilonzo",
+      "attributes": {
+        "title": [
+          "Procurement Officer"
+        ],
+        "department": [
+          "Operations"
+        ],
+        "site": [
+          "JNB"
+        ],
+        "manager": [
+          "thandi.nkosi"
+        ]
+      },
+      "realmRoles": [
+        "requester"
+      ],
+      "groups": [
+        "/Operations",
+        "/JNB"
+      ],
+      "credentials": [
+        {
+          "type": "password",
+          "value": "preflight",
+          "temporary": false
+        }
+      ]
+    },
+    {
+      "username": "dalia.nyerere",
+      "email": "dalia.nyerere@orvane.example",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Dalia",
+      "lastName": "Nyerere",
+      "attributes": {
+        "title": [
+          "Port Agent"
+        ],
+        "department": [
+          "Operations"
+        ],
+        "site": [
+          "DAR"
+        ],
+        "manager": [
+          "grace.kimaro"
+        ]
+      },
+      "realmRoles": [
+        "requester"
+      ],
+      "groups": [
+        "/Operations",
+        "/DAR"
+      ],
+      "credentials": [
+        {
+          "type": "password",
+          "value": "preflight",
+          "temporary": false
+        }
+      ]
+    },
+    {
+      "username": "dalia.tshisekedi",
+      "email": "dalia.tshisekedi@orvane.example",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Dalia",
+      "lastName": "Tshisekedi",
+      "attributes": {
+        "title": [
+          "Legal Counsel"
+        ],
+        "department": [
+          "Legal and Compliance"
+        ],
+        "site": [
+          "DXB"
+        ],
+        "manager": [
+          "mia.fontaine"
+        ]
+      },
+      "realmRoles": [
+        "requester"
+      ],
+      "groups": [
+        "/Legal and Compliance",
+        "/DXB"
+      ],
+      "credentials": [
+        {
+          "type": "password",
+          "value": "preflight",
+          "temporary": false
+        }
+      ]
+    },
+    {
+      "username": "deo.abdi",
+      "email": "deo.abdi@orvane.example",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Deo",
+      "lastName": "Abdi",
+      "attributes": {
+        "title": [
+          "Trader"
+        ],
+        "department": [
+          "Trading"
+        ],
+        "site": [
+          "DXB"
+        ],
+        "manager": [
+          "joseph.mwangi"
+        ]
+      },
+      "realmRoles": [
+        "requester"
+      ],
+      "groups": [
+        "/Trading",
+        "/DXB"
+      ],
+      "credentials": [
+        {
+          "type": "password",
+          "value": "preflight",
+          "temporary": false
+        }
+      ]
+    },
+    {
+      "username": "deo.haddad",
+      "email": "deo.haddad@orvane.example",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Deo",
+      "lastName": "Haddad",
+      "attributes": {
+        "title": [
+          "Customs Liaison"
+        ],
+        "department": [
+          "Operations"
+        ],
+        "site": [
+          "KIN"
+        ],
+        "manager": [
+          "priya.nair"
+        ]
+      },
+      "realmRoles": [
+        "requester"
+      ],
+      "groups": [
+        "/Operations",
+        "/KIN"
+      ],
+      "credentials": [
+        {
+          "type": "password",
+          "value": "preflight",
+          "temporary": false
+        }
+      ]
+    },
+    {
+      "username": "deo.khalil",
+      "email": "deo.khalil@orvane.example",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Deo",
+      "lastName": "Khalil",
+      "attributes": {
+        "title": [
+          "Plant Operator"
+        ],
+        "department": [
+          "Operations"
+        ],
+        "site": [
+          "LUB"
+        ],
+        "manager": [
+          "emmanuel.kabila"
+        ]
+      },
+      "realmRoles": [
+        "requester"
+      ],
+      "groups": [
+        "/Operations",
+        "/LUB"
+      ],
+      "credentials": [
+        {
+          "type": "password",
+          "value": "preflight",
+          "temporary": false
+        }
+      ]
+    },
+    {
+      "username": "dev.kapoor",
+      "email": "dev.kapoor@orvane.example",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Dev",
+      "lastName": "Kapoor",
+      "attributes": {
+        "title": [
+          "Software Engineer"
+        ],
+        "department": [
+          "Technology"
+        ],
+        "site": [
+          "DXB"
+        ],
+        "manager": [
+          "daniel.reyes"
+        ]
+      },
+      "realmRoles": [
+        "requester"
+      ],
+      "groups": [
+        "/Technology",
+        "/DXB"
+      ],
+      "credentials": [
+        {
+          "type": "password",
+          "value": "preflight",
+          "temporary": false
+        }
+      ]
+    },
+    {
+      "username": "eliud.nyerere",
+      "email": "eliud.nyerere@orvane.example",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Eliud",
+      "lastName": "Nyerere",
+      "attributes": {
+        "title": [
+          "Accountant"
+        ],
+        "department": [
+          "Finance"
+        ],
+        "site": [
+          "DXB"
+        ],
+        "manager": [
+          "tom.becker"
+        ]
+      },
+      "realmRoles": [
+        "requester"
+      ],
+      "groups": [
+        "/Finance",
+        "/DXB"
+      ],
+      "credentials": [
+        {
+          "type": "password",
+          "value": "preflight",
+          "temporary": false
+        }
+      ]
+    },
+    {
+      "username": "eliud.tshisekedi",
+      "email": "eliud.tshisekedi@orvane.example",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Eliud",
+      "lastName": "Tshisekedi",
+      "attributes": {
+        "title": [
+          "Plant Operator"
+        ],
+        "department": [
+          "Operations"
+        ],
+        "site": [
+          "KWZ"
+        ],
+        "manager": [
+          "amara.okafor"
+        ]
+      },
+      "realmRoles": [
+        "requester"
+      ],
+      "groups": [
+        "/Operations",
+        "/KWZ"
+      ],
+      "credentials": [
+        {
+          "type": "password",
+          "value": "preflight",
+          "temporary": false
+        }
+      ]
+    },
+    {
+      "username": "esther.mensah",
+      "email": "esther.mensah@orvane.example",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Esther",
+      "lastName": "Mensah",
+      "attributes": {
+        "title": [
+          "Geologist"
+        ],
+        "department": [
+          "Operations"
+        ],
+        "site": [
+          "KWZ"
+        ],
+        "manager": [
+          "amara.okafor"
+        ]
+      },
+      "realmRoles": [
+        "requester"
+      ],
+      "groups": [
+        "/Operations",
+        "/KWZ"
+      ],
+      "credentials": [
+        {
+          "type": "password",
+          "value": "preflight",
+          "temporary": false
+        }
+      ]
+    },
+    {
+      "username": "esther.mutombo",
+      "email": "esther.mutombo@orvane.example",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Esther",
+      "lastName": "Mutombo",
+      "attributes": {
+        "title": [
+          "Recruiter"
+        ],
+        "department": [
+          "People"
+        ],
+        "site": [
+          "DXB"
+        ],
+        "manager": [
+          "fatima.alzaabi"
+        ]
+      },
+      "realmRoles": [
+        "requester"
+      ],
+      "groups": [
+        "/People",
+        "/DXB"
+      ],
+      "credentials": [
+        {
+          "type": "password",
+          "value": "preflight",
+          "temporary": false
+        }
+      ]
+    },
+    {
+      "username": "esther.otieno",
+      "email": "esther.otieno@orvane.example",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Esther",
+      "lastName": "Otieno",
+      "attributes": {
+        "title": [
+          "Port Agent"
+        ],
+        "department": [
+          "Operations"
+        ],
+        "site": [
+          "DAR"
+        ],
+        "manager": [
+          "grace.kimaro"
+        ]
+      },
+      "realmRoles": [
+        "requester"
+      ],
+      "groups": [
+        "/Operations",
+        "/DAR"
+      ],
+      "credentials": [
+        {
+          "type": "password",
+          "value": "preflight",
+          "temporary": false
+        }
+      ]
+    },
+    {
+      "username": "faisal.khalil",
+      "email": "faisal.khalil@orvane.example",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Faisal",
+      "lastName": "Khalil",
+      "attributes": {
+        "title": [
+          "Plant Operator"
+        ],
+        "department": [
+          "Operations"
+        ],
+        "site": [
+          "LUB"
+        ],
+        "manager": [
+          "emmanuel.kabila"
+        ]
+      },
+      "realmRoles": [
+        "requester"
+      ],
+      "groups": [
+        "/Operations",
+        "/LUB"
+      ],
+      "credentials": [
+        {
+          "type": "password",
+          "value": "preflight",
+          "temporary": false
+        }
+      ]
+    },
+    {
+      "username": "faisal.mensah",
+      "email": "faisal.mensah@orvane.example",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Faisal",
+      "lastName": "Mensah",
+      "attributes": {
+        "title": [
+          "Trade Analyst"
+        ],
+        "department": [
+          "Trading"
+        ],
+        "site": [
+          "NBO"
+        ],
+        "manager": [
+          "joseph.mwangi"
+        ]
+      },
+      "realmRoles": [
+        "requester"
+      ],
+      "groups": [
+        "/Trading",
+        "/NBO"
+      ],
+      "credentials": [
+        {
+          "type": "password",
+          "value": "preflight",
+          "temporary": false
+        }
+      ]
+    },
+    {
+      "username": "faisal.mutombo",
+      "email": "faisal.mutombo@orvane.example",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Faisal",
+      "lastName": "Mutombo",
+      "attributes": {
+        "title": [
+          "Maintenance Technician"
+        ],
+        "department": [
+          "Operations"
+        ],
+        "site": [
+          "LUB"
+        ],
+        "manager": [
+          "emmanuel.kabila"
+        ]
+      },
+      "realmRoles": [
+        "requester"
+      ],
+      "groups": [
+        "/Operations",
+        "/LUB"
+      ],
+      "credentials": [
+        {
+          "type": "password",
+          "value": "preflight",
+          "temporary": false
+        }
+      ]
+    },
+    {
+      "username": "farah.banda",
+      "email": "farah.banda@orvane.example",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Farah",
+      "lastName": "Banda",
+      "attributes": {
+        "title": [
+          "Customs Liaison"
+        ],
+        "department": [
+          "Operations"
+        ],
+        "site": [
+          "KIN"
+        ],
+        "manager": [
+          "priya.nair"
+        ]
+      },
+      "realmRoles": [
+        "requester"
+      ],
+      "groups": [
+        "/Operations",
+        "/KIN"
+      ],
+      "credentials": [
+        {
+          "type": "password",
+          "value": "preflight",
+          "temporary": false
+        }
+      ]
+    },
+    {
+      "username": "farah.haddad",
+      "email": "farah.haddad@orvane.example",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Farah",
+      "lastName": "Haddad",
+      "attributes": {
+        "title": [
+          "Trader"
+        ],
+        "department": [
+          "Trading"
+        ],
+        "site": [
+          "DXB"
+        ],
+        "manager": [
+          "joseph.mwangi"
+        ]
+      },
+      "realmRoles": [
+        "requester"
+      ],
+      "groups": [
+        "/Trading",
+        "/DXB"
+      ],
+      "credentials": [
+        {
+          "type": "password",
+          "value": "preflight",
+          "temporary": false
+        }
+      ]
+    },
+    {
+      "username": "farah.kilonzo",
+      "email": "farah.kilonzo@orvane.example",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Farah",
+      "lastName": "Kilonzo",
+      "attributes": {
+        "title": [
+          "Procurement Officer"
+        ],
+        "department": [
+          "Operations"
+        ],
+        "site": [
+          "JNB"
+        ],
+        "manager": [
+          "thandi.nkosi"
+        ]
+      },
+      "realmRoles": [
+        "requester"
+      ],
+      "groups": [
+        "/Operations",
+        "/JNB"
+      ],
+      "credentials": [
+        {
+          "type": "password",
+          "value": "preflight",
+          "temporary": false
+        }
+      ]
+    },
+    {
+      "username": "gaby.chirwa",
+      "email": "gaby.chirwa@orvane.example",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Gaby",
+      "lastName": "Chirwa",
+      "attributes": {
+        "title": [
+          "Procurement Officer"
+        ],
+        "department": [
+          "Operations"
+        ],
+        "site": [
+          "JNB"
+        ],
+        "manager": [
+          "thandi.nkosi"
+        ]
+      },
+      "realmRoles": [
+        "requester"
+      ],
+      "groups": [
+        "/Operations",
+        "/JNB"
+      ],
+      "credentials": [
+        {
+          "type": "password",
+          "value": "preflight",
+          "temporary": false
+        }
+      ]
+    },
+    {
+      "username": "gaby.njoroge",
+      "email": "gaby.njoroge@orvane.example",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Gaby",
+      "lastName": "Njoroge",
+      "attributes": {
+        "title": [
+          "Legal Counsel"
+        ],
+        "department": [
+          "Legal and Compliance"
+        ],
+        "site": [
+          "DXB"
+        ],
+        "manager": [
+          "mia.fontaine"
+        ]
+      },
+      "realmRoles": [
+        "requester"
+      ],
+      "groups": [
+        "/Legal and Compliance",
+        "/DXB"
+      ],
+      "credentials": [
+        {
+          "type": "password",
+          "value": "preflight",
+          "temporary": false
+        }
+      ]
+    },
+    {
+      "username": "gaby.otieno",
+      "email": "gaby.otieno@orvane.example",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Gaby",
+      "lastName": "Otieno",
+      "attributes": {
+        "title": [
+          "Port Agent"
+        ],
+        "department": [
+          "Operations"
+        ],
+        "site": [
+          "DAR"
+        ],
+        "manager": [
+          "grace.kimaro"
+        ]
+      },
+      "realmRoles": [
+        "requester"
+      ],
+      "groups": [
+        "/Operations",
+        "/DAR"
+      ],
+      "credentials": [
+        {
+          "type": "password",
+          "value": "preflight",
+          "temporary": false
+        }
+      ]
+    },
+    {
+      "username": "gideon.abdi",
+      "email": "gideon.abdi@orvane.example",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Gideon",
+      "lastName": "Abdi",
+      "attributes": {
+        "title": [
+          "Support Engineer"
+        ],
+        "department": [
+          "Technology"
+        ],
+        "site": [
+          "DXB"
+        ],
+        "manager": [
+          "daniel.reyes"
+        ]
+      },
+      "realmRoles": [
+        "requester"
+      ],
+      "groups": [
+        "/Technology",
+        "/DXB"
+      ],
+      "credentials": [
+        {
+          "type": "password",
+          "value": "preflight",
+          "temporary": false
+        }
+      ]
+    },
+    {
+      "username": "gideon.khalil",
+      "email": "gideon.khalil@orvane.example",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Gideon",
+      "lastName": "Khalil",
+      "attributes": {
+        "title": [
+          "Geologist"
+        ],
+        "department": [
+          "Operations"
+        ],
+        "site": [
+          "KWZ"
+        ],
+        "manager": [
+          "amara.okafor"
+        ]
+      },
+      "realmRoles": [
+        "requester"
+      ],
+      "groups": [
+        "/Operations",
+        "/KWZ"
+      ],
+      "credentials": [
+        {
+          "type": "password",
+          "value": "preflight",
+          "temporary": false
+        }
+      ]
+    },
+    {
+      "username": "gideon.mensah",
+      "email": "gideon.mensah@orvane.example",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Gideon",
+      "lastName": "Mensah",
+      "attributes": {
+        "title": [
+          "Recruiter"
+        ],
+        "department": [
+          "People"
+        ],
+        "site": [
+          "DXB"
+        ],
+        "manager": [
+          "fatima.alzaabi"
+        ]
+      },
+      "realmRoles": [
+        "requester"
+      ],
+      "groups": [
+        "/People",
+        "/DXB"
       ],
       "credentials": [
         {
@@ -803,6 +2446,222 @@
       ]
     },
     {
+      "username": "hamza.farouk",
+      "email": "hamza.farouk@orvane.example",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Hamza",
+      "lastName": "Farouk",
+      "attributes": {
+        "title": [
+          "Support Engineer"
+        ],
+        "department": [
+          "Technology"
+        ],
+        "site": [
+          "DXB"
+        ],
+        "manager": [
+          "daniel.reyes"
+        ]
+      },
+      "realmRoles": [
+        "requester"
+      ],
+      "groups": [
+        "/Technology",
+        "/DXB"
+      ],
+      "credentials": [
+        {
+          "type": "password",
+          "value": "preflight",
+          "temporary": false
+        }
+      ]
+    },
+    {
+      "username": "hamza.kapenda",
+      "email": "hamza.kapenda@orvane.example",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Hamza",
+      "lastName": "Kapenda",
+      "attributes": {
+        "title": [
+          "Plant Operator"
+        ],
+        "department": [
+          "Operations"
+        ],
+        "site": [
+          "KWZ"
+        ],
+        "manager": [
+          "amara.okafor"
+        ]
+      },
+      "realmRoles": [
+        "requester"
+      ],
+      "groups": [
+        "/Operations",
+        "/KWZ"
+      ],
+      "credentials": [
+        {
+          "type": "password",
+          "value": "preflight",
+          "temporary": false
+        }
+      ]
+    },
+    {
+      "username": "hamza.mwamba",
+      "email": "hamza.mwamba@orvane.example",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Hamza",
+      "lastName": "Mwamba",
+      "attributes": {
+        "title": [
+          "Accountant"
+        ],
+        "department": [
+          "Finance"
+        ],
+        "site": [
+          "DXB"
+        ],
+        "manager": [
+          "tom.becker"
+        ]
+      },
+      "realmRoles": [
+        "requester"
+      ],
+      "groups": [
+        "/Finance",
+        "/DXB"
+      ],
+      "credentials": [
+        {
+          "type": "password",
+          "value": "preflight",
+          "temporary": false
+        }
+      ]
+    },
+    {
+      "username": "hana.mutombo",
+      "email": "hana.mutombo@orvane.example",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Hana",
+      "lastName": "Mutombo",
+      "attributes": {
+        "title": [
+          "Plant Operator"
+        ],
+        "department": [
+          "Operations"
+        ],
+        "site": [
+          "LUB"
+        ],
+        "manager": [
+          "emmanuel.kabila"
+        ]
+      },
+      "realmRoles": [
+        "requester"
+      ],
+      "groups": [
+        "/Operations",
+        "/LUB"
+      ],
+      "credentials": [
+        {
+          "type": "password",
+          "value": "preflight",
+          "temporary": false
+        }
+      ]
+    },
+    {
+      "username": "hana.njoroge",
+      "email": "hana.njoroge@orvane.example",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Hana",
+      "lastName": "Njoroge",
+      "attributes": {
+        "title": [
+          "Maintenance Technician"
+        ],
+        "department": [
+          "Operations"
+        ],
+        "site": [
+          "LUB"
+        ],
+        "manager": [
+          "emmanuel.kabila"
+        ]
+      },
+      "realmRoles": [
+        "requester"
+      ],
+      "groups": [
+        "/Operations",
+        "/LUB"
+      ],
+      "credentials": [
+        {
+          "type": "password",
+          "value": "preflight",
+          "temporary": false
+        }
+      ]
+    },
+    {
+      "username": "hana.otieno",
+      "email": "hana.otieno@orvane.example",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Hana",
+      "lastName": "Otieno",
+      "attributes": {
+        "title": [
+          "Trade Analyst"
+        ],
+        "department": [
+          "Trading"
+        ],
+        "site": [
+          "NBO"
+        ],
+        "manager": [
+          "joseph.mwangi"
+        ]
+      },
+      "realmRoles": [
+        "requester"
+      ],
+      "groups": [
+        "/Trading",
+        "/NBO"
+      ],
+      "credentials": [
+        {
+          "type": "password",
+          "value": "preflight",
+          "temporary": false
+        }
+      ]
+    },
+    {
       "username": "hassan.idris",
       "email": "hassan.idris@orvane.example",
       "emailVerified": true,
@@ -839,15 +2698,87 @@
       ]
     },
     {
-      "username": "mia.fontaine",
-      "email": "mia.fontaine@orvane.example",
+      "username": "isaac.mensah",
+      "email": "isaac.mensah@orvane.example",
       "emailVerified": true,
       "enabled": true,
-      "firstName": "Mia",
-      "lastName": "Fontaine",
+      "firstName": "Isaac",
+      "lastName": "Mensah",
       "attributes": {
         "title": [
-          "Compliance Officer"
+          "Recruiter"
+        ],
+        "department": [
+          "People"
+        ],
+        "site": [
+          "DXB"
+        ],
+        "manager": [
+          "fatima.alzaabi"
+        ]
+      },
+      "realmRoles": [
+        "requester"
+      ],
+      "groups": [
+        "/People",
+        "/DXB"
+      ],
+      "credentials": [
+        {
+          "type": "password",
+          "value": "preflight",
+          "temporary": false
+        }
+      ]
+    },
+    {
+      "username": "isaac.mutombo",
+      "email": "isaac.mutombo@orvane.example",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Isaac",
+      "lastName": "Mutombo",
+      "attributes": {
+        "title": [
+          "Port Agent"
+        ],
+        "department": [
+          "Operations"
+        ],
+        "site": [
+          "DAR"
+        ],
+        "manager": [
+          "grace.kimaro"
+        ]
+      },
+      "realmRoles": [
+        "requester"
+      ],
+      "groups": [
+        "/Operations",
+        "/DAR"
+      ],
+      "credentials": [
+        {
+          "type": "password",
+          "value": "preflight",
+          "temporary": false
+        }
+      ]
+    },
+    {
+      "username": "isaac.otieno",
+      "email": "isaac.otieno@orvane.example",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Isaac",
+      "lastName": "Otieno",
+      "attributes": {
+        "title": [
+          "Legal Counsel"
         ],
         "department": [
           "Legal and Compliance"
@@ -856,14 +2787,230 @@
           "DXB"
         ],
         "manager": [
-          "nadia.frost"
+          "mia.fontaine"
         ]
       },
       "realmRoles": [
-        "manager"
+        "requester"
       ],
       "groups": [
         "/Legal and Compliance",
+        "/DXB"
+      ],
+      "credentials": [
+        {
+          "type": "password",
+          "value": "preflight",
+          "temporary": false
+        }
+      ]
+    },
+    {
+      "username": "jamila.chirwa",
+      "email": "jamila.chirwa@orvane.example",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Jamila",
+      "lastName": "Chirwa",
+      "attributes": {
+        "title": [
+          "Accountant"
+        ],
+        "department": [
+          "Finance"
+        ],
+        "site": [
+          "DXB"
+        ],
+        "manager": [
+          "tom.becker"
+        ]
+      },
+      "realmRoles": [
+        "requester"
+      ],
+      "groups": [
+        "/Finance",
+        "/DXB"
+      ],
+      "credentials": [
+        {
+          "type": "password",
+          "value": "preflight",
+          "temporary": false
+        }
+      ]
+    },
+    {
+      "username": "jamila.mwamba",
+      "email": "jamila.mwamba@orvane.example",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Jamila",
+      "lastName": "Mwamba",
+      "attributes": {
+        "title": [
+          "Plant Operator"
+        ],
+        "department": [
+          "Operations"
+        ],
+        "site": [
+          "KWZ"
+        ],
+        "manager": [
+          "amara.okafor"
+        ]
+      },
+      "realmRoles": [
+        "requester"
+      ],
+      "groups": [
+        "/Operations",
+        "/KWZ"
+      ],
+      "credentials": [
+        {
+          "type": "password",
+          "value": "preflight",
+          "temporary": false
+        }
+      ]
+    },
+    {
+      "username": "jamila.njoroge",
+      "email": "jamila.njoroge@orvane.example",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Jamila",
+      "lastName": "Njoroge",
+      "attributes": {
+        "title": [
+          "Maintenance Technician"
+        ],
+        "department": [
+          "Operations"
+        ],
+        "site": [
+          "LUB"
+        ],
+        "manager": [
+          "emmanuel.kabila"
+        ]
+      },
+      "realmRoles": [
+        "requester"
+      ],
+      "groups": [
+        "/Operations",
+        "/LUB"
+      ],
+      "credentials": [
+        {
+          "type": "password",
+          "value": "preflight",
+          "temporary": false
+        }
+      ]
+    },
+    {
+      "username": "kofi.farouk",
+      "email": "kofi.farouk@orvane.example",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Kofi",
+      "lastName": "Farouk",
+      "attributes": {
+        "title": [
+          "Customs Liaison"
+        ],
+        "department": [
+          "Operations"
+        ],
+        "site": [
+          "KIN"
+        ],
+        "manager": [
+          "priya.nair"
+        ]
+      },
+      "realmRoles": [
+        "requester"
+      ],
+      "groups": [
+        "/Operations",
+        "/KIN"
+      ],
+      "credentials": [
+        {
+          "type": "password",
+          "value": "preflight",
+          "temporary": false
+        }
+      ]
+    },
+    {
+      "username": "kofi.kapenda",
+      "email": "kofi.kapenda@orvane.example",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Kofi",
+      "lastName": "Kapenda",
+      "attributes": {
+        "title": [
+          "Procurement Officer"
+        ],
+        "department": [
+          "Operations"
+        ],
+        "site": [
+          "JNB"
+        ],
+        "manager": [
+          "thandi.nkosi"
+        ]
+      },
+      "realmRoles": [
+        "requester"
+      ],
+      "groups": [
+        "/Operations",
+        "/JNB"
+      ],
+      "credentials": [
+        {
+          "type": "password",
+          "value": "preflight",
+          "temporary": false
+        }
+      ]
+    },
+    {
+      "username": "kofi.rahman",
+      "email": "kofi.rahman@orvane.example",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Kofi",
+      "lastName": "Rahman",
+      "attributes": {
+        "title": [
+          "Trader"
+        ],
+        "department": [
+          "Trading"
+        ],
+        "site": [
+          "DXB"
+        ],
+        "manager": [
+          "joseph.mwangi"
+        ]
+      },
+      "realmRoles": [
+        "requester"
+      ],
+      "groups": [
+        "/Trading",
         "/DXB"
       ],
       "credentials": [
@@ -883,13 +3030,49 @@
       "lastName": "Haddad",
       "attributes": {
         "title": [
-          "Procurement Analyst"
+          "Site Administrator"
         ],
         "department": [
           "Operations"
         ],
         "site": [
           "LUB"
+        ],
+        "manager": [
+          "emmanuel.kabila"
+        ]
+      },
+      "realmRoles": [
+        "requester"
+      ],
+      "groups": [
+        "/Operations",
+        "/LUB"
+      ],
+      "credentials": [
+        {
+          "type": "password",
+          "value": "preflight",
+          "temporary": false
+        }
+      ]
+    },
+    {
+      "username": "lina.farouk",
+      "email": "lina.farouk@orvane.example",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Lina",
+      "lastName": "Farouk",
+      "attributes": {
+        "title": [
+          "Geologist"
+        ],
+        "department": [
+          "Operations"
+        ],
+        "site": [
+          "KWZ"
         ],
         "manager": [
           "amara.okafor"
@@ -900,7 +3083,1591 @@
       ],
       "groups": [
         "/Operations",
+        "/KWZ"
+      ],
+      "credentials": [
+        {
+          "type": "password",
+          "value": "preflight",
+          "temporary": false
+        }
+      ]
+    },
+    {
+      "username": "lina.kapenda",
+      "email": "lina.kapenda@orvane.example",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Lina",
+      "lastName": "Kapenda",
+      "attributes": {
+        "title": [
+          "Support Engineer"
+        ],
+        "department": [
+          "Technology"
+        ],
+        "site": [
+          "DXB"
+        ],
+        "manager": [
+          "daniel.reyes"
+        ]
+      },
+      "realmRoles": [
+        "requester"
+      ],
+      "groups": [
+        "/Technology",
+        "/DXB"
+      ],
+      "credentials": [
+        {
+          "type": "password",
+          "value": "preflight",
+          "temporary": false
+        }
+      ]
+    },
+    {
+      "username": "lucas.mbeki",
+      "email": "lucas.mbeki@orvane.example",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Lucas",
+      "lastName": "Mbeki",
+      "attributes": {
+        "title": [
+          "Process Engineer"
+        ],
+        "department": [
+          "Operations"
+        ],
+        "site": [
+          "LUB"
+        ],
+        "manager": [
+          "emmanuel.kabila"
+        ]
+      },
+      "realmRoles": [
+        "requester"
+      ],
+      "groups": [
+        "/Operations",
         "/LUB"
+      ],
+      "credentials": [
+        {
+          "type": "password",
+          "value": "preflight",
+          "temporary": false
+        }
+      ]
+    },
+    {
+      "username": "mei.tanaka",
+      "email": "mei.tanaka@orvane.example",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Mei",
+      "lastName": "Tanaka",
+      "attributes": {
+        "title": [
+          "Network Engineer"
+        ],
+        "department": [
+          "Technology"
+        ],
+        "site": [
+          "DXB"
+        ],
+        "manager": [
+          "daniel.reyes"
+        ]
+      },
+      "realmRoles": [
+        "requester"
+      ],
+      "groups": [
+        "/Technology",
+        "/DXB"
+      ],
+      "credentials": [
+        {
+          "type": "password",
+          "value": "preflight",
+          "temporary": false
+        }
+      ]
+    },
+    {
+      "username": "moses.kasongo",
+      "email": "moses.kasongo@orvane.example",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Moses",
+      "lastName": "Kasongo",
+      "attributes": {
+        "title": [
+          "Trade Analyst"
+        ],
+        "department": [
+          "Trading"
+        ],
+        "site": [
+          "NBO"
+        ],
+        "manager": [
+          "joseph.mwangi"
+        ]
+      },
+      "realmRoles": [
+        "requester"
+      ],
+      "groups": [
+        "/Trading",
+        "/NBO"
+      ],
+      "credentials": [
+        {
+          "type": "password",
+          "value": "preflight",
+          "temporary": false
+        }
+      ]
+    },
+    {
+      "username": "moses.rahman",
+      "email": "moses.rahman@orvane.example",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Moses",
+      "lastName": "Rahman",
+      "attributes": {
+        "title": [
+          "Trader"
+        ],
+        "department": [
+          "Trading"
+        ],
+        "site": [
+          "DXB"
+        ],
+        "manager": [
+          "joseph.mwangi"
+        ]
+      },
+      "realmRoles": [
+        "requester"
+      ],
+      "groups": [
+        "/Trading",
+        "/DXB"
+      ],
+      "credentials": [
+        {
+          "type": "password",
+          "value": "preflight",
+          "temporary": false
+        }
+      ]
+    },
+    {
+      "username": "moses.yusuf",
+      "email": "moses.yusuf@orvane.example",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Moses",
+      "lastName": "Yusuf",
+      "attributes": {
+        "title": [
+          "Plant Operator"
+        ],
+        "department": [
+          "Operations"
+        ],
+        "site": [
+          "LUB"
+        ],
+        "manager": [
+          "emmanuel.kabila"
+        ]
+      },
+      "realmRoles": [
+        "requester"
+      ],
+      "groups": [
+        "/Operations",
+        "/LUB"
+      ],
+      "credentials": [
+        {
+          "type": "password",
+          "value": "preflight",
+          "temporary": false
+        }
+      ]
+    },
+    {
+      "username": "nasra.dlamini",
+      "email": "nasra.dlamini@orvane.example",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Nasra",
+      "lastName": "Dlamini",
+      "attributes": {
+        "title": [
+          "Recruiter"
+        ],
+        "department": [
+          "People"
+        ],
+        "site": [
+          "DXB"
+        ],
+        "manager": [
+          "fatima.alzaabi"
+        ]
+      },
+      "realmRoles": [
+        "requester"
+      ],
+      "groups": [
+        "/People",
+        "/DXB"
+      ],
+      "credentials": [
+        {
+          "type": "password",
+          "value": "preflight",
+          "temporary": false
+        }
+      ]
+    },
+    {
+      "username": "nasra.nyerere",
+      "email": "nasra.nyerere@orvane.example",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Nasra",
+      "lastName": "Nyerere",
+      "attributes": {
+        "title": [
+          "Legal Counsel"
+        ],
+        "department": [
+          "Legal and Compliance"
+        ],
+        "site": [
+          "DXB"
+        ],
+        "manager": [
+          "mia.fontaine"
+        ]
+      },
+      "realmRoles": [
+        "requester"
+      ],
+      "groups": [
+        "/Legal and Compliance",
+        "/DXB"
+      ],
+      "credentials": [
+        {
+          "type": "password",
+          "value": "preflight",
+          "temporary": false
+        }
+      ]
+    },
+    {
+      "username": "nasra.sebastian",
+      "email": "nasra.sebastian@orvane.example",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Nasra",
+      "lastName": "Sebastian",
+      "attributes": {
+        "title": [
+          "Port Agent"
+        ],
+        "department": [
+          "Operations"
+        ],
+        "site": [
+          "DAR"
+        ],
+        "manager": [
+          "grace.kimaro"
+        ]
+      },
+      "realmRoles": [
+        "requester"
+      ],
+      "groups": [
+        "/Operations",
+        "/DAR"
+      ],
+      "credentials": [
+        {
+          "type": "password",
+          "value": "preflight",
+          "temporary": false
+        }
+      ]
+    },
+    {
+      "username": "noor.siddiqui",
+      "email": "noor.siddiqui@orvane.example",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Noor",
+      "lastName": "Siddiqui",
+      "attributes": {
+        "title": [
+          "HR Partner"
+        ],
+        "department": [
+          "People"
+        ],
+        "site": [
+          "DXB"
+        ],
+        "manager": [
+          "fatima.alzaabi"
+        ]
+      },
+      "realmRoles": [
+        "requester"
+      ],
+      "groups": [
+        "/People",
+        "/DXB"
+      ],
+      "credentials": [
+        {
+          "type": "password",
+          "value": "preflight",
+          "temporary": false
+        }
+      ]
+    },
+    {
+      "username": "oscar.banda",
+      "email": "oscar.banda@orvane.example",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Oscar",
+      "lastName": "Banda",
+      "attributes": {
+        "title": [
+          "Plant Operator"
+        ],
+        "department": [
+          "Operations"
+        ],
+        "site": [
+          "KWZ"
+        ],
+        "manager": [
+          "amara.okafor"
+        ]
+      },
+      "realmRoles": [
+        "requester"
+      ],
+      "groups": [
+        "/Operations",
+        "/KWZ"
+      ],
+      "credentials": [
+        {
+          "type": "password",
+          "value": "preflight",
+          "temporary": false
+        }
+      ]
+    },
+    {
+      "username": "oscar.kilonzo",
+      "email": "oscar.kilonzo@orvane.example",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Oscar",
+      "lastName": "Kilonzo",
+      "attributes": {
+        "title": [
+          "Accountant"
+        ],
+        "department": [
+          "Finance"
+        ],
+        "site": [
+          "DXB"
+        ],
+        "manager": [
+          "tom.becker"
+        ]
+      },
+      "realmRoles": [
+        "requester"
+      ],
+      "groups": [
+        "/Finance",
+        "/DXB"
+      ],
+      "credentials": [
+        {
+          "type": "password",
+          "value": "preflight",
+          "temporary": false
+        }
+      ]
+    },
+    {
+      "username": "oscar.tshisekedi",
+      "email": "oscar.tshisekedi@orvane.example",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Oscar",
+      "lastName": "Tshisekedi",
+      "attributes": {
+        "title": [
+          "Maintenance Technician"
+        ],
+        "department": [
+          "Operations"
+        ],
+        "site": [
+          "LUB"
+        ],
+        "manager": [
+          "emmanuel.kabila"
+        ]
+      },
+      "realmRoles": [
+        "requester"
+      ],
+      "groups": [
+        "/Operations",
+        "/LUB"
+      ],
+      "credentials": [
+        {
+          "type": "password",
+          "value": "preflight",
+          "temporary": false
+        }
+      ]
+    },
+    {
+      "username": "patrick.ilunga",
+      "email": "patrick.ilunga@orvane.example",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Patrick",
+      "lastName": "Ilunga",
+      "attributes": {
+        "title": [
+          "People Coordinator"
+        ],
+        "department": [
+          "People"
+        ],
+        "site": [
+          "LUB"
+        ],
+        "manager": [
+          "fatima.alzaabi"
+        ]
+      },
+      "realmRoles": [
+        "requester"
+      ],
+      "groups": [
+        "/People",
+        "/LUB"
+      ],
+      "credentials": [
+        {
+          "type": "password",
+          "value": "preflight",
+          "temporary": false
+        }
+      ]
+    },
+    {
+      "username": "paula.kilonzo",
+      "email": "paula.kilonzo@orvane.example",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Paula",
+      "lastName": "Kilonzo",
+      "attributes": {
+        "title": [
+          "Customs Liaison"
+        ],
+        "department": [
+          "Operations"
+        ],
+        "site": [
+          "KIN"
+        ],
+        "manager": [
+          "priya.nair"
+        ]
+      },
+      "realmRoles": [
+        "requester"
+      ],
+      "groups": [
+        "/Operations",
+        "/KIN"
+      ],
+      "credentials": [
+        {
+          "type": "password",
+          "value": "preflight",
+          "temporary": false
+        }
+      ]
+    },
+    {
+      "username": "paula.nyerere",
+      "email": "paula.nyerere@orvane.example",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Paula",
+      "lastName": "Nyerere",
+      "attributes": {
+        "title": [
+          "Legal Counsel"
+        ],
+        "department": [
+          "Legal and Compliance"
+        ],
+        "site": [
+          "DXB"
+        ],
+        "manager": [
+          "mia.fontaine"
+        ]
+      },
+      "realmRoles": [
+        "requester"
+      ],
+      "groups": [
+        "/Legal and Compliance",
+        "/DXB"
+      ],
+      "credentials": [
+        {
+          "type": "password",
+          "value": "preflight",
+          "temporary": false
+        }
+      ]
+    },
+    {
+      "username": "paula.tshisekedi",
+      "email": "paula.tshisekedi@orvane.example",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Paula",
+      "lastName": "Tshisekedi",
+      "attributes": {
+        "title": [
+          "Procurement Officer"
+        ],
+        "department": [
+          "Operations"
+        ],
+        "site": [
+          "JNB"
+        ],
+        "manager": [
+          "thandi.nkosi"
+        ]
+      },
+      "realmRoles": [
+        "requester"
+      ],
+      "groups": [
+        "/Operations",
+        "/JNB"
+      ],
+      "credentials": [
+        {
+          "type": "password",
+          "value": "preflight",
+          "temporary": false
+        }
+      ]
+    },
+    {
+      "username": "rashid.abdi",
+      "email": "rashid.abdi@orvane.example",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Rashid",
+      "lastName": "Abdi",
+      "attributes": {
+        "title": [
+          "Geologist"
+        ],
+        "department": [
+          "Operations"
+        ],
+        "site": [
+          "KWZ"
+        ],
+        "manager": [
+          "amara.okafor"
+        ]
+      },
+      "realmRoles": [
+        "requester"
+      ],
+      "groups": [
+        "/Operations",
+        "/KWZ"
+      ],
+      "credentials": [
+        {
+          "type": "password",
+          "value": "preflight",
+          "temporary": false
+        }
+      ]
+    },
+    {
+      "username": "rashid.banda",
+      "email": "rashid.banda@orvane.example",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Rashid",
+      "lastName": "Banda",
+      "attributes": {
+        "title": [
+          "Plant Operator"
+        ],
+        "department": [
+          "Operations"
+        ],
+        "site": [
+          "KWZ"
+        ],
+        "manager": [
+          "amara.okafor"
+        ]
+      },
+      "realmRoles": [
+        "requester"
+      ],
+      "groups": [
+        "/Operations",
+        "/KWZ"
+      ],
+      "credentials": [
+        {
+          "type": "password",
+          "value": "preflight",
+          "temporary": false
+        }
+      ]
+    },
+    {
+      "username": "rashid.haddad",
+      "email": "rashid.haddad@orvane.example",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Rashid",
+      "lastName": "Haddad",
+      "attributes": {
+        "title": [
+          "Support Engineer"
+        ],
+        "department": [
+          "Technology"
+        ],
+        "site": [
+          "DXB"
+        ],
+        "manager": [
+          "daniel.reyes"
+        ]
+      },
+      "realmRoles": [
+        "requester"
+      ],
+      "groups": [
+        "/Technology",
+        "/DXB"
+      ],
+      "credentials": [
+        {
+          "type": "password",
+          "value": "preflight",
+          "temporary": false
+        }
+      ]
+    },
+    {
+      "username": "salma.khalil",
+      "email": "salma.khalil@orvane.example",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Salma",
+      "lastName": "Khalil",
+      "attributes": {
+        "title": [
+          "Trader"
+        ],
+        "department": [
+          "Trading"
+        ],
+        "site": [
+          "DXB"
+        ],
+        "manager": [
+          "joseph.mwangi"
+        ]
+      },
+      "realmRoles": [
+        "requester"
+      ],
+      "groups": [
+        "/Trading",
+        "/DXB"
+      ],
+      "credentials": [
+        {
+          "type": "password",
+          "value": "preflight",
+          "temporary": false
+        }
+      ]
+    },
+    {
+      "username": "salma.mensah",
+      "email": "salma.mensah@orvane.example",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Salma",
+      "lastName": "Mensah",
+      "attributes": {
+        "title": [
+          "Plant Operator"
+        ],
+        "department": [
+          "Operations"
+        ],
+        "site": [
+          "LUB"
+        ],
+        "manager": [
+          "emmanuel.kabila"
+        ]
+      },
+      "realmRoles": [
+        "requester"
+      ],
+      "groups": [
+        "/Operations",
+        "/LUB"
+      ],
+      "credentials": [
+        {
+          "type": "password",
+          "value": "preflight",
+          "temporary": false
+        }
+      ]
+    },
+    {
+      "username": "salma.mutombo",
+      "email": "salma.mutombo@orvane.example",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Salma",
+      "lastName": "Mutombo",
+      "attributes": {
+        "title": [
+          "Trade Analyst"
+        ],
+        "department": [
+          "Trading"
+        ],
+        "site": [
+          "NBO"
+        ],
+        "manager": [
+          "joseph.mwangi"
+        ]
+      },
+      "realmRoles": [
+        "requester"
+      ],
+      "groups": [
+        "/Trading",
+        "/NBO"
+      ],
+      "credentials": [
+        {
+          "type": "password",
+          "value": "preflight",
+          "temporary": false
+        }
+      ]
+    },
+    {
+      "username": "sam.okafor",
+      "email": "sam.okafor@orvane.example",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Sam",
+      "lastName": "Okafor",
+      "attributes": {
+        "title": [
+          "Service Desk Analyst"
+        ],
+        "department": [
+          "Technology"
+        ],
+        "site": [
+          "DXB"
+        ],
+        "manager": [
+          "daniel.reyes"
+        ]
+      },
+      "realmRoles": [
+        "requester"
+      ],
+      "groups": [
+        "/Technology",
+        "/DXB"
+      ],
+      "credentials": [
+        {
+          "type": "password",
+          "value": "preflight",
+          "temporary": false
+        }
+      ]
+    },
+    {
+      "username": "tariq.khalil",
+      "email": "tariq.khalil@orvane.example",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Tariq",
+      "lastName": "Khalil",
+      "attributes": {
+        "title": [
+          "Recruiter"
+        ],
+        "department": [
+          "People"
+        ],
+        "site": [
+          "DXB"
+        ],
+        "manager": [
+          "fatima.alzaabi"
+        ]
+      },
+      "realmRoles": [
+        "requester"
+      ],
+      "groups": [
+        "/People",
+        "/DXB"
+      ],
+      "credentials": [
+        {
+          "type": "password",
+          "value": "preflight",
+          "temporary": false
+        }
+      ]
+    },
+    {
+      "username": "tariq.mensah",
+      "email": "tariq.mensah@orvane.example",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Tariq",
+      "lastName": "Mensah",
+      "attributes": {
+        "title": [
+          "Port Agent"
+        ],
+        "department": [
+          "Operations"
+        ],
+        "site": [
+          "DAR"
+        ],
+        "manager": [
+          "grace.kimaro"
+        ]
+      },
+      "realmRoles": [
+        "requester"
+      ],
+      "groups": [
+        "/Operations",
+        "/DAR"
+      ],
+      "credentials": [
+        {
+          "type": "password",
+          "value": "preflight",
+          "temporary": false
+        }
+      ]
+    },
+    {
+      "username": "thandi.nkosi",
+      "email": "thandi.nkosi@orvane.example",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Thandi",
+      "lastName": "Nkosi",
+      "attributes": {
+        "title": [
+          "Safety Officer"
+        ],
+        "department": [
+          "Operations"
+        ],
+        "site": [
+          "JNB"
+        ],
+        "manager": [
+          "priya.nair"
+        ]
+      },
+      "realmRoles": [
+        "requester"
+      ],
+      "groups": [
+        "/Operations",
+        "/JNB"
+      ],
+      "credentials": [
+        {
+          "type": "password",
+          "value": "preflight",
+          "temporary": false
+        }
+      ]
+    },
+    {
+      "username": "uche.mutombo",
+      "email": "uche.mutombo@orvane.example",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Uche",
+      "lastName": "Mutombo",
+      "attributes": {
+        "title": [
+          "Trade Analyst"
+        ],
+        "department": [
+          "Trading"
+        ],
+        "site": [
+          "NBO"
+        ],
+        "manager": [
+          "joseph.mwangi"
+        ]
+      },
+      "realmRoles": [
+        "requester"
+      ],
+      "groups": [
+        "/Trading",
+        "/NBO"
+      ],
+      "credentials": [
+        {
+          "type": "password",
+          "value": "preflight",
+          "temporary": false
+        }
+      ]
+    },
+    {
+      "username": "uche.njoroge",
+      "email": "uche.njoroge@orvane.example",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Uche",
+      "lastName": "Njoroge",
+      "attributes": {
+        "title": [
+          "Accountant"
+        ],
+        "department": [
+          "Finance"
+        ],
+        "site": [
+          "DXB"
+        ],
+        "manager": [
+          "tom.becker"
+        ]
+      },
+      "realmRoles": [
+        "requester"
+      ],
+      "groups": [
+        "/Finance",
+        "/DXB"
+      ],
+      "credentials": [
+        {
+          "type": "password",
+          "value": "preflight",
+          "temporary": false
+        }
+      ]
+    },
+    {
+      "username": "uche.otieno",
+      "email": "uche.otieno@orvane.example",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Uche",
+      "lastName": "Otieno",
+      "attributes": {
+        "title": [
+          "Maintenance Technician"
+        ],
+        "department": [
+          "Operations"
+        ],
+        "site": [
+          "LUB"
+        ],
+        "manager": [
+          "emmanuel.kabila"
+        ]
+      },
+      "realmRoles": [
+        "requester"
+      ],
+      "groups": [
+        "/Operations",
+        "/LUB"
+      ],
+      "credentials": [
+        {
+          "type": "password",
+          "value": "preflight",
+          "temporary": false
+        }
+      ]
+    },
+    {
+      "username": "vivian.chirwa",
+      "email": "vivian.chirwa@orvane.example",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Vivian",
+      "lastName": "Chirwa",
+      "attributes": {
+        "title": [
+          "Legal Counsel"
+        ],
+        "department": [
+          "Legal and Compliance"
+        ],
+        "site": [
+          "DXB"
+        ],
+        "manager": [
+          "mia.fontaine"
+        ]
+      },
+      "realmRoles": [
+        "requester"
+      ],
+      "groups": [
+        "/Legal and Compliance",
+        "/DXB"
+      ],
+      "credentials": [
+        {
+          "type": "password",
+          "value": "preflight",
+          "temporary": false
+        }
+      ]
+    },
+    {
+      "username": "vivian.kapenda",
+      "email": "vivian.kapenda@orvane.example",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Vivian",
+      "lastName": "Kapenda",
+      "attributes": {
+        "title": [
+          "Customs Liaison"
+        ],
+        "department": [
+          "Operations"
+        ],
+        "site": [
+          "KIN"
+        ],
+        "manager": [
+          "priya.nair"
+        ]
+      },
+      "realmRoles": [
+        "requester"
+      ],
+      "groups": [
+        "/Operations",
+        "/KIN"
+      ],
+      "credentials": [
+        {
+          "type": "password",
+          "value": "preflight",
+          "temporary": false
+        }
+      ]
+    },
+    {
+      "username": "vivian.mwamba",
+      "email": "vivian.mwamba@orvane.example",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Vivian",
+      "lastName": "Mwamba",
+      "attributes": {
+        "title": [
+          "Procurement Officer"
+        ],
+        "department": [
+          "Operations"
+        ],
+        "site": [
+          "JNB"
+        ],
+        "manager": [
+          "thandi.nkosi"
+        ]
+      },
+      "realmRoles": [
+        "requester"
+      ],
+      "groups": [
+        "/Operations",
+        "/JNB"
+      ],
+      "credentials": [
+        {
+          "type": "password",
+          "value": "preflight",
+          "temporary": false
+        }
+      ]
+    },
+    {
+      "username": "wael.farouk",
+      "email": "wael.farouk@orvane.example",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Wael",
+      "lastName": "Farouk",
+      "attributes": {
+        "title": [
+          "Plant Operator"
+        ],
+        "department": [
+          "Operations"
+        ],
+        "site": [
+          "KWZ"
+        ],
+        "manager": [
+          "amara.okafor"
+        ]
+      },
+      "realmRoles": [
+        "requester"
+      ],
+      "groups": [
+        "/Operations",
+        "/KWZ"
+      ],
+      "credentials": [
+        {
+          "type": "password",
+          "value": "preflight",
+          "temporary": false
+        }
+      ]
+    },
+    {
+      "username": "wael.rahman",
+      "email": "wael.rahman@orvane.example",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Wael",
+      "lastName": "Rahman",
+      "attributes": {
+        "title": [
+          "Support Engineer"
+        ],
+        "department": [
+          "Technology"
+        ],
+        "site": [
+          "DXB"
+        ],
+        "manager": [
+          "daniel.reyes"
+        ]
+      },
+      "realmRoles": [
+        "requester"
+      ],
+      "groups": [
+        "/Technology",
+        "/DXB"
+      ],
+      "credentials": [
+        {
+          "type": "password",
+          "value": "preflight",
+          "temporary": false
+        }
+      ]
+    },
+    {
+      "username": "wael.yusuf",
+      "email": "wael.yusuf@orvane.example",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Wael",
+      "lastName": "Yusuf",
+      "attributes": {
+        "title": [
+          "Geologist"
+        ],
+        "department": [
+          "Operations"
+        ],
+        "site": [
+          "KWZ"
+        ],
+        "manager": [
+          "amara.okafor"
+        ]
+      },
+      "realmRoles": [
+        "requester"
+      ],
+      "groups": [
+        "/Operations",
+        "/KWZ"
+      ],
+      "credentials": [
+        {
+          "type": "password",
+          "value": "preflight",
+          "temporary": false
+        }
+      ]
+    },
+    {
+      "username": "wanjiru.kamau",
+      "email": "wanjiru.kamau@orvane.example",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Wanjiru",
+      "lastName": "Kamau",
+      "attributes": {
+        "title": [
+          "Trade Analyst"
+        ],
+        "department": [
+          "Trading"
+        ],
+        "site": [
+          "NBO"
+        ],
+        "manager": [
+          "joseph.mwangi"
+        ]
+      },
+      "realmRoles": [
+        "requester"
+      ],
+      "groups": [
+        "/Trading",
+        "/NBO"
+      ],
+      "credentials": [
+        {
+          "type": "password",
+          "value": "preflight",
+          "temporary": false
+        }
+      ]
+    },
+    {
+      "username": "yara.farouk",
+      "email": "yara.farouk@orvane.example",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Yara",
+      "lastName": "Farouk",
+      "attributes": {
+        "title": [
+          "Trader"
+        ],
+        "department": [
+          "Trading"
+        ],
+        "site": [
+          "DXB"
+        ],
+        "manager": [
+          "joseph.mwangi"
+        ]
+      },
+      "realmRoles": [
+        "requester"
+      ],
+      "groups": [
+        "/Trading",
+        "/DXB"
+      ],
+      "credentials": [
+        {
+          "type": "password",
+          "value": "preflight",
+          "temporary": false
+        }
+      ]
+    },
+    {
+      "username": "yara.kapenda",
+      "email": "yara.kapenda@orvane.example",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Yara",
+      "lastName": "Kapenda",
+      "attributes": {
+        "title": [
+          "Customs Liaison"
+        ],
+        "department": [
+          "Operations"
+        ],
+        "site": [
+          "KIN"
+        ],
+        "manager": [
+          "priya.nair"
+        ]
+      },
+      "realmRoles": [
+        "requester"
+      ],
+      "groups": [
+        "/Operations",
+        "/KIN"
+      ],
+      "credentials": [
+        {
+          "type": "password",
+          "value": "preflight",
+          "temporary": false
+        }
+      ]
+    },
+    {
+      "username": "yara.rahman",
+      "email": "yara.rahman@orvane.example",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Yara",
+      "lastName": "Rahman",
+      "attributes": {
+        "title": [
+          "Plant Operator"
+        ],
+        "department": [
+          "Operations"
+        ],
+        "site": [
+          "LUB"
+        ],
+        "manager": [
+          "emmanuel.kabila"
+        ]
+      },
+      "realmRoles": [
+        "requester"
+      ],
+      "groups": [
+        "/Operations",
+        "/LUB"
+      ],
+      "credentials": [
+        {
+          "type": "password",
+          "value": "preflight",
+          "temporary": false
+        }
+      ]
+    },
+    {
+      "username": "zainab.ali",
+      "email": "zainab.ali@orvane.example",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Zainab",
+      "lastName": "Ali",
+      "attributes": {
+        "title": [
+          "Commodity Trader"
+        ],
+        "department": [
+          "Trading"
+        ],
+        "site": [
+          "DXB"
+        ],
+        "manager": [
+          "joseph.mwangi"
+        ]
+      },
+      "realmRoles": [
+        "requester"
+      ],
+      "groups": [
+        "/Trading",
+        "/DXB"
+      ],
+      "credentials": [
+        {
+          "type": "password",
+          "value": "preflight",
+          "temporary": false
+        }
+      ]
+    },
+    {
+      "username": "zola.dlamini",
+      "email": "zola.dlamini@orvane.example",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Zola",
+      "lastName": "Dlamini",
+      "attributes": {
+        "title": [
+          "Port Agent"
+        ],
+        "department": [
+          "Operations"
+        ],
+        "site": [
+          "DAR"
+        ],
+        "manager": [
+          "grace.kimaro"
+        ]
+      },
+      "realmRoles": [
+        "requester"
+      ],
+      "groups": [
+        "/Operations",
+        "/DAR"
+      ],
+      "credentials": [
+        {
+          "type": "password",
+          "value": "preflight",
+          "temporary": false
+        }
+      ]
+    },
+    {
+      "username": "zola.kasongo",
+      "email": "zola.kasongo@orvane.example",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Zola",
+      "lastName": "Kasongo",
+      "attributes": {
+        "title": [
+          "Recruiter"
+        ],
+        "department": [
+          "People"
+        ],
+        "site": [
+          "DXB"
+        ],
+        "manager": [
+          "fatima.alzaabi"
+        ]
+      },
+      "realmRoles": [
+        "requester"
+      ],
+      "groups": [
+        "/People",
+        "/DXB"
+      ],
+      "credentials": [
+        {
+          "type": "password",
+          "value": "preflight",
+          "temporary": false
+        }
+      ]
+    },
+    {
+      "username": "zola.yusuf",
+      "email": "zola.yusuf@orvane.example",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Zola",
+      "lastName": "Yusuf",
+      "attributes": {
+        "title": [
+          "Geologist"
+        ],
+        "department": [
+          "Operations"
+        ],
+        "site": [
+          "KWZ"
+        ],
+        "manager": [
+          "amara.okafor"
+        ]
+      },
+      "realmRoles": [
+        "requester"
+      ],
+      "groups": [
+        "/Operations",
+        "/KWZ"
       ],
       "credentials": [
         {

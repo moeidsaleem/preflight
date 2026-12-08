@@ -1,17 +1,121 @@
 username,first_name,last_name,title,department,site,manager,roles
-nadia.frost,Nadia,Frost,COO,Executive,DXB,,coo|manager|dept_head
-tom.becker,Tom,Becker,Head of Finance,Finance,DXB,nadia.frost,finance|dept_head|manager
-daniel.reyes,Daniel,Reyes,Technology Lead,Technology,DXB,nadia.frost,it_approver|dept_head|manager
-omar.haddad,Omar,Haddad,Chief of Staff,Executive,DXB,nadia.frost,manager
-priya.nair,Priya,Nair,Director of Operations,Operations,DXB,nadia.frost,manager|dept_head
-sofia.marin,Sofia,Marin,Finance Analyst,Finance,DXB,tom.becker,finance
-karim.saleh,Karim,Saleh,Systems Administrator,Technology,DXB,daniel.reyes,admin
-elena.petrova,Elena,Petrova,Internal Auditor,Legal and Compliance,DXB,nadia.frost,auditor
-fatima.alzaabi,Fatima,Al Zaabi,Head of People,People,DXB,nadia.frost,manager|dept_head
-amara.okafor,Amara,Okafor,"Site Manager, Kolwezi",Operations,KWZ,priya.nair,manager
-joseph.mwangi,Joseph,Mwangi,"Country Lead, Kenya",Trading,NBO,nadia.frost,manager|dept_head
-lucas.mbeki,Lucas,Mbeki,Process Engineer,Operations,LUB,amara.okafor,requester
+amara.okafor,Amara,Okafor,"Site Manager, Kolwezi",Operations,KWZ,priya.nair,requester|manager
+daniel.reyes,Daniel,Reyes,Technology Lead,Technology,DXB,nadia.frost,requester|it_approver|dept_head|manager
+elena.petrova,Elena,Petrova,Internal Auditor,Legal and Compliance,DXB,nadia.frost,requester|auditor
+emmanuel.kabila,Emmanuel,Kabila,"Site Manager, Lubumbashi",Operations,LUB,priya.nair,requester|manager
+fatima.alzaabi,Fatima,Al Zaabi,Head of People,People,DXB,nadia.frost,requester|manager|dept_head
+joseph.mwangi,Joseph,Mwangi,"Country Lead, Kenya",Trading,NBO,nadia.frost,requester|manager|dept_head
+karim.saleh,Karim,Saleh,Systems Administrator,Technology,DXB,daniel.reyes,requester|admin
+layla.hussain,Layla,Hussain,Accounts Payable Lead,Finance,DXB,tom.becker,requester|finance
+mia.fontaine,Mia,Fontaine,Compliance Officer,Legal and Compliance,DXB,nadia.frost,requester|manager|dept_head
+nadia.frost,Nadia,Frost,Chief Operating Officer,Executive,DXB,"",requester|coo|manager|dept_head
+omar.haddad,Omar,Haddad,Chief of Staff,Executive,DXB,nadia.frost,requester|manager
+priya.nair,Priya,Nair,Director of Operations,Operations,DXB,nadia.frost,requester|manager|dept_head
+sofia.marin,Sofia,Marin,Finance Analyst,Finance,DXB,tom.becker,requester|finance
+tom.becker,Tom,Becker,Head of Finance,Finance,DXB,nadia.frost,requester|finance|dept_head|manager
+aisha.kasongo,Aisha,Kasongo,Plant Operator,Operations,LUB,emmanuel.kabila,requester
+aisha.rahman,Aisha,Rahman,Customs Liaison,Operations,KIN,priya.nair,requester
+aisha.yusuf,Aisha,Yusuf,Trader,Trading,DXB,joseph.mwangi,requester
+andre.nyerere,Andre,Nyerere,Maintenance Technician,Operations,LUB,emmanuel.kabila,requester
+andre.sebastian,Andre,Sebastian,Trade Analyst,Trading,NBO,joseph.mwangi,requester
+andre.tshisekedi,Andre,Tshisekedi,Accountant,Finance,DXB,tom.becker,requester
+bakari.nyerere,Bakari,Nyerere,Procurement Officer,Operations,JNB,thandi.nkosi,requester
+bakari.sebastian,Bakari,Sebastian,Legal Counsel,Legal and Compliance,DXB,mia.fontaine,requester
+baraka.mushi,Baraka,Mushi,Dispatch Supervisor,Operations,DAR,grace.kimaro,requester
+benjamin.farouk,Benjamin,Farouk,Support Engineer,Technology,DXB,daniel.reyes,requester
+benjamin.rahman,Benjamin,Rahman,Geologist,Operations,KWZ,amara.okafor,requester
+benjamin.yusuf,Benjamin,Yusuf,Recruiter,People,DXB,fatima.alzaabi,requester
+celine.banda,Celine,Banda,Support Engineer,Technology,DXB,daniel.reyes,requester
+celine.kilonzo,Celine,Kilonzo,Plant Operator,Operations,KWZ,amara.okafor,requester
+celine.tshisekedi,Celine,Tshisekedi,Accountant,Finance,DXB,tom.becker,requester
+chantal.mukendi,Chantal,Mukendi,Metallurgist,Operations,KWZ,amara.okafor,requester
+chidi.dlamini,Chidi,Dlamini,Trade Analyst,Trading,NBO,joseph.mwangi,requester
+chidi.kasongo,Chidi,Kasongo,Plant Operator,Operations,LUB,emmanuel.kabila,requester
+chidi.sebastian,Chidi,Sebastian,Maintenance Technician,Operations,LUB,emmanuel.kabila,requester
+dalia.kilonzo,Dalia,Kilonzo,Procurement Officer,Operations,JNB,thandi.nkosi,requester
+dalia.nyerere,Dalia,Nyerere,Port Agent,Operations,DAR,grace.kimaro,requester
+dalia.tshisekedi,Dalia,Tshisekedi,Legal Counsel,Legal and Compliance,DXB,mia.fontaine,requester
+deo.abdi,Deo,Abdi,Trader,Trading,DXB,joseph.mwangi,requester
+deo.haddad,Deo,Haddad,Customs Liaison,Operations,KIN,priya.nair,requester
+deo.khalil,Deo,Khalil,Plant Operator,Operations,LUB,emmanuel.kabila,requester
+dev.kapoor,Dev,Kapoor,Software Engineer,Technology,DXB,daniel.reyes,requester
+eliud.nyerere,Eliud,Nyerere,Accountant,Finance,DXB,tom.becker,requester
+eliud.tshisekedi,Eliud,Tshisekedi,Plant Operator,Operations,KWZ,amara.okafor,requester
+esther.mensah,Esther,Mensah,Geologist,Operations,KWZ,amara.okafor,requester
+esther.mutombo,Esther,Mutombo,Recruiter,People,DXB,fatima.alzaabi,requester
+esther.otieno,Esther,Otieno,Port Agent,Operations,DAR,grace.kimaro,requester
+faisal.khalil,Faisal,Khalil,Plant Operator,Operations,LUB,emmanuel.kabila,requester
+faisal.mensah,Faisal,Mensah,Trade Analyst,Trading,NBO,joseph.mwangi,requester
+faisal.mutombo,Faisal,Mutombo,Maintenance Technician,Operations,LUB,emmanuel.kabila,requester
+farah.banda,Farah,Banda,Customs Liaison,Operations,KIN,priya.nair,requester
+farah.haddad,Farah,Haddad,Trader,Trading,DXB,joseph.mwangi,requester
+farah.kilonzo,Farah,Kilonzo,Procurement Officer,Operations,JNB,thandi.nkosi,requester
+gaby.chirwa,Gaby,Chirwa,Procurement Officer,Operations,JNB,thandi.nkosi,requester
+gaby.njoroge,Gaby,Njoroge,Legal Counsel,Legal and Compliance,DXB,mia.fontaine,requester
+gaby.otieno,Gaby,Otieno,Port Agent,Operations,DAR,grace.kimaro,requester
+gideon.abdi,Gideon,Abdi,Support Engineer,Technology,DXB,daniel.reyes,requester
+gideon.khalil,Gideon,Khalil,Geologist,Operations,KWZ,amara.okafor,requester
+gideon.mensah,Gideon,Mensah,Recruiter,People,DXB,fatima.alzaabi,requester
 grace.kimaro,Grace,Kimaro,Logistics Coordinator,Operations,DAR,priya.nair,requester
+hamza.farouk,Hamza,Farouk,Support Engineer,Technology,DXB,daniel.reyes,requester
+hamza.kapenda,Hamza,Kapenda,Plant Operator,Operations,KWZ,amara.okafor,requester
+hamza.mwamba,Hamza,Mwamba,Accountant,Finance,DXB,tom.becker,requester
+hana.mutombo,Hana,Mutombo,Plant Operator,Operations,LUB,emmanuel.kabila,requester
+hana.njoroge,Hana,Njoroge,Maintenance Technician,Operations,LUB,emmanuel.kabila,requester
+hana.otieno,Hana,Otieno,Trade Analyst,Trading,NBO,joseph.mwangi,requester
 hassan.idris,Hassan,Idris,Commodity Trader,Trading,DXB,joseph.mwangi,requester
-mia.fontaine,Mia,Fontaine,Compliance Officer,Legal and Compliance,DXB,nadia.frost,manager
-leila.haddad,Leila,Haddad,Procurement Analyst,Operations,LUB,amara.okafor,requester
+isaac.mensah,Isaac,Mensah,Recruiter,People,DXB,fatima.alzaabi,requester
+isaac.mutombo,Isaac,Mutombo,Port Agent,Operations,DAR,grace.kimaro,requester
+isaac.otieno,Isaac,Otieno,Legal Counsel,Legal and Compliance,DXB,mia.fontaine,requester
+jamila.chirwa,Jamila,Chirwa,Accountant,Finance,DXB,tom.becker,requester
+jamila.mwamba,Jamila,Mwamba,Plant Operator,Operations,KWZ,amara.okafor,requester
+jamila.njoroge,Jamila,Njoroge,Maintenance Technician,Operations,LUB,emmanuel.kabila,requester
+kofi.farouk,Kofi,Farouk,Customs Liaison,Operations,KIN,priya.nair,requester
+kofi.kapenda,Kofi,Kapenda,Procurement Officer,Operations,JNB,thandi.nkosi,requester
+kofi.rahman,Kofi,Rahman,Trader,Trading,DXB,joseph.mwangi,requester
+leila.haddad,Leila,Haddad,Site Administrator,Operations,LUB,emmanuel.kabila,requester
+lina.farouk,Lina,Farouk,Geologist,Operations,KWZ,amara.okafor,requester
+lina.kapenda,Lina,Kapenda,Support Engineer,Technology,DXB,daniel.reyes,requester
+lucas.mbeki,Lucas,Mbeki,Process Engineer,Operations,LUB,emmanuel.kabila,requester
+mei.tanaka,Mei,Tanaka,Network Engineer,Technology,DXB,daniel.reyes,requester
+moses.kasongo,Moses,Kasongo,Trade Analyst,Trading,NBO,joseph.mwangi,requester
+moses.rahman,Moses,Rahman,Trader,Trading,DXB,joseph.mwangi,requester
+moses.yusuf,Moses,Yusuf,Plant Operator,Operations,LUB,emmanuel.kabila,requester
+nasra.dlamini,Nasra,Dlamini,Recruiter,People,DXB,fatima.alzaabi,requester
+nasra.nyerere,Nasra,Nyerere,Legal Counsel,Legal and Compliance,DXB,mia.fontaine,requester
+nasra.sebastian,Nasra,Sebastian,Port Agent,Operations,DAR,grace.kimaro,requester
+noor.siddiqui,Noor,Siddiqui,HR Partner,People,DXB,fatima.alzaabi,requester
+oscar.banda,Oscar,Banda,Plant Operator,Operations,KWZ,amara.okafor,requester
+oscar.kilonzo,Oscar,Kilonzo,Accountant,Finance,DXB,tom.becker,requester
+oscar.tshisekedi,Oscar,Tshisekedi,Maintenance Technician,Operations,LUB,emmanuel.kabila,requester
+patrick.ilunga,Patrick,Ilunga,People Coordinator,People,LUB,fatima.alzaabi,requester
+paula.kilonzo,Paula,Kilonzo,Customs Liaison,Operations,KIN,priya.nair,requester
+paula.nyerere,Paula,Nyerere,Legal Counsel,Legal and Compliance,DXB,mia.fontaine,requester
+paula.tshisekedi,Paula,Tshisekedi,Procurement Officer,Operations,JNB,thandi.nkosi,requester
+rashid.abdi,Rashid,Abdi,Geologist,Operations,KWZ,amara.okafor,requester
+rashid.banda,Rashid,Banda,Plant Operator,Operations,KWZ,amara.okafor,requester
+rashid.haddad,Rashid,Haddad,Support Engineer,Technology,DXB,daniel.reyes,requester
+salma.khalil,Salma,Khalil,Trader,Trading,DXB,joseph.mwangi,requester
+salma.mensah,Salma,Mensah,Plant Operator,Operations,LUB,emmanuel.kabila,requester
+salma.mutombo,Salma,Mutombo,Trade Analyst,Trading,NBO,joseph.mwangi,requester
+sam.okafor,Sam,Okafor,Service Desk Analyst,Technology,DXB,daniel.reyes,requester
+tariq.khalil,Tariq,Khalil,Recruiter,People,DXB,fatima.alzaabi,requester
+tariq.mensah,Tariq,Mensah,Port Agent,Operations,DAR,grace.kimaro,requester
+thandi.nkosi,Thandi,Nkosi,Safety Officer,Operations,JNB,priya.nair,requester
+uche.mutombo,Uche,Mutombo,Trade Analyst,Trading,NBO,joseph.mwangi,requester
+uche.njoroge,Uche,Njoroge,Accountant,Finance,DXB,tom.becker,requester
+uche.otieno,Uche,Otieno,Maintenance Technician,Operations,LUB,emmanuel.kabila,requester
+vivian.chirwa,Vivian,Chirwa,Legal Counsel,Legal and Compliance,DXB,mia.fontaine,requester
+vivian.kapenda,Vivian,Kapenda,Customs Liaison,Operations,KIN,priya.nair,requester
+vivian.mwamba,Vivian,Mwamba,Procurement Officer,Operations,JNB,thandi.nkosi,requester
+wael.farouk,Wael,Farouk,Plant Operator,Operations,KWZ,amara.okafor,requester
+wael.rahman,Wael,Rahman,Support Engineer,Technology,DXB,daniel.reyes,requester
+wael.yusuf,Wael,Yusuf,Geologist,Operations,KWZ,amara.okafor,requester
+wanjiru.kamau,Wanjiru,Kamau,Trade Analyst,Trading,NBO,joseph.mwangi,requester
+yara.farouk,Yara,Farouk,Trader,Trading,DXB,joseph.mwangi,requester
+yara.kapenda,Yara,Kapenda,Customs Liaison,Operations,KIN,priya.nair,requester
+yara.rahman,Yara,Rahman,Plant Operator,Operations,LUB,emmanuel.kabila,requester
+zainab.ali,Zainab,Ali,Commodity Trader,Trading,DXB,joseph.mwangi,requester
+zola.dlamini,Zola,Dlamini,Port Agent,Operations,DAR,grace.kimaro,requester
+zola.kasongo,Zola,Kasongo,Recruiter,People,DXB,fatima.alzaabi,requester
+zola.yusuf,Zola,Yusuf,Geologist,Operations,KWZ,amara.okafor,requester
