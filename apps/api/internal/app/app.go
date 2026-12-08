@@ -5,7 +5,6 @@ package app
 import (
 	"context"
 	"errors"
-	"fmt"
 	"net/http"
 
 	"github.com/jackc/pgx/v5"
@@ -123,7 +122,5 @@ func AsProblem(err error) (*Problem, bool) {
 	}
 	return nil, false
 }
-
-func wrap(err error, msg string) error { return fmt.Errorf("%s: %w", msg, err) }
 
 func isNoRows(err error) bool { return errors.Is(err, pgx.ErrNoRows) }

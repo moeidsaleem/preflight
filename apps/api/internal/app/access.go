@@ -4,7 +4,6 @@ import (
 	"context"
 	"fmt"
 	"strings"
-	"time"
 
 	"github.com/moeidsaleem/preflight/apps/api/internal/domain/access"
 	"github.com/moeidsaleem/preflight/apps/api/internal/domain/delegation"
@@ -114,5 +113,3 @@ func likeEscape(s string) string {
 	r := strings.NewReplacer(`\`, `\\`, `%`, `\%`, `_`, `\_`)
 	return r.Replace(s)
 }
-
-func nowTime(a *App) time.Time { return a.Clock.Now() }

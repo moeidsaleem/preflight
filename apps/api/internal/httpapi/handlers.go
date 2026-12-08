@@ -796,17 +796,6 @@ func (s *Server) patchUser(c fiber.Ctx) error {
 	return c.JSON(out)
 }
 
-func (s *Server) runJobs(c fiber.Ctx) error {
-	if s.RunJobs == nil {
-		return c.JSON(fiber.Map{"reminders": 0, "escalations": 0, "renewals": 0, "note": "jobs are not wired in this process"})
-	}
-	out, err := s.RunJobs(c.Context())
-	if err != nil {
-		return err
-	}
-	return c.JSON(out)
-}
-
 func (s *Server) demoTamper(c fiber.Ctx) error {
 	seq, err := s.App.DemoTamper(c.Context(), me(c))
 	if err != nil {

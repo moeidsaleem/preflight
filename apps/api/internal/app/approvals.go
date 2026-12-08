@@ -76,12 +76,11 @@ func (a *App) stepRefs(ctx context.Context, revID string) ([]approval.StepRef, e
 
 // decideContext loads and checks everything an approve or reject needs, under the request lock.
 type decideContext struct {
-	r        reqRow
-	rev      revRow
-	step     stepRow
-	dec      approval.Decision
-	actorRef UserRef
-	pol      policyRow
+	r    reqRow
+	rev  revRow
+	step stepRow
+	dec  approval.Decision
+	pol  policyRow
 }
 
 func (a *App) prepareDecision(ctx context.Context, actor User, stepID string, ifMatch int, hash, linkToken string) (decideContext, error) {

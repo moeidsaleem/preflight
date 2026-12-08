@@ -6,8 +6,6 @@ import (
 	"strings"
 	"time"
 
-	"github.com/jackc/pgx/v5"
-
 	"github.com/moeidsaleem/preflight/apps/api/internal/domain/money"
 	"github.com/moeidsaleem/preflight/apps/api/internal/domain/policy"
 	"github.com/moeidsaleem/preflight/apps/api/internal/domain/revision"
@@ -231,11 +229,6 @@ func (a *App) fxRate(ctx context.Context, currency string, at time.Time) (money.
 		return money.Rate{}, err
 	}
 	return money.ParseRate(s)
-}
-
-func hasTx(ctx context.Context) (pgx.Tx, bool) {
-	tx, ok := ctx.Value(txKey{}).(pgx.Tx)
-	return tx, ok
 }
 
 func trimmed(s string) string { return strings.TrimSpace(s) }

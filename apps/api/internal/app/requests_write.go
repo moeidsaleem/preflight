@@ -361,14 +361,6 @@ func (a *App) requestRef(r reqRow, rev revRow, actorID, onBehalf string, pv int)
 		TotalUSDMinor: rev.TotalUSD, PolicyVersion: pv}
 }
 
-type routeFacts struct {
-	snap     *Snapshot
-	cat      categoryRow
-	cfg      policyRow
-	route    approval.Route
-	requestr User
-}
-
 func (a *App) buildRoute(ctx context.Context, requester User, cat categoryRow, totalUSD int64, pol policyRow) (approval.Route, *Snapshot, error) {
 	snap, err := a.Snapshot(ctx)
 	if err != nil {

@@ -25,8 +25,6 @@ type History struct {
 
 	acts []action
 	n    int
-	rate map[string]money.Rate
-	pdf  map[string][]byte
 	Log  func(string, ...any)
 }
 

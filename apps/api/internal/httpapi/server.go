@@ -30,8 +30,6 @@ type Server struct {
 	Auth  *Authenticator
 	Ready func(ctx context.Context) error
 	Build BuildInfo
-	// RunJobs runs reminders, escalations and renewals now (admin button and tests). Wired by cmd/api from the platform lane.
-	RunJobs func(ctx context.Context) (map[string]int, error)
 	// Mounts add routes owned by other lanes (platform, mcp).
 	Mounts  []func(ctx context.Context, f *fiber.App)
 	metrics *httpMetrics
