@@ -44,7 +44,7 @@ Do not edit the blocks between `<!-- name:start -->` and `<!-- name:end -->` mar
 
 ## Serving the built site (for the Dockerfile)
 
-The build output is `apps/docs/dist`, built with `base: '/docs'`. Every file in it is served under `/docs/` on the app host, so `dist/overview/index.html` is `https://preflight.atrix.dev/docs/overview/`. `dist/api/index.html` is the interactive API reference. The Go binary or the image must serve `apps/docs/dist` under `/docs`. The simplest way: copy `dist` into the image and mount it on `/docs` with Fiber static, with `/docs` redirecting to `/docs/`.
+The build output is `apps/docs/dist`, built with `base: '/docs'`. Every file in it is served under `/docs/` on the app host, so `dist/overview/index.html` is `https://preflight.atrix.dev/docs/overview/`. `dist/api/index.html` is the interactive API reference. The Go binary or the image must serve `apps/docs/dist` under `/docs`. The image build copies a prebuilt `apps/docs/dist` (made by `make docs`) to `/srv/docs`, and the app serves it at `/docs` (`DOCS_DIR`).
 
 ## Writing rules
 
