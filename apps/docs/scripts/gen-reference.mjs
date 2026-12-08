@@ -62,14 +62,24 @@ export function envTable() {
 }
 
 export function adrIndex() {
-  const files = walk(path.join(docsDir, 'adr'), (p) => /\/\d+[^/]*\.md$/.test(p)).sort();
+  const files = walk(path.join(docsDir, 'adr'), (p) => p.endsWith('.md') && !p.endsWith('/README.md')).sort();
   const rows = files.map((f) => {
     const src = read(f);
     const title = (src.match(/^#\s+(.+)$/m) ?? [, path.basename(f)])[1];
     const status = (src.match(/^\s*(?:\*\*)?Status(?:\*\*)?:?\s*(.+)$/im) ?? [, ''])[1].replace(/\*+/g, '').trim();
-    return `| [${mdEscape(title)}](${path.basename(f)}) | ${mdEscape(status)} |`;
+    const short = status.split('. ')[0].replace(/\.$/, '');
+    return `| [${mdEscape(title)}](${path.basename(f)}) | ${mdEscape(short)} |`;
   });
   return ['| Decision | Status |', '|---|---|', ...rows].join('\n');
+}
+
+export function testResults() {
+  const f = path.join(docsDir, 'testing-results.json');
+  if (!exists(f)) return 'No results recorded yet. Run `node apps/docs/scripts/run-tests.mjs`.';
+  const j = JSON.parse(read(f));
+  const rows = Object.values(j.suites).map((s) => `| ${s.name} | \`${s.command}\` | ${s.passed} | ${s.failed} | ${s.skipped ?? 0} | ${s.date} | \`${s.commit}\` |`);
+  const total = Object.values(j.suites).reduce((a, s) => ({ p: a.p + s.passed, f: a.f + s.failed }), { p: 0, f: 0 });
+  return ['| Suite | Command | Passed | Failed | Skipped | Date | Commit |', '|---|---|---|---|---|---|---|', ...rows, '', `Total: ${total.p} passed, ${total.f} failed.`].join('\n');
 }
 
 export function run() {
@@ -77,6 +87,7 @@ export function run() {
   w('api-reference.md', 'api-table', apiTable());
   w('events-reference.md', 'events-table', eventsTable());
   w('operations.md', 'env-table', envTable());
+  w('testing.md', 'test-results', testResults());
   const adrReadme = path.join(docsDir, 'adr/README.md');
   fs.mkdirSync(path.dirname(adrReadme), { recursive: true });
   if (!exists(adrReadme)) fs.writeFileSync(adrReadme, '# Architecture decision records\n\nEach record states the context, the decision and the cost. Records are numbered in the order they were taken.\n\n<!-- adr-index:start -->\n<!-- adr-index:end -->\n');

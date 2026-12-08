@@ -1,0 +1,27 @@
+{
+  "suites": {
+    "go": {
+      "name": "Go unit and integration",
+      "command": "cd apps/api && go test ./...",
+      "passed": 201,
+      "failed": 0,
+      "skipped": 1,
+      "packages": 10,
+      "seconds": 13,
+      "failures": [],
+      "note": "Counts include table-driven subtests.",
+      "date": "2026-12-08",
+      "commit": "7fb6601"
+    },
+    "docs": {
+      "name": "Docs build checks",
+      "command": "cd apps/docs && pnpm test",
+      "passed": 5,
+      "failed": 0,
+      "skipped": 0,
+      "seconds": 0,
+      "date": "2026-12-08",
+      "commit": "7fb6601"
+    }
+  }
+}
