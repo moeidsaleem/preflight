@@ -1,6 +1,6 @@
 # Seed data (single source for API seed, Keycloak realm, e2e and screenshots)
 
-All demo passwords: `orvane`. Emails `first.last@orvane.example`. Keycloak realm `orvane`, client `preflight-web` (PKCE).
+All demo passwords: `preflight`. Handles `first.last` (e.g. nadia.frost), emails `first.last@orvane.example`. Keycloak realm `preflight`, clients `preflight-web` (public, PKCE) and `preflight-mcp`. Demo users also listed in docs/DEMO-USERS.md and docs/demo-users.csv (core owns).
 Orvane Group: HQ Dubai (JLT), ~120 people (seed ~40 named users + SCIM-created extras), commodities trading and mineral processing, DRC and Central/East Africa.
 
 ## Sites (code, city, country, currency, lat, lon)
