@@ -24,10 +24,15 @@ channels:
       invoiceMatched: { $ref: '#/components/messages/InvoiceMatched' }
       paymentRecorded: { $ref: '#/components/messages/PaymentRecorded' }
       approvalOverdue: { $ref: '#/components/messages/ApprovalOverdue' }
+      requestWithdrawn: { $ref: '#/components/messages/RequestWithdrawn' }
+      requestCancelled: { $ref: '#/components/messages/RequestCancelled' }
+      requestClosed: { $ref: '#/components/messages/RequestClosed' }
+      renewalCreated: { $ref: '#/components/messages/RenewalCreated' }
   directoryEvents:
     address: preflight.directory.>
     messages:
       delegationStarted: { $ref: '#/components/messages/DelegationStarted' }
+      delegationEnded: { $ref: '#/components/messages/DelegationEnded' }
       userProvisioned: { $ref: '#/components/messages/UserProvisioned' }
       userDeprovisioned: { $ref: '#/components/messages/UserDeprovisioned' }
 operations:
@@ -90,3 +95,8 @@ components:
     DelegationStarted: { name: com.orvane.preflight.directory.delegation_started.v1, payload: { type: object, properties: { delegation_id: { type: string }, delegator_id: { type: string }, delegate_id: { type: string }, starts_at: { type: string }, ends_at: { type: string } } } }
     UserProvisioned: { name: com.orvane.preflight.directory.user_provisioned.v1, payload: { type: object, properties: { user_id: { type: string }, external_id: { type: string } } } }
     UserDeprovisioned: { name: com.orvane.preflight.directory.user_deprovisioned.v1, payload: { type: object, properties: { user_id: { type: string }, handed_over_steps: { type: integer }, handed_over_requests: { type: integer }, new_owner_id: { type: string } } } }
+    RequestWithdrawn: { name: com.orvane.preflight.request.withdrawn.v1, payload: { $ref: '#/components/schemas/RequestRef' } }
+    RequestCancelled: { name: com.orvane.preflight.request.cancelled.v1, payload: { $ref: '#/components/schemas/RequestRef' } }
+    RequestClosed: { name: com.orvane.preflight.request.closed.v1, payload: { $ref: '#/components/schemas/RequestRef' } }
+    RenewalCreated: { name: com.orvane.preflight.request.renewal_created.v1, payload: { type: object, properties: { request_id: { type: string }, revision_id: { type: string }, renews_request_id: { type: string }, renewal_date: { type: string }, total_usd_minor: { type: integer, format: int64 } } } }
+    DelegationEnded: { name: com.orvane.preflight.directory.delegation_ended.v1, payload: { type: object, properties: { delegation_id: { type: string }, delegator_id: { type: string }, delegate_id: { type: string }, starts_at: { type: string }, ends_at: { type: string } } } }
