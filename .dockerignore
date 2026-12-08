@@ -1,5 +1,6 @@
 **/node_modules
 **/dist
+!apps/docs/dist
 !apps/api/internal/webdist/.gitkeep
 .git
 .github

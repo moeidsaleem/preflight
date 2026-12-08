@@ -47,12 +47,26 @@ jobs:
       - run: pnpm -r --if-present run test
       - run: pnpm -r --if-present run build
 
+  docs:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: make docs
+      - run: cd apps/docs && pnpm run check
+      - uses: actions/upload-artifact@v4
+        with: { name: docs-dist, path: apps/docs/dist, retention-days: 7 }
+
   image:
-    needs: [api, web]
+    needs: [api, web, docs]
     runs-on: ubuntu-latest
     permissions: { contents: read, packages: write }
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: docs-dist, path: apps/docs/dist }
       - uses: docker/setup-buildx-action@v3
       - uses: docker/build-push-action@v6
         with:

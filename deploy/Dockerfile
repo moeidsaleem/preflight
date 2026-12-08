@@ -7,20 +7,22 @@
 ARG NODE_VERSION=22
 ARG GO_VERSION=1.26
 
-# ---------- web + docs (pnpm workspace) ----------
+# ---------- web (built here) + docs (prebuilt) ----------
+# The docs site renders Mermaid with a headless browser, so it is built on the host or in CI
+# (`make docs`) and its dist is copied in. The web app builds in this stage.
 FROM node:${NODE_VERSION}-alpine AS js
 WORKDIR /src
 RUN corepack enable
 COPY package.json pnpm-workspace.yaml pnpm-lock.yaml* turbo.json* ./
 COPY packages packages
 COPY docs docs
-# Tolerant on early commits: skip a package that does not exist yet and ship an empty dist.
 RUN --mount=type=bind,source=apps,target=/mnt/apps \
     --mount=type=cache,target=/root/.local/share/pnpm/store \
-    mkdir -p apps && for d in web docs; do if [ -d /mnt/apps/$d ]; then cp -r /mnt/apps/$d apps/$d; fi; done; \
-    if [ -f apps/web/package.json ] || [ -f apps/docs/package.json ]; then pnpm install --frozen-lockfile=false; fi; \
-    if [ -f apps/web/package.json ]; then pnpm --filter ./apps/web build; else mkdir -p apps/web/dist; fi; \
-    if [ -f apps/docs/package.json ]; then pnpm --filter ./apps/docs build; else mkdir -p apps/docs/dist; fi
+    mkdir -p apps/docs apps/web; \
+    if [ -d /mnt/apps/docs/dist ]; then cp -r /mnt/apps/docs/dist apps/docs/dist; else mkdir -p apps/docs/dist; fi; \
+    if [ -f /mnt/apps/web/package.json ]; then \
+      cp -r /mnt/apps/web/. apps/web/ && pnpm install --frozen-lockfile=false --filter "@preflight/web..." && pnpm --filter "@preflight/web" build; \
+    else mkdir -p apps/web/dist; fi
 
 # ---------- api ----------
 FROM golang:${GO_VERSION}-alpine AS api

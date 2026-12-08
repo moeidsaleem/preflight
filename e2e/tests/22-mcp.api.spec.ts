@@ -31,16 +31,23 @@ test("pending approvals, spend summary, confirmed approval, and permission denie
   const pending = await call(handle, "my_pending_approvals");
   expect(text(pending)).toContain(d.number);
 
-  const summary = await call("nadia.frost", "spend_summary", { by: "project" });
+  const summary = await call("nadia.frost", "spend_summary", { group_by: "project" });
   expect(summary.result?.isError).not.toBe(true);
   expect(text(summary)).toMatch(/ATLAS|project/i);
+  const fin = await call("nadia.frost", "spend_summary", { group_by: "project", name_contains: "Finance System" });
+  expect(text(fin)).toMatch(/Finance System/i);
 
-  const unconfirmed = await call(handle, "approve", { request_id: d.id });
-  expect(unconfirmed.result?.isError === true || /confirm/i.test(text(unconfirmed))).toBe(true);
-  expect((await grace.detail(d.id)).status).not.toBe("approved");
+  const preview = await call(handle, "approve", { request_id: d.id });
+  const sc = preview.result?.structuredContent ?? JSON.parse(text(preview));
+  expect(sc.status).toBe("confirmation_required");
+  expect(sc.confirm_token).toBeTruthy();
+  expect((await grace.detail(d.id)).status, "preview changes nothing").toMatch(/submitted|in_review/);
+  const wrongToken = await call(handle, "approve", { request_id: d.id, confirm_token: "not-a-token" });
+  expect(wrongToken.result?.isError === true || /invalid|expired/i.test(text(wrongToken))).toBe(true);
 
-  const confirmed = await call(handle, "approve", { request_id: d.id, confirm: true });
+  const confirmed = await call(handle, "approve", { request_id: d.id, confirm_token: sc.confirm_token });
   expect(confirmed.result?.isError, text(confirmed)).not.toBe(true);
+  expect((confirmed.result?.structuredContent ?? JSON.parse(text(confirmed))).status).toBe("done");
   expect(["approved", "in_review"]).toContain((await grace.detail(d.id)).status);
 
   const denied = await call("hassan.idris", "get_request", { request_id: d.id });

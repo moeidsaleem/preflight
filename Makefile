@@ -8,7 +8,7 @@ IMAGE ?= preflight-app
 TAG   ?= dev
 GOLANGCI ?= github.com/golangci/golangci-lint/v2/cmd/golangci-lint@latest
 
-.PHONY: help dev infra down logs reset seed realm dashboards gen test test-api test-web e2e e2e-mobile build image lint vet vuln sbom lighthouse handoff compose-check
+.PHONY: docs help dev infra down logs reset seed realm dashboards gen test test-api test-web e2e e2e-mobile build image lint vet vuln sbom lighthouse handoff compose-check
 
 help: ## list targets
 	@grep -E '^[a-z0-9-]+:.*##' $(MAKEFILE_LIST) | sed 's/:.*## /\t/' | column -t -s $$'\t'
@@ -57,7 +57,10 @@ e2e: ## Playwright against BASE_URL (default: the local stack; start it with `ma
 e2e-mobile: ## Playwright, 390px project only
 	BASE_URL=$(BASE_URL) pnpm --filter @preflight/e2e test --project=mobile
 
-build: ## web, then the Go binary, then the container image
+docs: ## build the docs site (Astro/Starlight) into apps/docs/dist; the image copies it to /docs
+	cd apps/docs && pnpm install --frozen-lockfile=false --ignore-workspace && pnpm build
+
+build: docs ## docs, web, the Go binary, then the container image
 	pnpm -r --if-present run build
 	cd apps/api && go build -o bin/preflight ./cmd/api
 	$(MAKE) image
