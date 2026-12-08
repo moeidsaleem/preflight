@@ -181,7 +181,7 @@ func TestDoubleTapApprovesOnce(t *testing.T) {
 		wg.Add(1)
 		go func(i int) {
 			defer wg.Done()
-			results[i] = e.do("emmanuel.kabila", "POST", url, body, hdr)
+			results[i] = e.do("amara.okafor", "POST", url, body, hdr)
 		}(i)
 	}
 	wg.Wait()
@@ -216,15 +216,15 @@ func TestStaleVersionIs412AndHashMismatchIs412(t *testing.T) {
 	d := e.newRequest("lucas.mbeki", nil)
 	step := pendingStep(t, d)
 	url := "/api/v1/approvals/" + step["id"].(string) + "/approve"
-	r := e.do("emmanuel.kabila", "POST", url, map[string]any{}, map[string]string{"If-Match": "99"})
+	r := e.do("amara.okafor", "POST", url, map[string]any{}, map[string]string{"If-Match": "99"})
 	require.Equal(t, 412, r.Status)
 	require.Equal(t, "stale_version", r.JSON(t)["type"])
-	r = e.do("emmanuel.kabila", "POST", url, map[string]any{"revision_hash": "nope"}, map[string]string{"If-Match": ver(d)})
+	r = e.do("amara.okafor", "POST", url, map[string]any{"revision_hash": "nope"}, map[string]string{"If-Match": ver(d)})
 	require.Equal(t, 412, r.Status)
 	require.Equal(t, "stale_revision", r.JSON(t)["type"])
-	r = e.do("emmanuel.kabila", "POST", url, map[string]any{}, map[string]string{"no-key": "1", "If-Match": ver(d)})
+	r = e.do("amara.okafor", "POST", url, map[string]any{}, map[string]string{"no-key": "1", "If-Match": ver(d)})
 	require.Equal(t, 422, r.Status)
-	r = e.do("emmanuel.kabila", "POST", url, map[string]any{}, nil)
+	r = e.do("amara.okafor", "POST", url, map[string]any{}, nil)
 	require.Equal(t, 428, r.Status, "If-Match is required")
 }
 
@@ -233,10 +233,10 @@ func TestRejectWithoutReason(t *testing.T) {
 	d := e.newRequest("lucas.mbeki", nil)
 	step := pendingStep(t, d)
 	url := "/api/v1/approvals/" + step["id"].(string) + "/reject"
-	r := e.do("emmanuel.kabila", "POST", url, map[string]any{"reason": ""}, map[string]string{"If-Match": ver(d)})
+	r := e.do("amara.okafor", "POST", url, map[string]any{"reason": ""}, map[string]string{"If-Match": ver(d)})
 	require.Equal(t, 422, r.Status)
 	require.Equal(t, "reason_required", r.JSON(t)["type"])
-	r = e.do("emmanuel.kabila", "POST", url, map[string]any{"reason": "Not this quarter"}, map[string]string{"If-Match": ver(d)})
+	r = e.do("amara.okafor", "POST", url, map[string]any{"reason": "Not this quarter"}, map[string]string{"If-Match": ver(d)})
 	require.Equal(t, 200, r.Status, string(r.Raw))
 	got := e.do("lucas.mbeki", "GET", "/api/v1/requests/"+d["id"].(string), nil, nil).JSON(t)
 	require.Equal(t, "rejected", got["status"])
@@ -247,7 +247,7 @@ func TestSensitiveRequestsAreHiddenInTheAPI(t *testing.T) {
 	e := newEnv(t)
 	d := e.newRequest("lucas.mbeki", func(b map[string]any) { b["sensitive"] = true; b["title"] = "Severance advice for a site manager" })
 	id := d["id"].(string)
-	for who, want := range map[string]int{"lucas.mbeki": 200, "emmanuel.kabila": 200, "tom.becker": 200, "nadia.frost": 200,
+	for who, want := range map[string]int{"lucas.mbeki": 200, "amara.okafor": 200, "tom.becker": 200, "nadia.frost": 200,
 		"priya.nair": 404, "karim.saleh": 404, "elena.petrova": 404, "hassan.idris": 404} {
 		r := e.do(who, "GET", "/api/v1/requests/"+id, nil, nil)
 		require.Equal(t, want, r.Status, "%s: %.200s", who, string(r.Raw))
@@ -275,7 +275,7 @@ func TestAuditVerifyAndTamperDemo(t *testing.T) {
 	e := newEnv(t)
 	d := e.newRequest("lucas.mbeki", nil)
 	step := pendingStep(t, d)
-	r := e.do("emmanuel.kabila", "POST", "/api/v1/approvals/"+step["id"].(string)+"/approve", map[string]any{}, map[string]string{"If-Match": ver(d)})
+	r := e.do("amara.okafor", "POST", "/api/v1/approvals/"+step["id"].(string)+"/approve", map[string]any{}, map[string]string{"If-Match": ver(d)})
 	require.Equal(t, 200, r.Status, string(r.Raw))
 	v := e.do("elena.petrova", "GET", "/api/v1/audit/verify", nil, nil).JSON(t)
 	require.Equal(t, true, v["ok"])

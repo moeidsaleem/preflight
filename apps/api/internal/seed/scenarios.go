@@ -52,7 +52,7 @@ func (h *History) Plan() {
 	h.Case("chantal.mukendi", 16).Draft("SITE_EQ", h.local(4300, "CDF"), "Flotation cell spares for the Kolwezi plant", vendor("Metso Outotec")).Quote("Metso", h.local(4300, "CDF")).After(2).Submit().
 		After(6).Approve("amara.okafor").After(10)
 	h.Case("lucas.mbeki", 15).Draft("SITE_EQ", h.local(9800, "CDF"), "Thickener rake drive replacement, Lubumbashi", vendor("FLSmidth")).Quote("FLSmidth", h.local(9800, "CDF")).After(1).Submit().
-		After(3).Approve("emmanuel.kabila").After(20).Approve("nadia.frost")
+		After(3).Approve("amara.okafor").After(20).Approve("nadia.frost")
 	h.Case("daniel.reyes", 14).Draft("IT_SW", usd(750), "Kolwezi plant connectivity: satellite backhaul, 24 months", h.proj("KOLWEZI-NET"), vendor("Starlink Business"), months(24, true), desc("USD 750 a month")).
 		Quote("Starlink Business", usd(18000)).After(1).Submit().After(8).Approve("nadia.frost")
 	h.Case("noor.siddiqui", 12).Draft("PRO", usd(1900), "Immigration filings for two transferred engineers", vendor("Gulf Visa Services")).Quote("Gulf Visa", usd(1900)).After(1).Submit().After(5).Approve("fatima.alzaabi")
@@ -107,14 +107,14 @@ func (h *History) Plan() {
 		After(24).Revise(usd(5040), "Vendor added the extended retention add-on (+5%)").After(6).Acknowledge("tom.becker")
 	h.Case("sam.okafor", 6).Draft("IT_HW", usd(2000), "Network cabling for the Kolwezi office", vendor("Datacom Africa")).Quote("Datacom", usd(2000)).After(1).Submit().After(2).Approve("daniel.reyes").
 		After(20).Revise(usd(2150), "Extra cable run needed for the second floor (+7.5%)").After(5)
-	h.Case("lucas.mbeki", 2.0).Draft("PRO", usd(4000), "Assay laboratory audit", vendor("Intertek"), noQuote("Fixed tariff, no quote issued")).After(1).Submit().After(2).Approve("emmanuel.kabila").
+	h.Case("lucas.mbeki", 2.0).Draft("PRO", usd(4000), "Assay laboratory audit", vendor("Intertek"), noQuote("Fixed tariff, no quote issued")).After(1).Submit().After(2).Approve("amara.okafor").
 		After(30).Revise(usd(6400), "Scope widened to include the second laboratory (+60%)").After(4)
 	h.Case("chantal.mukendi", 8).Draft("TRAIN", usd(2500), "Hydrometallurgy short course", vendor("Wits Plus")).Quote("Wits Plus", usd(2500)).After(1).Submit().After(2).Approve("amara.okafor").
 		After(30).Revise(usd(2200), "Course moved online, lower fee").After(3)
 
 	// ---- changes requested and rejected ----
 	h.Case("leila.haddad", 3).Draft("IT_HW", h.local(5400, "CDF"), "Server for the Lubumbashi lab", vendor("HP Enterprise"), noQuote("Quote to follow from the supplier")).After(1).Submit().
-		After(2).SendBack("emmanuel.kabila", "Please attach the supplier quote before this goes to IT")
+		After(2).SendBack("amara.okafor", "Please attach the supplier quote before this goes to IT")
 	h.Case("grace.kimaro", 3.5).Draft("MKT", h.local(900, "TZS"), "Branded hi-vis vests for the dispatch team", vendor("Safety First DAR")).Quote("Safety First", h.local(900, "TZS")).After(1).Submit().
 		After(2).SendBack("priya.nair", "Which cost centre should this sit under?")
 	h.Case("zainab.ali", 19).Draft("MKT", usd(3500), "Sponsored dinner at the commodities summit", vendor("Summit Events")).Quote("Summit Events", usd(3500)).After(1).Submit().
@@ -129,7 +129,7 @@ func (h *History) Plan() {
 	// ---- withdrawn, cancelled, drafts ----
 	h.Case("chantal.mukendi", 9.5).Draft("OTHER", h.local(600, "CDF"), "Office plants and furniture, Kolwezi", vendor("Kolwezi Furnishers")).After(1).Submit().After(10).Withdraw("Handled from petty cash instead")
 	h.Case("baraka.mushi", 8.5).Draft("FAC", h.local(2000, "TZS"), "Container office repaint", vendor("Colour Works")).After(1).Withdraw("Not needed after all")
-	h.Case("lucas.mbeki", 18).Draft("SITE_EQ", h.local(3000, "CDF"), "Spare pump set", vendor("Grundfos Africa")).Quote("Grundfos", h.local(3000, "CDF")).After(1).Submit().After(2).Approve("emmanuel.kabila").After(3).Cancel("lucas.mbeki", "Supplier discontinued the model; ordering a replacement under a new request")
+	h.Case("lucas.mbeki", 18).Draft("SITE_EQ", h.local(3000, "CDF"), "Spare pump set", vendor("Grundfos Africa")).Quote("Grundfos", h.local(3000, "CDF")).After(1).Submit().After(2).Approve("amara.okafor").After(3).Cancel("lucas.mbeki", "Supplier discontinued the model; ordering a replacement under a new request")
 	h.Case("layla.hussain", 23).Draft("TRAIN", usd(1200), "IFRS update seminar", vendor("ACCA Gulf")).Quote("ACCA Gulf", usd(1200)).After(1).Submit().After(2).Approve("tom.becker").After(4).Cancel("layla.hussain", "Seminar postponed to March")
 	h.Case("sofia.marin", 0.4).Draft("TRAIN", usd(800), "Excel modelling workshop", vendor("FinPro Training"))
 	h.Case("zainab.ali", 0.3).Draft("TRAVEL", h.local(1900, "AED"), "Dubai to Nairobi trading mission, flights", h.proj("NBO-MISSION"), vendor("Emirates Corporate"))
@@ -140,8 +140,8 @@ func (h *History) Plan() {
 	h.Case("dev.kapoor", 0.8).Draft("IT_SW", usd(9600), "Observability platform for Atlas, annual", h.proj("ATLAS"), vendor("Datadog"), months(12, false)).Quote("Datadog", usd(9600)).After(0.1).Submit().After(0.2).Approve("daniel.reyes")
 	h.Case("thandi.nkosi", 0.7).Draft("SITE_EQ", h.local(5600, "ZAR"), "Gas detectors for the Johannesburg workshop", vendor("Draeger SA")).Quote("Draeger", h.local(5600, "ZAR")).After(0.1).Submit().After(0.2).Approve("priya.nair")
 	h.Case("hassan.idris", 0.6).Draft("TRAVEL", usd(14200), "Commodity conference, Singapore: team of three", h.proj("NBO-MISSION"), vendor("Executive Travel Gulf")).Quote("Executive Travel", usd(14200)).After(0.1).Submit().After(0.2).Approve("joseph.mwangi")
-	h.Case("emmanuel.kabila", 0.5).Draft("PRO", usd(7800), "Environmental permit renewal support", vendor("Greenline Consulting")).Quote("Greenline", usd(7800)).After(0.1).Submit()
-	h.Case("lucas.mbeki", 0.45).Draft("TRAIN", h.local(1100, "CDF"), "First aid certification for six operators", vendor("Red Cross DRC")).Quote("Red Cross", h.local(1100, "CDF")).After(0.1).Submit().After(0.05).Open("emmanuel.kabila")
+	h.Case("amara.okafor", 0.5).Draft("PRO", usd(7800), "Environmental permit renewal support", vendor("Greenline Consulting")).Quote("Greenline", usd(7800)).After(0.1).Submit()
+	h.Case("lucas.mbeki", 0.45).Draft("TRAIN", h.local(1100, "CDF"), "First aid certification for six operators", vendor("Red Cross DRC")).Quote("Red Cross", h.local(1100, "CDF")).After(0.1).Submit().After(0.05).Open("amara.okafor")
 	h.Case("noor.siddiqui", 0.35).Draft("TRAIN", usd(1650), "HR analytics course", vendor("People Analytics Institute")).Quote("PAI", usd(1650)).After(0.1).Submit()
 	h.Case("tom.becker", 0.3).Draft("PRO", usd(6400), "External audit preparation support", vendor("Crowe Gulf")).Quote("Crowe", usd(6400)).After(0.1).Submit()
 	h.Case("mia.fontaine", 0.25).Draft("PRO", usd(3300), "Sanctions screening tool, annual", vendor("Dow Jones Risk")).Quote("Dow Jones", usd(3300)).After(0.1).Submit()

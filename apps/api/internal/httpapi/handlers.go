@@ -134,21 +134,25 @@ type demoPerson struct {
 }
 
 var demoStories = map[string]string{
-	"nadia.frost":     "COO. Approves the big ones. Priya reports to her, so she is never asked twice. Omar covers while she is away.",
-	"tom.becker":      "Head of Finance. Sees everything approved, invoiced and paid. Acknowledges small revisions, records payment.",
-	"daniel.reyes":    "Technology Lead and the IT approver. Every IT request passes him, whatever the amount.",
-	"omar.haddad":     "Chief of Staff. On Nadia's cover list: decides on her behalf while she is away.",
-	"priya.nair":      "Director of Operations, reports to the COO. Raise a large request and watch one approval cover both steps.",
-	"leila.haddad":    "Site administrator in Lubumbashi, pays in Congolese francs. Raise an IT request with a quote.",
-	"lucas.mbeki":     "Process engineer in Lubumbashi. A plain requester: raise, track, revise after approval.",
-	"hassan.idris":    "Commodity trader in Dubai. Try a trip with colleagues, or split a purchase to see it flagged.",
-	"emmanuel.kabila": "Site manager in Lubumbashi. First approver for Leila and Lucas; approve on the phone.",
-	"fatima.alzaabi":  "Head of People. Raise a sensitive request and see who cannot read it.",
-	"karim.saleh":     "Administrator. Policy versions, categories, people and roles, dead letters, cover list.",
-	"elena.petrova":   "Internal auditor. Search the audit log, verify the hash chain, export the CSV.",
+	"nadia.frost":    "COO. Approves the big ones. Priya reports to her, so she is never asked twice. Omar covers while she is away.",
+	"tom.becker":     "Head of Finance. Sees everything approved, invoiced and paid. Acknowledges small revisions, records payment.",
+	"daniel.reyes":   "Technology Lead and the IT approver. Every IT request passes him, whatever the amount.",
+	"omar.haddad":    "Chief of Staff. On Nadia's cover list: decides on her behalf while she is away.",
+	"priya.nair":     "Director of Operations, reports to the COO. Raise a large request and watch one approval cover both steps.",
+	"leila.haddad":   "Site administrator in Lubumbashi, pays in Congolese francs. Raise an IT request with a quote.",
+	"lucas.mbeki":    "Process engineer in Lubumbashi. A plain requester: raise, track, revise after approval.",
+	"hassan.idris":   "Commodity trader in Dubai. Try a trip with colleagues, or split a purchase to see it flagged.",
+	"amara.okafor":   "Site manager for Katanga (Lubumbashi and Kolwezi). First approver for Leila and Lucas; approve on the phone.",
+	"sofia.marin":    "Finance analyst. Records invoices and payments; cannot pay a request she raised herself.",
+	"joseph.mwangi":  "Country lead, Kenya, and head of Trading. Approves the traders; owns the Mining Indaba trip.",
+	"grace.kimaro":   "Logistics coordinator in Dar es Salaam, pays in shillings. Raise freight and see the rate locked in dollars.",
+	"mia.fontaine":   "Compliance officer. A second head of department to check what each head can see.",
+	"fatima.alzaabi": "Head of People. Raise a sensitive request and see who cannot read it.",
+	"karim.saleh":    "Administrator. Policy versions, categories, people and roles, dead letters, cover list.",
+	"elena.petrova":  "Internal auditor. Search the audit log, verify the hash chain, export the CSV.",
 }
 
-var demoOrder = []string{"nadia.frost", "tom.becker", "daniel.reyes", "omar.haddad", "priya.nair", "leila.haddad", "lucas.mbeki", "emmanuel.kabila", "hassan.idris", "fatima.alzaabi", "karim.saleh", "elena.petrova"}
+var demoOrder = []string{"nadia.frost", "tom.becker", "daniel.reyes", "omar.haddad", "priya.nair", "leila.haddad", "lucas.mbeki", "amara.okafor", "hassan.idris", "grace.kimaro", "joseph.mwangi", "fatima.alzaabi", "mia.fontaine", "sofia.marin", "karim.saleh", "elena.petrova"}
 
 func (s *Server) demoPeople(c fiber.Ctx) error {
 	if !s.Cfg.DemoMode {
