@@ -88,6 +88,7 @@ var EventTypes = []string{
 	cloudevent.ChangesRequested, cloudevent.AmountRevised, cloudevent.RequestApproved, cloudevent.InvoiceMatched,
 	cloudevent.PaymentRecorded, cloudevent.ApprovalOverdue, cloudevent.DelegationStarted, cloudevent.DelegationEnded,
 	cloudevent.UserDeprovisioned, cloudevent.RenewalRequestMade,
+	cloudevent.RequestWithdrawn, cloudevent.RequestCancelled,
 }
 
 type settings struct {

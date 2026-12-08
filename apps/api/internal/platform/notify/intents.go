@@ -60,6 +60,8 @@ func (n *Notifier) intentsFor(ctx context.Context, ev cloudevent.Event) ([]Inten
 		return n.onDelegation(ctx, ev, true)
 	case cloudevent.UserDeprovisioned:
 		return n.onDeprovisioned(ctx, ev)
+	case cloudevent.RequestWithdrawn, cloudevent.RequestCancelled:
+		return n.onEnded(ctx, ev)
 	case cloudevent.RenewalRequestMade:
 		return n.onRenewal(ctx, ev)
 	}
@@ -433,4 +435,38 @@ func (n *Notifier) onRenewal(ctx context.Context, ev cloudevent.Event) ([]Intent
 		Subject: fmt.Sprintf("Renewal due: %s", r.Title), Preheader: "A renewal request is ready for you to review and submit.",
 		Heading: "A renewal is coming up", Lines: []string{"This commitment renews on " + p.RenewalDate + ". A renewal request is ready as a draft. Check the amount and submit it before the renewal date."},
 		Facts: baseFacts(r), CTALabel: "Open draft", Footer: footerInfo}}}, nil
+}
+
+// onEnded tells the requester, and the approver the request was waiting on, that it was withdrawn or cancelled.
+func (n *Notifier) onEnded(ctx context.Context, ev cloudevent.Event) ([]Intent, error) {
+	var p cloudevent.RequestRef
+	if err := ev.Decode(&p); err != nil {
+		return nil, err
+	}
+	r, err := n.look.request(ctx, p.RequestID)
+	if err != nil {
+		return nil, err
+	}
+	verb, kind := "withdrawn", "withdrawn"
+	if ev.Type == cloudevent.RequestCancelled {
+		verb, kind = "cancelled", "cancelled"
+	}
+	actor, _ := n.look.user(ctx, p.ActorID)
+	by := actor.Name
+	if by == "" {
+		by = "Someone"
+	}
+	var approver string
+	_ = n.Pool.QueryRow(ctx, `SELECT approver_id::text FROM approval_steps WHERE request_id = $1 AND activated_at IS NOT NULL AND status IN ('pending','superseded') ORDER BY activated_at DESC, seq DESC LIMIT 1`, r.ID).Scan(&approver)
+	out := []Intent{{Kind: kind, RecipientID: r.RequesterID, RequestID: r.ID, Msg: Message{
+		Subject: fmt.Sprintf("Request %s: %s", verb, r.Number), Preheader: by + " " + verb + " " + r.Number,
+		Heading: "Your request was " + verb, Lines: []string{fmt.Sprintf("%s %s this request. No further approval is needed.", by, verb)},
+		Facts: baseFacts(r), CTALabel: "View request", Footer: footerInfo}}}
+	if approver != "" && approver != r.RequesterID {
+		out = append(out, Intent{Kind: kind + "_approver", RecipientID: approver, RequestID: r.ID, Msg: Message{
+			Subject: fmt.Sprintf("No decision needed: %s was %s", r.Number, verb), Preheader: r.Sentence(),
+			Heading: "A request waiting for you was " + verb, Lines: []string{r.Sentence(), "It was " + verb + ". You do not need to decide it."},
+			Facts: baseFacts(r), CTALabel: "View request", Footer: footerInfo}})
+	}
+	return out, nil
 }

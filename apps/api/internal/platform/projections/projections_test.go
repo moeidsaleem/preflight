@@ -91,3 +91,22 @@ func TestRequestMovingBackToDraftLeavesTheProjection(t *testing.T) {
 	require.Zero(t, testkit.Count(t, pool, `SELECT count(*) FROM spend_facts`))
 	_ = time.Now
 }
+
+func TestWithdrawnRequestLeavesProjectionAndClosedStaysCounted(t *testing.T) {
+	pool := dbtest.Pool(t)
+	org := testkit.SeedOrg(t, pool)
+	ctx := context.Background()
+	w := testkit.NewRequest(t, pool, org, org.Leila, org.CatIT, "in_review", 1000, "USD", 1, false)
+	c := testkit.NewRequest(t, pool, org, org.Leila, org.CatIT, "paid", 2000, "USD", 1, false)
+	in := bus.NewInline(bus.Options{Seen: bus.PGSeen{Pool: pool}})
+	in.Register(projections.BusConsumer(pool))
+	require.NoError(t, in.Publish(ctx, ev(t, cloudevent.RequestSubmitted, w)))
+	require.NoError(t, in.Publish(ctx, ev(t, cloudevent.PaymentRecorded, c)))
+	require.Equal(t, 2, testkit.Count(t, pool, `SELECT count(*) FROM spend_facts`))
+	testkit.Exec(t, pool, `UPDATE requests SET status='withdrawn' WHERE id=$1`, w.ID)
+	testkit.Exec(t, pool, `UPDATE requests SET status='closed' WHERE id=$1`, c.ID)
+	require.NoError(t, in.Publish(ctx, ev(t, cloudevent.RequestWithdrawn, w)))
+	require.NoError(t, in.Publish(ctx, ev(t, cloudevent.RequestClosed, c)))
+	require.Equal(t, 0, testkit.Count(t, pool, `SELECT count(*) FROM spend_facts WHERE request_id=$1`, w.ID), "withdrawn leaves the projection")
+	require.Equal(t, 1, testkit.Count(t, pool, `SELECT count(*) FROM spend_facts WHERE request_id=$1 AND status='closed'`, c.ID))
+}

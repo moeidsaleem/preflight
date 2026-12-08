@@ -342,3 +342,20 @@ func TestMailpitReceivesMultipartMail(t *testing.T) {
 	require.Contains(t, string(body), "Your approval is needed")
 	require.Contains(t, string(body), "plain body")
 }
+
+func TestWithdrawnAndCancelledTellRequesterAndCurrentApprover(t *testing.T) {
+	for _, typ := range []string{cloudevent.RequestWithdrawn, cloudevent.RequestCancelled} {
+		pool := dbtest.Pool(t)
+		org := testkit.SeedOrg(t, pool)
+		mail := &fakeMailer{}
+		n := notify.New(notify.Notifier{Pool: pool, Mailer: mail, Teams: &fakeTeams{}, Cfg: notify.Config{PublicURL: "https://x"}})
+		req := testkit.NewRequest(t, pool, org, org.Leila, org.CatIT, "withdrawn", 100000, "USD", 1, false)
+		testkit.AddStep(t, pool, req, 1, "line_manager", org.Mia, "approved", time.Now().Add(-2*time.Hour))
+		testkit.AddStep(t, pool, req, 2, "it", org.Daniel, "superseded", time.Now().Add(-time.Hour)) // core supersedes the open step on withdraw
+		ev := testkit.Event(t, typ, req.ID, map[string]any{"request_id": req.ID, "number": req.Number, "actor_id": org.Leila})
+		require.NoError(t, n.Handle(context.Background(), ev))
+		require.NoError(t, n.Handle(context.Background(), ev))
+		require.ElementsMatch(t, []string{"leila.kabila@orvane.example", "daniel.reyes@orvane.example"}, mail.to(), typ)
+		require.Equal(t, 0, testkit.Count(t, pool, `SELECT count(*) FROM action_tokens`), "nothing to act on")
+	}
+}

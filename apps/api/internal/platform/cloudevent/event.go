@@ -36,12 +36,16 @@ const (
 	UserProvisioned    = "com.orvane.preflight.directory.user_provisioned.v1"
 	UserDeprovisioned  = "com.orvane.preflight.directory.user_deprovisioned.v1"
 	RenewalRequestMade = "com.orvane.preflight.request.renewal_created.v1"
+	RequestWithdrawn   = "com.orvane.preflight.request.withdrawn.v1"
+	RequestCancelled   = "com.orvane.preflight.request.cancelled.v1"
+	RequestClosed      = "com.orvane.preflight.request.closed.v1"
 )
 
 // RequestEventTypes are the events that concern one request (projector, SSE).
 var RequestEventTypes = []string{
 	RequestSubmitted, StepActivated, StepApproved, StepRejected, ChangesRequested, AmountRevised,
 	RequestApproved, InvoiceAttached, InvoiceMatched, PaymentRecorded, ApprovalOverdue, RenewalRequestMade,
+	RequestWithdrawn, RequestCancelled, RequestClosed,
 }
 
 // AllTypes is every type the platform consumes.

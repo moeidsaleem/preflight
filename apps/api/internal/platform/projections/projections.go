@@ -24,14 +24,14 @@ SELECT f.id, f.status, f.department_id, f.site_id, f.project_id, p.kind, f.categ
        f.total_usd_minor, f.paid_usd_minor, f.submitted_at, f.approved_at, f.paid_at,
        date_trunc('month', COALESCE(f.approved_at, f.submitted_at, f.created_at))::date
 FROM request_facts f LEFT JOIN projects p ON p.id = f.project_id
-WHERE f.id = $1 AND f.status <> 'draft'
+WHERE f.id = $1 AND f.status NOT IN ('draft','withdrawn','cancelled')
 ON CONFLICT (request_id) DO UPDATE SET
   status = EXCLUDED.status, department_id = EXCLUDED.department_id, site_id = EXCLUDED.site_id, project_id = EXCLUDED.project_id,
   project_kind = EXCLUDED.project_kind, category_id = EXCLUDED.category_id, requester_id = EXCLUDED.requester_id, sensitive = EXCLUDED.sensitive,
   currency = EXCLUDED.currency, total_usd_minor = EXCLUDED.total_usd_minor, paid_usd_minor = EXCLUDED.paid_usd_minor,
   submitted_at = EXCLUDED.submitted_at, approved_at = EXCLUDED.approved_at, paid_at = EXCLUDED.paid_at, month = EXCLUDED.month`
 
-// Refresh recomputes one request's fact row (and removes it when the request is back to draft or gone).
+// Refresh recomputes one request's fact row (and removes it when the request is back to draft, withdrawn, cancelled or gone).
 func Refresh(ctx context.Context, tx pgx.Tx, requestID string) error {
 	tag, err := tx.Exec(ctx, refreshSQL, requestID)
 	if err != nil {

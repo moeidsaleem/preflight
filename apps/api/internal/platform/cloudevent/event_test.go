@@ -36,3 +36,11 @@ func TestSubjectsAndEnvelope(t *testing.T) {
 	_, err = cloudevent.Unmarshal([]byte(`{"type":"x","subject":"y"}`))
 	require.Error(t, err)
 }
+
+func TestEndedEventsAreRequestEvents(t *testing.T) {
+	for _, typ := range []string{cloudevent.RequestWithdrawn, cloudevent.RequestCancelled, cloudevent.RequestClosed} {
+		require.Contains(t, cloudevent.RequestEventTypes, typ)
+		require.Contains(t, cloudevent.AllTypes, typ)
+	}
+	require.Equal(t, "com.orvane.preflight.request.withdrawn.v1", cloudevent.RequestWithdrawn)
+}
