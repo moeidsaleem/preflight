@@ -30,5 +30,6 @@ export const isMobile = (page: Page) => (page.viewportSize()?.width ?? 1440) < 6
 
 /** On the phone the account block lives behind the "More" button. */
 export async function openAccountMenu(page: Page) {
-  if (isMobile(page)) await page.getByRole("button", { name: "More" }).click();
+  if (await page.getByTestId("user-menu").first().isVisible()) return;
+  await page.getByRole("button", { name: "More" }).click();
 }

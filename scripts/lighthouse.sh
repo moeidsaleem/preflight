@@ -6,8 +6,9 @@ cd "$(dirname "$0")/.."
 BASE_URL="${BASE_URL:-http://localhost:8088}"
 OUT="docs/lighthouse"; mkdir -p "$OUT"
 STAMP=$(date +%Y%m%d-%H%M)
-PAGES=("signin:/" "docs:/docs/")
-[ -n "${LH_COOKIE:-}" ] && PAGES+=("home:/" "approvals:/approvals" "dashboard:/dashboard")
+PAGES=("signin:/sign-in" "docs:/docs/")
+LH_COOKIE="${LH_COOKIE:-$(node scripts/lighthouse-cookie.mjs "${LH_USER:-nadia.frost}" 2>/dev/null || true)}"
+[ -n "$LH_COOKIE" ] && PAGES+=("home:/" "inbox:/inbox" "dashboard:/dashboard" "finance:/finance")
 for entry in "${PAGES[@]}"; do
   name="${entry%%:*}"; path="${entry#*:}"
   extra=(); [ -n "${LH_COOKIE:-}" ] && [ "$name" != signin ] && [ "$name" != docs ] && extra=(--extra-headers "{\"Cookie\":\"$LH_COOKIE\"}")
