@@ -11,7 +11,7 @@ test("offline approval replays once", async ({ page, context }, info) => {
   const mgrName = d.steps.find((s: Json) => s.status === "pending").approver.display_name;
   const handle = (await a.users()).find((u) => u.display_name === mgrName)!.email.split("@")[0];
   await signIn(page, handle);
-  await page.goto("/approvals");
+  await page.goto("/inbox");
   const card = page.getByTestId("approval-card").filter({ hasText: d.number }).first();
   await expect(card).toBeVisible();
   await page.waitForTimeout(1500); // service worker settles

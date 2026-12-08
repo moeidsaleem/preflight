@@ -17,7 +17,7 @@ test("manager approves with slide-to-approve; the rail moves on", async ({ page 
   const mgrName = d.steps.find((s: Json) => s.status === "pending").approver.display_name;
   const handle = (await a.users()).find((u) => u.display_name === mgrName)!.email.split("@")[0];
   await signIn(page, handle);
-  await page.goto(`/approvals`);
+  await page.goto(`/inbox`);
   const card = page.getByTestId("approval-card").filter({ hasText: d.number }).first();
   await expect(card).toBeVisible();
   await expect(card.getByTestId("consequence-line")).toContainText(/Takes|to USD|of/i);
@@ -48,7 +48,7 @@ test("reject needs a reason; the requester sees it", async ({ page }, info) => {
   const mgrName = d.steps.find((s: Json) => s.status === "pending").approver.display_name;
   const handle = (await a.users()).find((u) => u.display_name === mgrName)!.email.split("@")[0];
   await signIn(page, handle);
-  await page.goto(`/approvals`);
+  await page.goto(`/inbox`);
   const card = page.getByTestId("approval-card").filter({ hasText: d.number }).first();
   await card.getByTestId("reject-button").click();
   await page.getByTestId("reject-confirm").click();
@@ -62,7 +62,7 @@ test("reject needs a reason; the requester sees it", async ({ page }, info) => {
 test("swipe deck ends with All clear when nothing is waiting", async ({ page }, info) => {
   test.skip(!isMobile(page), "deck is the 390px layout");
   await signIn(page, "elena.petrova");
-  await page.goto("/approvals");
+  await page.goto("/inbox");
   await expect(page.getByTestId("all-clear")).toBeVisible();
   await shot(page, "04-all-clear", info);
 });

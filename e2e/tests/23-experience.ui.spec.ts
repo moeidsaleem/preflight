@@ -48,7 +48,7 @@ test("Arabic switches to RTL and the slider direction flips", async ({ page }, i
   await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
   await expect(page.locator("html")).toHaveAttribute("lang", "ar");
   await shot(page, "23-home-rtl", info);
-  await page.goto("/approvals");
+  await page.goto("/inbox");
   const slide = page.getByTestId("slide-track").first();
   if (await slide.count()) await expect(slide).toHaveAttribute("data-direction", "rtl");
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth);
@@ -58,7 +58,7 @@ test("Arabic switches to RTL and the slider direction flips", async ({ page }, i
 test("key screens render without console errors or 5xx", async ({ page }, info) => {
   const errors = watchConsole(page);
   await signIn(page, "nadia.frost");
-  for (const p of ["/", "/requests", "/approvals", "/dashboard", "/projects", "/delegation", "/finance", "/audit", "/admin", "/demo"]) {
+  for (const p of ["/", "/requests", "/inbox", "/dashboard", "/projects", "/delegation", "/finance", "/audit", "/admin", "/demo"]) {
     await page.goto(p); await page.waitForLoadState("networkidle");
     await expect(page.locator("main")).toBeVisible();
   }
