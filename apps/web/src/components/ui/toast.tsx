@@ -2,7 +2,7 @@ import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
 import { useSyncExternalStore } from 'react'
 import { Check, TriangleAlert, X } from 'lucide-react'
 
-export interface ToastItem { id: number; title: string; body?: string; kind: 'ok' | 'error' | 'info'; duration: number; action?: { label: string; onClick: () => void } }
+export interface ToastItem { id: number; testId?: string; title: string; body?: string; kind: 'ok' | 'error' | 'info'; duration: number; action?: { label: string; onClick: () => void } }
 let items: ToastItem[] = []
 let n = 0
 const subs = new Set<() => void>()
@@ -44,6 +44,7 @@ function ToastView({ t, reduce }: { t: ToastItem; reduce: boolean }) {
       exit={{ opacity: 0, transition: { duration: 0.15 } }}
       transition={{ type: 'spring', stiffness: 500, damping: 36 }}
       role={t.kind === 'error' ? 'alert' : 'status'}
+      data-testid={t.testId}
       className="pointer-events-auto relative w-full max-w-sm overflow-hidden rounded-md border border-line-strong bg-ink text-bg shadow-[var(--shadow-float)]"
       onAnimationComplete={() => undefined}
     >

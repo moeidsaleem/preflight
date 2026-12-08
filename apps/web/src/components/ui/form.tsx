@@ -29,10 +29,10 @@ export function Field({ label, hint, error, children, htmlFor, className }: { la
 
 export interface Option { value: string; label: string; hint?: string }
 
-export function Select({ value, onValueChange, options, placeholder, id, 'aria-label': ariaLabel, className, disabled }: { value: string; onValueChange: (v: string) => void; options: Option[]; placeholder?: string; id?: string; 'aria-label'?: string; className?: string; disabled?: boolean }) {
+export function Select({ value, onValueChange, options, placeholder, id, 'aria-label': ariaLabel, className, disabled, testId }: { testId?: string; value: string; onValueChange: (v: string) => void; options: Option[]; placeholder?: string; id?: string; 'aria-label'?: string; className?: string; disabled?: boolean }) {
   return (
     <RSelect.Root value={value || undefined} onValueChange={onValueChange} disabled={disabled}>
-      <RSelect.Trigger id={id} aria-label={ariaLabel} className={cn(fieldBase, 'inline-flex h-10 items-center justify-between gap-2 max-md:h-11 data-[placeholder]:text-muted', className)}>
+      <RSelect.Trigger id={id} data-testid={testId} aria-label={ariaLabel} className={cn(fieldBase, 'inline-flex h-10 items-center justify-between gap-2 max-md:h-11 data-[placeholder]:text-muted', className)}>
         <RSelect.Value placeholder={placeholder ?? 'Select'} />
         <RSelect.Icon><ChevronDown size={14} strokeWidth={1.5} /></RSelect.Icon>
       </RSelect.Trigger>
@@ -53,7 +53,7 @@ export function Select({ value, onValueChange, options, placeholder, id, 'aria-l
   )
 }
 
-export function Combobox({ value, onValueChange, options, placeholder, searchPlaceholder = 'Search', emptyText = 'No match', id, 'aria-label': ariaLabel, className }: { value: string; onValueChange: (v: string) => void; options: Option[]; placeholder?: string; searchPlaceholder?: string; emptyText?: string; id?: string; 'aria-label'?: string; className?: string }) {
+export function Combobox({ value, onValueChange, options, placeholder, searchPlaceholder = 'Search', emptyText = 'No match', id, 'aria-label': ariaLabel, className, testId }: { testId?: string; value: string; onValueChange: (v: string) => void; options: Option[]; placeholder?: string; searchPlaceholder?: string; emptyText?: string; id?: string; 'aria-label'?: string; className?: string }) {
   const [open, setOpen] = useState(false)
   const [q, setQ] = useState('')
   const listId = useId()
@@ -61,7 +61,7 @@ export function Combobox({ value, onValueChange, options, placeholder, searchPla
   const current = options.find((o) => o.value === value)
   return (
     <Popover.Root open={open} onOpenChange={(o) => { setOpen(o); if (!o) setQ('') }}>
-      <Popover.Trigger id={id} role="combobox" aria-expanded={open} aria-controls={listId} aria-label={ariaLabel} className={cn(fieldBase, 'inline-flex h-10 items-center justify-between gap-2 text-start max-md:h-11', !current && 'text-muted', className)}>
+      <Popover.Trigger id={id} data-testid={testId} role="combobox" aria-expanded={open} aria-controls={listId} aria-label={ariaLabel} className={cn(fieldBase, 'inline-flex h-10 items-center justify-between gap-2 text-start max-md:h-11', !current && 'text-muted', className)}>
         <span className="truncate">{current?.label ?? placeholder ?? 'Select'}</span>
         <ChevronDown size={14} strokeWidth={1.5} />
       </Popover.Trigger>
@@ -89,9 +89,9 @@ export function Combobox({ value, onValueChange, options, placeholder, searchPla
   )
 }
 
-export function Toggle({ checked, onCheckedChange, label, id }: { checked: boolean; onCheckedChange: (v: boolean) => void; label: string; id?: string }) {
+export function Toggle({ checked, onCheckedChange, label, id, testId }: { testId?: string; checked: boolean; onCheckedChange: (v: boolean) => void; label: string; id?: string }) {
   return (
-    <Switch.Root id={id} checked={checked} onCheckedChange={onCheckedChange} aria-label={label} className="relative h-5 w-9 shrink-0 rounded-sm border border-line-strong bg-surface-2 transition-colors data-[state=checked]:border-accent data-[state=checked]:bg-accent">
+    <Switch.Root id={id} data-testid={testId} checked={checked} onCheckedChange={onCheckedChange} aria-label={label} className="relative h-5 w-9 shrink-0 rounded-sm border border-line-strong bg-surface-2 transition-colors data-[state=checked]:border-accent data-[state=checked]:bg-accent">
       <Switch.Thumb className="block size-3.5 translate-x-0.5 rounded-[2px] bg-ink-2 transition-transform data-[state=checked]:translate-x-[18px] data-[state=checked]:bg-on-accent rtl:-translate-x-0.5 rtl:data-[state=checked]:-translate-x-[18px]" />
     </Switch.Root>
   )

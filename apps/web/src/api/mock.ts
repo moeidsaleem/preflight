@@ -208,7 +208,7 @@ function finishBrief(d: T.RequestDetail) {
     d.consequence = `Takes ${d.category.name} on ${p.name} to USD ${Math.round(after / 100).toLocaleString('en-US')} of ${Math.round(p.budget_usd_minor / 100).toLocaleString('en-US')}`
   } else d.consequence = `Adds USD ${Math.round(d.total_usd_minor / 100).toLocaleString('en-US')} to ${d.category.name}`
   const checks = [
-    { label: 'Within policy route', ok: true, detail: 'Route built from policy version ' + (d.policy_version ?? 1) },
+    { label: 'Route follows policy', ok: true, detail: 'Policy version ' + (d.policy_version ?? 1) },
     { label: 'Quote attached', ok: d.attachments.some((a) => a.kind === 'quote') || !!d.revision.no_quote_reason, detail: d.revision.no_quote_reason ?? '' },
     { label: 'No split purchase detected', ok: !d.split_flag },
   ]

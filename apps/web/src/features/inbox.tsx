@@ -1,7 +1,8 @@
 import { Link } from '@tanstack/react-router'
 import { Check, ChevronLeft, ChevronRight, FileText } from 'lucide-react'
 import { AnimatePresence, motion, useReducedMotion, type PanInfo } from 'motion/react'
-import { useEffect, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
+import { useIsMobile } from '@/lib/media'
 import { useApprovals } from '@/api/hooks'
 import type { ApprovalCard } from '@/api/types'
 import { RailPill } from '@/components/rail'
@@ -10,19 +11,8 @@ import { Amount, Avatar, PageHeader, RowsSkeleton } from '@/components/ui/data'
 import { useShortcuts } from '@/lib/shortcuts'
 import { useI18n } from '@/lib/i18n'
 import { cn } from '@/lib/cn'
-import { ConsequenceLine, RecommendationLine, RejectSheet, SlideToApprove, useApprove, useQueuedStepIds } from './decision'
+import { ConsequenceLine, RecommendationLine, RejectSheet, SlideToApprove, useApprove, useApproveFlow, useQueuedStepIds } from './decision'
 import { ProjectChip } from './parts'
-
-function useIsMobile() {
-  const [m, setM] = useState(() => window.matchMedia('(max-width: 767px)').matches)
-  useEffect(() => {
-    const q = window.matchMedia('(max-width: 767px)')
-    const h = () => setM(q.matches)
-    q.addEventListener('change', h)
-    return () => q.removeEventListener('change', h)
-  }, [])
-  return m
-}
 
 export default function Inbox() {
   const { t } = useI18n()
@@ -58,7 +48,7 @@ export function AllClear() {
 function CardBody({ card, compact }: { card: ApprovalCard; compact?: boolean }) {
   const r = card.request
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-4" data-testid="approval-card">
       <div className="flex items-start justify-between gap-3">
         <div className="flex min-w-0 items-center gap-2.5"><Avatar name={r.requester.display_name} size={32} /><div className="min-w-0"><p className="truncate text-[14px] font-medium">{r.requester.display_name}</p><p className="num text-[12px] text-muted">{r.number}{card.on_behalf_of ? ` · on behalf of ${card.on_behalf_of.display_name}` : ''}</p></div></div>
         <RailPill rail={r.rail} status={r.status} />
@@ -119,7 +109,7 @@ function Deck({ cards }: { cards: ApprovalCard[] }) {
             <div className="mt-5 flex flex-col gap-2.5">
               <SlideToApprove key={card.step.id} requiresHold={card.requires_hold} onComplete={() => { approve(card, { hold: card.requires_hold }) }} />
               <div className="grid grid-cols-2 gap-2.5">
-                <Button variant="secondary" onClick={() => setRejecting(card)} className="h-11">Reject</Button>
+                <Button variant="secondary" onClick={() => setRejecting(card)} className="h-11" data-testid="reject-button">Reject</Button>
                 <Button asChild variant="secondary" className="h-11"><Link to="/requests/$id" params={{ id: card.request.id }}>Details</Link></Button>
               </div>
             </div>
@@ -134,13 +124,13 @@ function Deck({ cards }: { cards: ApprovalCard[] }) {
 function MasterDetail({ cards }: { cards: ApprovalCard[] }) {
   const [sel, setSel] = useState(cards[0]?.step.id)
   const [rejecting, setRejecting] = useState<ApprovalCard | null>(null)
-  const approve = useApprove()
+  const flow = useApproveFlow()
   const current = cards.find((c) => c.step.id === sel) ?? cards[0]!
   const idx = cards.findIndex((c) => c.step.id === current.step.id)
   useShortcuts({
     j: () => setSel(cards[Math.min(cards.length - 1, idx + 1)]!.step.id),
     k: () => setSel(cards[Math.max(0, idx - 1)]!.step.id),
-    a: () => approve(current, { hold: current.requires_hold }),
+    a: () => flow.start(current),
     r: () => setRejecting(current),
   }, !rejecting)
   return (
@@ -160,8 +150,8 @@ function MasterDetail({ cards }: { cards: ApprovalCard[] }) {
           <motion.div key={current.step.id} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.15 }} className="max-w-2xl">
             <CardBody card={current} />
             <div className="mt-6 flex flex-wrap items-center gap-3 border-t border-line pt-5">
-              <Button size="lg" onClick={() => approve(current, { hold: current.requires_hold })}><Check size={16} strokeWidth={2} />Approve <kbd className="num rounded-[2px] bg-on-accent/15 px-1 text-[11px]">A</kbd></Button>
-              <Button size="lg" variant="secondary" onClick={() => setRejecting(current)}>Reject <kbd className="num rounded-[2px] border border-line px-1 text-[11px]">R</kbd></Button>
+              <Button size="lg" onClick={() => flow.start(current)} data-testid="approve-button"><Check size={16} strokeWidth={2} />Approve <kbd className="num rounded-[2px] bg-on-accent/15 px-1 text-[11px]">A</kbd></Button>
+              <Button size="lg" variant="secondary" onClick={() => setRejecting(current)} data-testid="reject-button">Reject <kbd className="num rounded-[2px] border border-line px-1 text-[11px]">R</kbd></Button>
               <Button asChild size="lg" variant="ghost"><Link to="/requests/$id" params={{ id: current.request.id }}>Open request</Link></Button>
               {current.requires_hold && <span className="text-[12.5px] text-muted">Above the threshold: Approve asks you to confirm.</span>}
             </div>
@@ -169,6 +159,7 @@ function MasterDetail({ cards }: { cards: ApprovalCard[] }) {
         </AnimatePresence>
       </section>
       <RejectSheet card={rejecting} open={!!rejecting} onOpenChange={(o) => !o && setRejecting(null)} />
+      {flow.dialog}
     </div>
   )
 }

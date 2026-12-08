@@ -18,7 +18,7 @@ import { useI18n } from '@/lib/i18n'
 import { formatNumber, formatUsd, fromMinor, toMinor } from '@/lib/money'
 import { useShortcuts } from '@/lib/shortcuts'
 import { ago, formatDate, formatDateTime } from '@/lib/time'
-import { ConsequenceLine, RecommendationLine, RejectSheet, useApprove } from './decision'
+import { ConsequenceLine, RecommendationLine, RejectSheet, useApproveFlow } from './decision'
 import { ProjectChip } from './parts'
 
 const actionText: Record<string, string> = {
@@ -37,7 +37,7 @@ export default function Detail() {
 function DetailView({ d }: { d: RequestDetail }) {
   const { locale } = useI18n()
   const { data: me } = useMe()
-  const approve = useApprove()
+  const flow = useApproveFlow()
   const qc = useQueryClient()
   const [reject, setReject] = useState(false)
   const [revise, setRevise] = useState(false)
@@ -47,7 +47,7 @@ function DetailView({ d }: { d: RequestDetail }) {
   const card = useMemo<ApprovalCard | null>(() => (stepId && pendingStep ? { step: pendingStep, request: d, sentence: d.title, consequence: d.consequence, recommendation: d.recommendation ?? { verdict: 'within_policy', checks: [] }, requires_hold: d.total_usd_minor >= (me?.policy.hold_to_confirm_usd_minor ?? 500000), can_act: true } : null), [stepId, pendingStep, d, me])
   const ack = useAction(async (_: void, key) => api.acknowledge(d.id, { key, version: d.version }), { onSuccess: () => toast({ kind: 'ok', title: 'Revision acknowledged' }), onError: (e) => toast({ kind: 'error', title: 'Could not acknowledge', body: problemText(e) }) })
   const withdraw = useAction(async (_: void, key) => api.withdraw(d.id, 'Withdrawn by requester', { key, version: d.version }), { onSuccess: () => toast({ title: 'Request withdrawn' }), onError: (e) => toast({ kind: 'error', title: 'Could not withdraw', body: problemText(e) }) })
-  useShortcuts({ a: () => card && approve(card, { hold: card.requires_hold }), r: () => card && setReject(true) }, !!card && !reject)
+  useShortcuts({ a: () => card && flow.start(card), r: () => card && setReject(true) }, !!card && !reject)
   const total = d.total_usd_minor
   const locked = d.approved_revision_no ? d.revisions.find((r) => r.rev_no === d.approved_revision_no) : undefined
   return (
@@ -55,7 +55,7 @@ function DetailView({ d }: { d: RequestDetail }) {
       <header className="border-b border-line px-5 pb-6 pt-6 md:px-8">
         <div className="flex flex-wrap items-center gap-3 text-[13px] text-muted">
           <Link to="/requests" className="hover:text-ink">Requests</Link><span>/</span><span className="num">{d.number}</span>
-          <StatusBadge status={d.status} />
+          <span data-testid="request-status" data-status={d.status}><StatusBadge status={d.status} /></span>
           {d.split_flag && <Badge tone="warn" icon={<Flag size={11} />}>Possible split purchase</Badge>}
           {d.after_the_fact && <Badge tone="warn" icon={<ShieldAlert size={11} />}>After the fact</Badge>}
           {d.sensitive && <Badge tone="neutral">Sensitive</Badge>}
@@ -85,7 +85,7 @@ function DetailView({ d }: { d: RequestDetail }) {
               <ConsequenceLine text={d.consequence} className="bg-surface" />
             </div>
             <div className="flex gap-2">
-              <Button size="lg" onClick={() => approve(card, { hold: card.requires_hold })}><Check size={16} strokeWidth={2} />Approve <kbd className="num rounded-[2px] bg-on-accent/15 px-1 text-[11px] max-md:hidden">A</kbd></Button>
+              <Button size="lg" onClick={() => flow.start(card)}><Check size={16} strokeWidth={2} />Approve <kbd className="num rounded-[2px] bg-on-accent/15 px-1 text-[11px] max-md:hidden">A</kbd></Button>
               <Button size="lg" variant="secondary" onClick={() => setReject(true)}>Reject <kbd className="num rounded-[2px] border border-line px-1 text-[11px] max-md:hidden">R</kbd></Button>
             </div>
           </div>
@@ -118,13 +118,14 @@ function DetailView({ d }: { d: RequestDetail }) {
           <ApprovalRail detail={d} />
           <div className="mt-6 flex flex-col gap-2 border-t border-line pt-5">
             {d.permissions.can_revise && <Button variant="secondary" onClick={() => setRevise(true)}>Revise amount or term</Button>}
-            {d.permissions.can_pay && <Button onClick={() => setPay(true)}>Mark as paid</Button>}
+            {d.permissions.can_pay && <Button onClick={() => setPay(true)} data-testid="mark-paid">Mark as paid</Button>}
             {d.permissions.can_withdraw && <Button variant="ghost" loading={withdraw.isPending} onClick={() => withdraw.run()}>Withdraw request</Button>}
             <Button asChild variant="ghost"><Link to="/requests" search={{ project: d.project?.id }}>{d.project ? `More on ${d.project.name}` : 'Back to requests'} <ArrowRight size={14} className="flip-rtl" /></Link></Button>
           </div>
         </aside>
       </div>
       <RejectSheet card={card} open={reject} onOpenChange={setReject} />
+      {flow.dialog}
       <ReviseDialog d={d} open={revise} onOpenChange={setRevise} locked={locked} />
       <PayDialog d={d} open={pay} onOpenChange={setPay} onPaid={() => void invalidateWork(qc)} />
     </div>
@@ -186,7 +187,7 @@ function Revisions({ d }: { d: RequestDetail }) {
         {a.rev_no !== b.rev_no && <Badge tone={pct > 10 ? 'bad' : pct > 0 ? 'warn' : 'ok'}><span className="num">{pct >= 0 ? '+' : ''}{pct.toFixed(1)}%</span></Badge>}
         <span className="text-[13px] text-muted">{pct > 10 ? 'Above tolerance: approval re-runs.' : pct > 0 ? 'Within tolerance: Finance acknowledges.' : pct < 0 ? 'Decrease: recorded.' : ''}</span>
       </div>
-      <div className="grid grid-cols-2 divide-x divide-line overflow-hidden rounded-md border border-line-strong bg-surface rtl:divide-x-reverse" role="table" aria-label="Revision comparison">
+      <div className="grid grid-cols-2 divide-x divide-line overflow-hidden rounded-md border border-line-strong bg-surface rtl:divide-x-reverse" role="table" aria-label="Revision comparison" data-testid="revisions-diff">
         {[a, b].map((r, i) => (
           <div key={r.id} role="rowgroup" className="min-w-0">
             <div className="flex items-center justify-between border-b border-line bg-surface-2 px-4 py-2 text-[12px] text-muted"><span>Revision {r.rev_no}</span><span>{formatDateTime(r.created_at)}</span></div>
@@ -276,8 +277,8 @@ function PayDialog({ d, open, onOpenChange, onPaid }: { d: RequestDetail; open: 
     onSuccess: () => { toast({ kind: 'ok', title: `Payment recorded for ${d.number}` }); onOpenChange(false); onPaid() }, onError: (e) => toast({ kind: 'error', title: 'Could not record payment', body: problemText(e) }),
   })
   return (
-    <Dialog open={open} onOpenChange={onOpenChange} title="Mark as paid" description="Record the supplier invoice reference. The payer cannot be the requester." footer={<><Button variant="secondary" onClick={() => onOpenChange(false)}>Cancel</Button><Button disabled={!ref.trim()} loading={act.isPending} onClick={() => act.run()}>Record payment</Button></>}>
-      <Field label="Invoice reference" htmlFor="pay-ref"><Input id="pay-ref" value={ref} onChange={(e) => setRef(e.target.value)} placeholder="For example INV-2026-0412" autoFocus /></Field>
+    <Dialog open={open} onOpenChange={onOpenChange} title="Mark as paid" description="Record the supplier invoice reference. The payer cannot be the requester." footer={<><Button variant="secondary" onClick={() => onOpenChange(false)}>Cancel</Button><Button disabled={!ref.trim()} loading={act.isPending} onClick={() => act.run()} data-testid="mark-paid-confirm">Record payment</Button></>}>
+      <Field label="Invoice reference" htmlFor="pay-ref"><Input id="pay-ref" data-testid="invoice-ref" value={ref} onChange={(e) => setRef(e.target.value)} placeholder="For example INV-2026-0412" autoFocus /></Field>
       <p className="mt-3 text-[13px] text-muted">Paying <span className="num">{d.amount.currency} {formatNumber(d.amount.amount_minor, d.amount.currency)}</span> to {d.vendor}.</p>
     </Dialog>
   )

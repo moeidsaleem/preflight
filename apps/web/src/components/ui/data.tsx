@@ -87,7 +87,7 @@ export function Stat({ label, value, sub, className }: { label: string; value: R
   return (
     <div className={cn('flex flex-col gap-1 border-line px-5 py-4', className)}>
       <span className="eyebrow">{label}</span>
-      <span className="num text-[28px] font-medium tracking-[-0.03em] text-heading">{value}</span>
+      <span className="num whitespace-nowrap text-[22px] font-medium tracking-[-0.03em] text-heading md:text-[28px]">{value}</span>
       {sub && <span className="text-[12px] text-muted">{sub}</span>}
     </div>
   )
@@ -143,7 +143,7 @@ export interface Column<T> {
   className?: string
   hideOnMobile?: boolean
 }
-export function DataTable<T>({ columns, rows, rowKey, onRowClick, caption, empty, initialSort, dense = true }: { columns: Column<T>[]; rows: T[]; rowKey: (r: T) => string; onRowClick?: (r: T) => void; caption: string; empty?: ReactNode; initialSort?: { key: string; dir: 'asc' | 'desc' }; dense?: boolean }) {
+export function DataTable<T>({ columns, rows, rowKey, onRowClick, caption, empty, initialSort, dense = true, rowTestId }: { rowTestId?: string; columns: Column<T>[]; rows: T[]; rowKey: (r: T) => string; onRowClick?: (r: T) => void; caption: string; empty?: ReactNode; initialSort?: { key: string; dir: 'asc' | 'desc' }; dense?: boolean }) {
   const [sort, setSort] = useState(initialSort ?? null)
   const sorted = useMemo(() => {
     if (!sort) return rows
@@ -178,6 +178,7 @@ export function DataTable<T>({ columns, rows, rowKey, onRowClick, caption, empty
           {sorted.map((r) => (
             <tr
               key={rowKey(r)}
+              data-testid={rowTestId}
               tabIndex={onRowClick ? 0 : undefined}
               onClick={() => onRowClick?.(r)}
               onKeyDown={(e) => { if (onRowClick && (e.key === 'Enter')) onRowClick(r) }}

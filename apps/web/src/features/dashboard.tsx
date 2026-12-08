@@ -37,7 +37,7 @@ export default function Dashboard() {
   ]
   const maxRow = Math.max(1, ...(data?.breakdown ?? []).map((r) => r.total_usd_minor))
   return (
-    <div>
+    <div data-testid="dashboard">
       <PageHeader eyebrow="Spend overview" title="Dashboard" sub={data?.aria_summary ?? 'What we are spending, where, and what is waiting.'} />
       <div className="grid grid-cols-2 divide-x divide-line border-b border-line rtl:divide-x-reverse md:grid-cols-4">
         <Stat label="In review" value={isLoading ? <Skeleton className="h-8 w-24" /> : <span>USD {formatUsd(t?.pending_usd_minor ?? 0, { compact: true })}</span>} />
@@ -154,11 +154,11 @@ function SpendMapSection({ map, loading }: { map?: SpendMap; loading: boolean })
         {capable && <div className="flex gap-1" role="group" aria-label="Map view"><Button size="sm" variant={mode === '3d' ? 'primary' : 'secondary'} aria-pressed={mode === '3d'} onClick={() => setMode('3d')}><Globe2 size={14} />3D</Button><Button size="sm" variant={mode === 'flat' ? 'primary' : 'secondary'} aria-pressed={mode === 'flat'} onClick={() => setMode('flat')}><MapIcon size={14} />Flat</Button></div>}
       </div>
       <div className="grid lg:grid-cols-2 lg:divide-x lg:divide-line rtl:lg:divide-x-reverse border-y border-line">
-        <div ref={holder} className={cn('relative h-[22rem] overflow-hidden bg-surface lg:h-[26rem]', loading && 'skeleton')} data-testid="spend-map" data-mode={mode}>
+        <div ref={holder} className={cn('relative h-[22rem] overflow-hidden bg-surface lg:h-[26rem]', loading && 'skeleton')} data-testid="spend-map" data-mode={mode} data-motion={mode === '3d' ? 'full' : 'reduced'} data-total-usd-minor={total}>
           {map && (mode === '3d' && capable ? <Suspense fallback={<div className="grid h-full place-items-center text-[13px] text-muted">Loading map</div>}><SpendMap3D data={map} selected={selected} onSelect={setSelected} /></Suspense> : <FlatMap data={map} selected={selected} onSelect={setSelected} />)}
         </div>
         <div className="min-w-0 max-lg:border-t max-lg:border-line">
-          <DataTable caption="Spend by site, same data as the map" rows={rows} rowKey={(r) => r.site.id} columns={cols} initialSort={{ key: 'usd', dir: 'desc' }} onRowClick={(r) => setSelected((s) => (s === r.site.id ? null : r.site.id))} />
+          <div data-testid="spend-map-table" data-total-usd-minor={total}><DataTable caption="Spend by site, same data as the map" rows={rows} rowKey={(r) => r.site.id} columns={cols} initialSort={{ key: 'usd', dir: 'desc' }} onRowClick={(r) => setSelected((s) => (s === r.site.id ? null : r.site.id))} /></div>
           <p className="num border-t border-line px-4 py-2.5 text-[13px] text-muted" data-testid="map-total">Total across sites: USD {formatUsd(total)}</p>
         </div>
       </div>

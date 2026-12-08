@@ -67,13 +67,13 @@ export function ApprovalRail({ detail, className }: { detail: Pick<RequestDetail
           </ul>
         </details>
       )}
-      <ol className="relative" aria-label="Approval rail">
+      <ol className="relative" aria-label="Approval rail" data-testid="approval-rail">
         {nodes.map((n, i) => {
           const last = i === nodes.length - 1
           const next = nodes[i + 1]
           const fill = n.done && next ? 1 : 0
           return (
-            <li key={n.key} className="relative flex gap-3 pb-5 last:pb-0" aria-current={n.node === 'pending' ? 'step' : undefined}>
+            <li key={n.key} className="relative flex gap-3 pb-5 last:pb-0" aria-current={n.node === 'pending' ? 'step' : undefined} data-testid={n.key === 'req' ? 'rail-origin' : n.key === 'pay' ? 'rail-payment' : 'rail-step'} data-status={n.node === 'requested' ? 'approved' : n.node}>
               <div className="relative flex w-6 shrink-0 flex-col items-center">
                 <Node status={n.node} />
                 {!last && (

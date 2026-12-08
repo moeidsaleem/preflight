@@ -22,14 +22,13 @@
   --color-ok-wash: var(--ok-wash);
   --color-warn-wash: var(--warn-wash);
   --color-bad-wash: var(--bad-wash);
-  --font-sans: var(--font-sans);
-  --font-mono: var(--font-mono);
   --radius-xs: 2px;
   --radius-sm: 3px;
   --radius-md: 6px;
   --radius-lg: 8px;
 }
 
+@layer base {
 html {
   font-family: var(--font-sans);
   background: var(--bg);
@@ -52,7 +51,6 @@ p { margin: 0; }
 button { font: inherit; color: inherit; }
 a { color: var(--accent); text-decoration: none; }
 a:hover { text-decoration: underline; text-underline-offset: 3px; }
-:root[data-theme='dark'] a, :root:not([data-theme='light']) a { color: var(--accent); }
 
 .num { font-family: var(--font-mono); font-variant-numeric: tabular-nums; font-feature-settings: 'tnum' 1; letter-spacing: -0.01em; }
 :focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: 2px; }
@@ -70,3 +68,5 @@ bdi { unicode-bidi: isolate; }
 .safe-b { padding-bottom: max(12px, env(safe-area-inset-bottom)); }
 @keyframes pulse-ring { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent) 45%, transparent); } 100% { box-shadow: 0 0 0 8px transparent; } }
 .pulse { animation: pulse-ring 1.8s ease-out infinite; }
+
+}

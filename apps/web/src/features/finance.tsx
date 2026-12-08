@@ -33,10 +33,10 @@ export default function Finance() {
   return (
     <div>
       <PageHeader eyebrow="Payments" title="Finance" sub="Everything approved, what is invoiced, what is paid and what is still owed." actions={<>
-        <input ref={file} type="file" accept="application/pdf,image/*" className="sr-only" aria-label="Invoice file" onChange={(e) => { const f = e.target.files?.[0]; if (f) upload.run(f); e.currentTarget.value = '' }} />
+        <input ref={file} data-testid="invoice-upload" type="file" accept="application/pdf,image/*" className="sr-only" aria-label="Invoice file" onChange={(e) => { const f = e.target.files?.[0]; if (f) upload.run(f); e.currentTarget.value = '' }} />
         <Button loading={upload.isPending} onClick={() => file.current?.click()}><FileUp size={16} strokeWidth={1.5} />Upload invoice</Button>
       </>} />
-      <div className="grid grid-cols-2 divide-x divide-line border-b border-line rtl:divide-x-reverse md:grid-cols-4">
+      <div className="grid grid-cols-2 divide-x divide-line border-b border-line rtl:divide-x-reverse md:grid-cols-4" data-testid="finance-pipeline">
         <Stat label="Approved, unpaid" value={<span>USD {formatUsd(t?.approved ?? 0, { compact: true })}</span>} sub={`${data?.counts?.approved ?? 0} requests`} />
         <Stat label="Invoiced" value={<span>USD {formatUsd(t?.invoiced ?? 0, { compact: true })}</span>} sub={`${data?.counts?.invoiced ?? 0} requests`} />
         <Stat label="Paid" value={<span>USD {formatUsd(t?.paid ?? 0, { compact: true })}</span>} sub={`${data?.counts?.paid ?? 0} requests`} className="max-md:border-t" />
@@ -48,7 +48,7 @@ export default function Finance() {
       <Tabs value={stage} onValueChange={(v) => setStage(v as typeof stage)} className="px-5 md:px-8">
         <TabsList label="Stage"><TabsTrigger value="unpaid">Unpaid</TabsTrigger><TabsTrigger value="approved">Approved</TabsTrigger><TabsTrigger value="invoiced">Invoiced</TabsTrigger><TabsTrigger value="paid">Paid</TabsTrigger></TabsList>
         <TabsContent value={stage} className="-mx-5 md:-mx-8">
-          {isLoading ? <RowsSkeleton /> : <DataTable caption="Finance queue" rows={data?.rows ?? []} rowKey={(r) => r.id} columns={cols} onRowClick={(r) => void nav({ to: '/requests/$id', params: { id: r.id } })} empty={<EmptyState title="Nothing here" body="No requests at this stage." />} />}
+          {isLoading ? <RowsSkeleton /> : <DataTable caption="Finance queue" rows={data?.rows ?? []} rowKey={(r) => r.id} rowTestId="finance-row" columns={cols} onRowClick={(r) => void nav({ to: '/requests/$id', params: { id: r.id } })} empty={<EmptyState title="Nothing here" body="No requests at this stage." />} />}
         </TabsContent>
       </Tabs>
       <Sheet open={!!match} onOpenChange={(o) => !o && setMatch(null)} title="Invoice match" description="The invoice was read and compared with approved requests. You confirm or reject.">
@@ -62,7 +62,7 @@ export default function Finance() {
                 <div className="flex items-center justify-between gap-3"><p className="text-[14px] font-medium">{m.title}</p><span className={cn('num rounded-[3px] px-1.5 text-[12px]', m.score >= 0.9 ? 'bg-ok-wash text-ok' : m.score >= 0.75 ? 'bg-warn-wash text-warn' : 'bg-surface-2 text-muted')}>{Math.round(m.score * 100)}%</span></div>
                 <p className="num text-[12px] text-muted">{m.request_number}</p>
                 <ul className="mt-1.5 text-[12.5px] text-ink-2">{m.reasons?.map((r) => <li key={r}>{r}</li>)}</ul>
-                <div className="mt-3 flex gap-2"><Button size="sm" onClick={() => decide.run({ att: m.attachment_id, req: m.request_id, d: 'confirm' })}>Confirm match</Button><Button size="sm" variant="ghost" onClick={() => decide.run({ att: m.attachment_id, req: m.request_id, d: 'reject' })}>Not a match</Button></div>
+                <div className="mt-3 flex gap-2"><Button size="sm" data-testid="match-confirm" onClick={() => decide.run({ att: m.attachment_id, req: m.request_id, d: 'confirm' })}>Confirm match</Button><Button size="sm" variant="ghost" onClick={() => decide.run({ att: m.attachment_id, req: m.request_id, d: 'reject' })}>Not a match</Button></div>
               </li>))}</ul>
           </div>
         )}

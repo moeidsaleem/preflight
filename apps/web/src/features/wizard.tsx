@@ -84,7 +84,7 @@ export default function Wizard() {
   })
 
   return (
-    <div>
+    <div data-testid="wizard">
       <PageHeader eyebrow="New request" title="Ask before you spend" sub="Short form, routed by policy. You will see exactly who has to approve before you submit." />
       <ol className="flex border-b border-line px-5 md:px-8" aria-label="Steps">
         {STEPS.map((s, i) => (
@@ -103,7 +103,7 @@ export default function Wizard() {
                   <legend className="mb-4 text-[18px] font-medium text-heading">What are you buying?</legend>
                   <div className="grid gap-2 sm:grid-cols-2" role="radiogroup" aria-label="Category">
                     {(cats.data ?? []).filter((x) => x.active !== false).map((x) => (
-                      <button key={x.code} role="radio" aria-checked={c.category?.code === x.code} onClick={() => send({ type: 'CATEGORY', category: x })} className={cn('flex min-h-14 items-center justify-between rounded-sm border px-4 text-start text-[14px] transition-colors', c.category?.code === x.code ? 'border-accent bg-accent-wash' : 'border-line-strong bg-surface hover:bg-surface-2')}>
+                      <button key={x.code} data-testid="wizard-category" data-code={x.code} role="radio" aria-checked={c.category?.code === x.code} onClick={() => send({ type: 'CATEGORY', category: x })} className={cn('flex min-h-14 items-center justify-between rounded-sm border px-4 text-start text-[14px] transition-colors', c.category?.code === x.code ? 'border-accent bg-accent-wash' : 'border-line-strong bg-surface hover:bg-surface-2')}>
                         <span>{x.name}</span>
                         {x.is_it && <Badge tone="neutral">IT review</Badge>}
                       </button>
@@ -123,10 +123,10 @@ export default function Wizard() {
               {step === 'amount' && (
                 <div className="space-y-5">
                   <h2 className="text-[18px]">How much, and for how long?</h2>
-                  <Field label="Short title" htmlFor="w-title"><Input id="w-title" value={c.title} onChange={(e) => set('title', e.target.value)} placeholder="For example: Starlink backhaul, Kolwezi plant" /></Field>
+                  <Field label="Short title" htmlFor="w-title"><Input id="w-title" data-testid="wizard-title" value={c.title} onChange={(e) => set('title', e.target.value)} placeholder="For example: Starlink backhaul, Kolwezi plant" /></Field>
                   <div className="grid grid-cols-[1fr_8.5rem] gap-3">
-                    <Field label={c.perMonth ? 'Amount per month' : 'Amount'} htmlFor="w-amount"><Input id="w-amount" inputMode="decimal" value={c.amount} onChange={(e) => set('amount', e.target.value)} className="num" placeholder="0" /></Field>
-                    <Field label="Currency" htmlFor="w-cur"><Select id="w-cur" value={c.currency} onValueChange={(v) => set('currency', v)} options={CURRENCIES.map((x) => ({ value: x, label: x }))} /></Field>
+                    <Field label={c.perMonth ? 'Amount per month' : 'Amount'} htmlFor="w-amount"><Input id="w-amount" data-testid="wizard-amount" inputMode="decimal" value={c.amount} onChange={(e) => set('amount', e.target.value)} className="num" placeholder="0" /></Field>
+                    <Field label="Currency" htmlFor="w-cur"><Select id="w-cur" testId="wizard-currency" value={c.currency} onValueChange={(v) => set('currency', v)} options={CURRENCIES.map((x) => ({ value: x, label: x }))} /></Field>
                   </div>
                   <div className="grid grid-cols-[8.5rem_1fr] items-end gap-3">
                     <Field label="Term (months)" htmlFor="w-term"><Input id="w-term" inputMode="numeric" value={c.termMonths} onChange={(e) => set('termMonths', e.target.value)} className="num" /></Field>
@@ -148,7 +148,7 @@ export default function Wizard() {
                       <div key={k} className="grid grid-cols-[8.5rem_1fr_auto] items-center gap-3 py-2.5"><dt className="text-muted">{k}</dt><dd className="min-w-0 break-words">{v}</dd><button className="text-[13px] text-accent underline-offset-4 hover:underline" onClick={() => send({ type: 'GO', to })}>Edit</button></div>
                     ))}
                   </dl>
-                  <label className="flex items-start gap-3 text-[14px]"><Toggle checked={c.sensitive} onCheckedChange={(v) => set('sensitive', v)} label="Sensitive" /><span>Sensitive. Visible only to you, your approvers, Finance and the COO.</span></label>
+                  <label className="flex items-start gap-3 text-[14px]"><Toggle testId="wizard-sensitive" checked={c.sensitive} onCheckedChange={(v) => set('sensitive', v)} label="Sensitive" /><span>Sensitive. Visible only to you, your approvers, Finance and the COO.</span></label>
                   <RoutePanel route={route} err={routeErr} />
                 </div>
               )}
@@ -158,9 +158,9 @@ export default function Wizard() {
           <div className="mt-8 flex max-w-xl items-center justify-between gap-3 border-t border-line pt-5">
             <Button variant="ghost" onClick={() => (idx === 0 ? void nav({ to: '/' }) : send({ type: 'BACK' }))}><ArrowLeft size={15} className="flip-rtl" />{idx === 0 ? 'Cancel' : 'Back'}</Button>
             {step === 'review' ? (
-              <Button size="lg" loading={submit.isPending} disabled={!route || (route.blockers?.length ?? 0) > 0} onClick={() => submit.run()}><Check size={16} strokeWidth={2} />Submit for approval</Button>
+              <Button size="lg" data-testid="wizard-submit" loading={submit.isPending} disabled={!route || (route.blockers?.length ?? 0) > 0} onClick={() => submit.run()}><Check size={16} strokeWidth={2} />Submit for approval</Button>
             ) : (
-              <Button size="lg" disabled={!canNext || c.extracting} onClick={() => send({ type: 'NEXT' })}>Continue<ArrowRight size={15} className="flip-rtl" /></Button>
+              <Button size="lg" data-testid="wizard-next" disabled={!canNext || c.extracting} onClick={() => send({ type: 'NEXT' })}>Continue<ArrowRight size={15} className="flip-rtl" /></Button>
             )}
           </div>
         </div>
@@ -173,7 +173,7 @@ export default function Wizard() {
             </div>
             <div>
               <p className="text-[12px] text-muted">Total commitment, full term</p>
-              <p className="num text-[28px] font-medium tracking-[-0.03em]" data-testid="total-usd">USD {formatUsd(total)}</p>
+              <p className="num text-[28px] font-medium tracking-[-0.03em]" data-testid="usd-at-locked-rate" data-usd-minor={total}>USD {formatUsd(total)}</p>
               {c.currency !== 'USD' && <p className="num text-[12px] text-muted">at {rate} USD per {c.currency}. The rate locks when you submit.</p>}
             </div>
             <p className={cn('rounded-sm border px-3 py-2 text-[13px]', total >= threshold ? 'border-accent-soft bg-accent-wash' : 'border-line bg-surface-2')}>
@@ -203,11 +203,11 @@ function QuoteStep({ c, send, set }: { c: WizardCtx; send: ReturnType<typeof use
         {c.quote ? (
           <div className="flex items-center gap-2 text-[14px]"><span className="font-medium">{c.quote.name}</span><span className="num text-muted">{Math.round(c.quote.size / 1024)} KB</span><button aria-label="Remove quote" onClick={() => send({ type: 'CLEAR_QUOTE' })} className="grid size-6 place-items-center rounded-sm hover:bg-accent-wash"><X size={14} /></button></div>
         ) : <p className="text-[14px] text-ink-2">Drop a PDF or image here, or choose a file. The quote is read for you.</p>}
-        <input ref={inputRef} type="file" accept="application/pdf,image/*" className="sr-only" aria-label="Quote file" onChange={(e) => { const f = e.target.files?.[0]; if (f) send({ type: 'UPLOAD', file: f }) }} />
+        <input ref={inputRef} data-testid="wizard-quote-input" type="file" accept="application/pdf,image/*" className="sr-only" aria-label="Quote file" onChange={(e) => { const f = e.target.files?.[0]; if (f) send({ type: 'UPLOAD', file: f }) }} />
         <Button variant="secondary" onClick={() => inputRef.current?.click()}>{c.quote ? 'Replace file' : 'Choose file'}</Button>
         {c.extracting && <p className="flex items-center gap-2 text-[13px] text-accent" role="status"><Sparkles size={14} className="animate-pulse" />Reading the quote</p>}
         {c.extraction && !c.extracting && (
-          <p className="flex items-center gap-2 text-[13px] text-ok" role="status" data-testid="prefill-note"><Sparkles size={14} />Read supplier and amount{conf ? `, confidence ${Math.round(conf * 100)}%` : ''}. Check the figures on the amount step.</p>
+          <p className="flex items-center gap-2 text-[13px] text-ok" role="status" data-testid="ai-prefill"><Sparkles size={14} />Read supplier and amount{conf ? `, confidence ${Math.round(conf * 100)}%` : ''}. Check the figures on the amount step.</p>
         )}
       </div>
       {c.extraction && !c.extracting && (
@@ -219,7 +219,7 @@ function QuoteStep({ c, send, set }: { c: WizardCtx; send: ReturnType<typeof use
       )}
       {!c.quote && (
         <Field label="No quote? Say why" htmlFor="w-noquote" hint="For example: official visa fee, no quote is issued.">
-          <Input id="w-noquote" value={c.noQuoteReason} onChange={(e) => set('noQuoteReason', e.target.value)} placeholder="Reason there is no quote" />
+          <Input id="w-noquote" data-testid="wizard-no-quote-reason" value={c.noQuoteReason} onChange={(e) => set('noQuoteReason', e.target.value)} placeholder="Reason there is no quote" />
         </Field>
       )}
     </div>

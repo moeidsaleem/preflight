@@ -28,11 +28,11 @@ export default function Audit() {
   return (
     <div>
       <PageHeader eyebrow="Append-only record" title="Audit" sub="Every action, who did it and when. Each row is chained to the one before it, so a change anywhere is detectable." actions={<>
-        <Button variant="secondary" loading={verify.isPending} onClick={() => verify.run()}><ShieldCheck size={16} strokeWidth={1.5} />Verify hash chain</Button>
-        <Button asChild variant="secondary"><a href={api.auditCsvUrl()} download="preflight-audit.csv" style={{ textDecoration: 'none' }}><Download size={16} strokeWidth={1.5} />Export CSV</a></Button>
+        <Button variant="secondary" loading={verify.isPending} onClick={() => verify.run()} data-testid="audit-verify"><ShieldCheck size={16} strokeWidth={1.5} />Verify hash chain</Button>
+        <Button asChild variant="secondary"><a href={api.auditCsvUrl()} download="preflight-audit.csv" data-testid="audit-export" style={{ textDecoration: 'none' }}><Download size={16} strokeWidth={1.5} />Export CSV</a></Button>
       </>} />
       {result && (
-        <div role="status" className={cn('flex items-center gap-3 border-b border-line px-5 py-3 text-[14px] md:px-8', result.ok ? 'bg-ok-wash text-ok' : 'bg-bad-wash text-bad')} data-testid="chain-result">
+        <div role="status" className={cn('flex items-center gap-3 border-b border-line px-5 py-3 text-[14px] md:px-8', result.ok ? 'bg-ok-wash text-ok' : 'bg-bad-wash text-bad')} data-testid="chain-status" data-ok={result.ok}>
           {result.ok ? <ShieldCheck size={18} /> : <ShieldX size={18} />}
           {result.ok ? <span>Chain intact. <span className="num">{result.checked}</span> entries checked, head <span className="num">{result.head_hash.slice(0, 12)}</span>.</span> : <span>Chain broken at entry <span className="num">{result.first_bad_seq}</span>. Entries after it cannot be trusted.</span>}
         </div>
@@ -41,7 +41,7 @@ export default function Audit() {
         <Input aria-label="Search the audit log" placeholder="Search who, what, request number" value={q} onChange={(e) => setQ(e.target.value)} className="max-w-xs" />
         <Input aria-label="Filter by action" placeholder="Action, for example step.approved" value={action} onChange={(e) => setAction(e.target.value)} className="num max-w-xs" />
       </div>
-      {isLoading ? <RowsSkeleton rows={8} /> : <DataTable caption="Audit log" rows={rows} rowKey={(e) => String(e.seq)} columns={cols} initialSort={{ key: 'seq', dir: 'desc' }} empty={<EmptyState title="No entries" body="Nothing matches that search." />} />}
+      {isLoading ? <RowsSkeleton rows={8} /> : <DataTable caption="Audit log" rows={rows} rowKey={(e) => String(e.seq)} rowTestId="audit-row" columns={cols} initialSort={{ key: 'seq', dir: 'desc' }} empty={<EmptyState title="No entries" body="Nothing matches that search." />} />}
     </div>
   )
 }
