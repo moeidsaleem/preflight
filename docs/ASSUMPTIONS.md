@@ -89,7 +89,16 @@ Each worker appends under its own heading at the bottom. Product decisions come 
 
 ## web
 
-(Appended by the web worker.)
+- **Types come from the contract.** `apps/web/src/api/schema.d.ts` is generated from `packages/contract/openapi.yaml` (`pnpm --filter @preflight/web gen:api`) and committed, so the web build does not depend on the YAML being present. A few fields the API returns but the contract does not yet declare (a trip's `travellers`) are read through a local cast.
+- **Minor units.** Every supported currency, CDF and TZS included, has two decimals, as ISO 4217 and the API have it. The wizard converts with the rate list for display only; the server locks the real rate at submission.
+- **Quote before amount.** The wizard asks for the quote first so the AI reading can fill supplier, amount and currency, then asks for the amount and title with those values in place. A person can overwrite every prefilled value, and a reading that needs review says so.
+- **Approve is queued for five seconds.** An approval is written to a local queue first, shown with an Undo notice for 5 seconds, then sent with its own idempotency key. The same queue holds decisions made offline and replays them in order when the connection returns. A reload inside the window still sends the decision once the window has passed.
+- **Stale versions.** A request version can move for harmless reasons (a read receipt, a comment). If a decision is refused with 412, the client fetches the card again and retries once only when the revision hash the person saw is still the current one. A changed amount or term is never approved on a stale view: the decision is dropped and the person is told.
+- **Hold to confirm.** Approvals at or above the policy's `hold_to_confirm_usd_minor` need press-and-hold (about one second) on the phone slider and in a dialog on desktop. Every gesture has a keyboard and button equivalent.
+- **Spend Map.** The 3D globe is loaded only when the map is on screen and the browser is idle, and is skipped under reduced motion, data saver, 2 CPU cores or less, or no WebGL. A flat map plus the full table is always shown: the table is the truth, the map is a view of it.
+- **Language.** English and Arabic (right to left). Navigation, status words and the main approval screens are translated; the remaining copy falls back to English. Numbers stay in Western digits and are isolated left to right inside Arabic text.
+- **Offline.** The service worker caches the app shell and hashed assets only. API, auth, docs and mail links always go to the network, so nothing about a request is ever served stale from a cache.
+- **Reviewer sign-in.** The demo switcher starts the real OIDC flow with `login_hint`; the Keycloak password for every demo account is `preflight` and is shown on the page. There is no password field in Preflight itself.
 
 ## ai
 

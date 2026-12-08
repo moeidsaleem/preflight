@@ -9,7 +9,8 @@
     "lint": "eslint src",
     "test": "vitest run",
     "e2e:shots": "playwright test -c playwright.config.ts",
-    "gen:api": "openapi-typescript ../../packages/contract/openapi.yaml -o src/api/schema.d.ts"
+    "gen:api": "openapi-typescript ../../packages/contract/openapi.yaml -o src/api/schema.d.ts",
+    "e2e:live": "playwright test -c playwright.live.config.ts"
   },
   "dependencies": {
     "@preflight/tokens": "workspace:*",
