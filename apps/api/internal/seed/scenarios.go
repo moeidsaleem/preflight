@@ -58,6 +58,13 @@ func (h *History) Plan() {
 	h.Case("noor.siddiqui", 12).Draft("PRO", usd(1900), "Immigration filings for two transferred engineers", vendor("Gulf Visa Services")).Quote("Gulf Visa", usd(1900)).After(1).Submit().After(5).Approve("fatima.alzaabi")
 	h.Case("wanjiru.kamau", 10).Draft("MKT", h.local(3100, "KES"), "Stand at the Nairobi commodities forum", vendor("Expo Africa")).Quote("Expo Africa", h.local(3100, "KES")).After(1).Submit().After(4).Approve("joseph.mwangi")
 
+	// ---- approved and waiting for their invoices: these match the sample invoices in internal/ai/testdata ----
+	h.Case("lucas.mbeki", 6).Draft("PRO", h.units(22680, "AED"), "Assay verification of Q4 concentrate shipments", vendor("Meridian Assay FZE"), desc("PO-LUB-0147. Independent assay of the December concentrate lots before shipment.")).
+		Quote("Meridian Assay", h.units(22680, "AED")).After(1).Submit().After(3).Approve("amara.okafor").After(2).Approve("nadia.frost")
+	h.Case("grace.kimaro", 5).Draft("LOGI", h.units(9450000, "TZS"), "Port handling and storage, Dar es Salaam", vendor("Dar Port Logistics Co. Ltd"), desc("Container handling and storage for the December copper cathode shipment")).
+		Quote("Dar Port Logistics", h.units(9450000, "TZS")).After(1).Submit().After(4).Approve("priya.nair")
+	h.Case("thandi.nkosi", 4).Draft("SITE_EQ", usd(4860), "Safety equipment restock, Johannesburg workshop", vendor("Highveld Safety Supplies (Pty) Ltd")).Quote("Highveld Safety", usd(4860)).After(1).Submit().After(3).Approve("priya.nair")
+
 	// ---- Priya reports to the COO: one approval covers both steps ----
 	h.Case("priya.nair", 9).Draft("PRO", usd(12000), "Independent review of the Lubumbashi tailings design", h.proj("LUB-TAILINGS"), vendor("Fieldstone Geotechnical")).Quote("Fieldstone", usd(12000)).After(1).Submit().
 		After(2).Approve("nadia.frost").After(40).Invoice("tom.becker", "FG-0412")

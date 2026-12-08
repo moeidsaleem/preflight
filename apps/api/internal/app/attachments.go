@@ -11,6 +11,7 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"regexp"
 	"strings"
 	"sync"
 	"time"
@@ -24,6 +25,8 @@ import (
 )
 
 const MaxUploadBytes = 10 << 20
+
+var poRef = regexp.MustCompile(`\bPO-[A-Z0-9]+(?:-[A-Z0-9]+)*\b`)
 
 // sniff decides the content type from the bytes, never from what the browser said.
 func sniff(data []byte) (ct, ext string, ok bool) {
@@ -290,7 +293,7 @@ type InvoiceUpload struct {
 // OpenForInvoice implements ai.RequestReader: approved requests that have no invoice yet.
 func (a *App) OpenForInvoice(ctx context.Context) ([]ai.Candidate, error) {
 	rows, err := a.Q(ctx).Query(ctx, `
-SELECT f.id::text, f.number, f.title, f.vendor, rv.amount_minor, rv.currency, rv.amount_is_per_month, rv.term_months, COALESCE(f.approved_at, f.created_at), f.recurring, COALESCE(p.name,''), COALESCE(p.code,'')
+SELECT f.id::text, f.number, f.title, f.vendor, rv.description, rv.amount_minor, rv.currency, rv.amount_is_per_month, rv.term_months, COALESCE(f.approved_at, f.created_at), f.recurring, COALESCE(p.name,''), COALESCE(p.code,'')
 FROM request_facts f JOIN request_revisions rv ON rv.id=f.rev_id LEFT JOIN projects p ON p.id=f.project_id
 WHERE f.status IN ('approved','revision_pending') ORDER BY f.approved_at DESC LIMIT 200`)
 	if err != nil {
@@ -301,11 +304,11 @@ WHERE f.status IN ('approved','revision_pending') ORDER BY f.approved_at DESC LI
 	for rows.Next() {
 		var c ai.Candidate
 		var amt int64
-		var cur string
+		var cur, desc string
 		var per bool
 		var term int
 		var at time.Time
-		if err := rows.Scan(&c.RequestID, &c.Number, &c.Title, &c.Vendor, &amt, &cur, &per, &term, &at, &c.Recurring, &c.Project, &c.ProjectKey); err != nil {
+		if err := rows.Scan(&c.RequestID, &c.Number, &c.Title, &c.Vendor, &desc, &amt, &cur, &per, &term, &at, &c.Recurring, &c.Project, &c.ProjectKey); err != nil {
 			return nil, err
 		}
 		if per && term > 1 {
@@ -314,6 +317,9 @@ WHERE f.status IN ('approved','revision_pending') ORDER BY f.approved_at DESC LI
 		c.Total = ai.Money{AmountMinor: amt, Currency: cur}
 		c.ApprovedAt = at.UTC().Format("2006-01-02")
 		c.PORef = c.Number
+		if m := poRef.FindString(c.Title + " " + desc); m != "" {
+			c.PORef = m // an invoice that quotes the supplier's PO number matches on it
+		}
 		out = append(out, c)
 	}
 	return out, rows.Err()

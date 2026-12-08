@@ -82,6 +82,11 @@ func (h *History) local(usd float64, cur string) money.Money {
 	return money.Money{Amount: int64(units * math.Pow(10, float64(money.Exponent(cur)))), Currency: cur}
 }
 
+// units is an exact amount in a currency (not converted from dollars).
+func (h *History) units(v float64, cur string) money.Money {
+	return money.Money{Amount: int64(math.Round(v * math.Pow(10, float64(money.Exponent(cur))))), Currency: cur}
+}
+
 type Case struct {
 	h   *History
 	t   time.Time

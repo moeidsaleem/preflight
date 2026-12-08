@@ -29,7 +29,7 @@ About 120 people are in the directory; the 16 below can sign in.
 ## The seeded situation
 
 - Policy version 1: the COO approves from 5,000 USD of total commitment, travel from 10,000 USD, revisions up to 10% need only Finance. Publish version 2 as Karim and new requests follow it; old ones keep version 1.
-- 55 requests in every state: draft, submitted, in review, changes requested, approved, revision pending, invoiced, paid, closed, rejected, withdrawn and cancelled.
+- 58 requests in every state: draft, submitted, in review, changes requested, approved, revision pending, invoiced, paid, closed, rejected, withdrawn and cancelled.
 - Worth finding: a three-year contract (36,000 USD, the monthly price is 1,000), a split purchase pair, an after-the-fact emergency repair, sensitive requests, recurring subscriptions with a renewal date, a revision inside tolerance waiting for Finance, one above tolerance running approval again, and the Mining Indaba trip with four travellers.
 - Nadia is "away": Omar covers her for three more days, and a decision already carries "on behalf of".
 - Exchange rates (USD per unit, illustrative): AED 0.2723, CDF 0.00035, TZS 0.00039, KES 0.00775, ZAR 0.0560.

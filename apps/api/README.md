@@ -8,7 +8,7 @@ HTTP contract: `packages/contract/openapi.yaml` (served under `/api/v1`). Events
 | Path | What it is |
 |---|---|
 | `cmd/api` | The server: migrates, starts the platform lane (outbox relay, bus, notifier, jobs, SCIM, SSE), mounts REST, MCP, docs and the web app |
-| `cmd/seed` | Builds Orvane Group: 120 people, sites, categories, projects and trips, FX, policy v1, 55 requests in every state |
+| `cmd/seed` | Builds Orvane Group: 120 people, sites, categories, projects and trips, FX, policy v1, 58 requests in every state |
 | `db/migrations` | goose SQL. `00001` schema, `00002` core additions, `00003` demo tamper, `00200` platform |
 | `internal/domain/*` | Pure rules, no database: `money`, `workflow` (the state table), `approval` (route, decide, split), `revision`, `delegation`, `access`, `policy` |
 | `internal/app` | Commands and queries. Loads facts, asks the domain, writes state + audit chain + outbox in one transaction |

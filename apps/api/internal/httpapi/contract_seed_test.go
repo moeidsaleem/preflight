@@ -8,6 +8,8 @@ import (
 	"log/slog"
 	"mime/multipart"
 	"net/http/httptest"
+	"os"
+	"path/filepath"
 	"testing"
 	"time"
 
@@ -134,6 +136,26 @@ func TestContractAgainstTheSeededOrg(t *testing.T) {
 	inv := e.upload("tom.becker", "/api/v1/finance/invoices", "", "inv.pdf", []byte("%PDF-1.4\ninvoice INV-1 Fieldstone Geotechnical USD 12000\n%%EOF\n"))
 	require.Equal(t, 201, inv.Status, string(inv.Raw))
 	require.Equal(t, 200, e.do("karim.saleh", "GET", "/api/v1/audit/export.csv", nil, nil).Status)
+
+	// the sample invoices find the approved requests seeded for them, and a person confirms the match
+	for file, want := range map[string]string{"invoice-meridian-assay.pdf": "Assay verification", "invoice-dar-port-logistics.pdf": "Port handling", "invoice-highveld-safety.pdf": "Safety equipment restock"} {
+		data, err := os.ReadFile(filepath.Join("..", "ai", "testdata", file))
+		require.NoError(t, err)
+		up := e.upload("tom.becker", "/api/v1/finance/invoices", "", file, data)
+		require.Equal(t, 201, up.Status, string(up.Raw))
+		body := up.JSON(t)
+		matches := body["matches"].([]any)
+		require.NotEmpty(t, matches, file)
+		best := matches[0].(map[string]any)
+		require.Contains(t, best["title"], want, "%s should match its request first: %v", file, best)
+		require.Greater(t, best["score"].(float64), 0.6, file)
+		if file == "invoice-meridian-assay.pdf" {
+			att := body["attachment"].(map[string]any)["id"].(string)
+			ok := e.do("tom.becker", "POST", "/api/v1/finance/invoices/"+att+"/matches/"+best["request_id"].(string), map[string]any{"decision": "confirm"}, nil)
+			require.Equal(t, 200, ok.Status, string(ok.Raw))
+			require.Equal(t, "invoiced", ok.JSON(t)["status"])
+		}
+	}
 }
 
 func (e *env) upload(user, path, kind, name string, data []byte) resp {
