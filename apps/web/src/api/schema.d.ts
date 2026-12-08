@@ -603,7 +603,8 @@ export interface paths {
             cookie?: never;
         };
         get: operations["listFxRates"];
-        put?: never;
+        /** Finance or admin sets a rate. Rates already locked on requests never change. */
+        put: operations["putFxRate"];
         post?: never;
         delete?: never;
         options?: never;
@@ -838,6 +839,329 @@ export interface paths {
         get: operations["eventStream"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/auth/login": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Start the OIDC code flow (PKCE). Also served at /auth/login. `login_hint` pre-fills the Keycloak username (demo switcher). */
+        get: operations["authLogin"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/auth/callback": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["authCallback"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/auth/logout": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** End the session. GET redirects to the identity provider logout; POST returns the URL. */
+        post: operations["authLogout"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/requests/{id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Cancel an approved request before it is invoiced. Requester or Finance. A reason is required. */
+        post: operations["cancelRequest"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/requests/{id}/clone": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** New draft from a rejected, withdrawn, cancelled, paid or closed request of yours */
+        post: operations["cloneRequest"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/requests/{id}/close": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Finance closes a paid request */
+        post: operations["closeRequest"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/requests/{id}/revisions/withdraw": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Drop a pending revision; the approved amount stands */
+        post: operations["withdrawRevision"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/approvals/{stepId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                stepId: string;
+            };
+            cookie?: never;
+        };
+        /** One approval card by step id (the confirm screen) */
+        get: operations["getApproval"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/approvals/{stepId}/open": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                stepId: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Read receipt for the person holding the step. The first read moves submitted to in_review. */
+        post: operations["openApprovalStep"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/delegations/candidates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** People the caller may name as cover (the allowed list). Admin may pass ?for=userId. */
+        get: operations["delegationCandidates"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/finance/requests/{id}/invoice": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Record that the invoice arrived (approved to invoiced) */
+        post: operations["recordInvoice"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/requests/{id}/seen": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Read receipt (platform lane) */
+        post: operations["markSeen"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/requests/{id}/receipts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        /** Who has seen this request and when (platform lane) */
+        get: operations["listReceipts"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/notifications": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Every notification with delivery status (platform lane) */
+        get: operations["adminNotifications"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/jobs/renewals/run": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Run the renewal scan now (demo). Creates a draft request before each recurring item renews. */
+        post: operations["runRenewals"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/jobs/escalations/run": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Run the reminder and escalation sweep now (demo) */
+        post: operations["runEscalations"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/demo/tamper-audit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** DEMO_MODE and admin only. Alters one audit row behind the application so verification visibly fails. */
+        post: operations["demoTamperAudit"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/demo/untamper": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** DEMO_MODE and admin only. Restores the altered row. Also served at /demo/untamper-audit. */
+        post: operations["demoUntamperAudit"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1132,6 +1456,17 @@ export interface components {
             /** Format: date-time */
             created_at: string;
             content_hash: string;
+            /** @enum {string} */
+            kind?: "original" | "edit" | "decrease" | "within_tolerance" | "above_tolerance";
+            /** @enum {string} */
+            status?: "current" | "pending_ack" | "pending_approval" | "superseded" | "rejected" | "withdrawn";
+            /** @description change against the approved total in basis points */
+            delta_bps?: number | null;
+            /** @description an increase within tolerance waits for Finance */
+            ack_required?: boolean;
+            /** Format: date-time */
+            ack_at?: string | null;
+            ack_by?: components["schemas"]["UserRef"] | null;
         };
         RevisionDiff: {
             from: components["schemas"]["Revision"];
@@ -1168,6 +1503,14 @@ export interface components {
             due_at?: string | null;
             escalated_to?: components["schemas"]["UserRef"] | null;
             superseded?: boolean;
+            /** Format: uuid */
+            revision_id?: string;
+            /** Format: date-time */
+            read_at?: string | null;
+            /** Format: date-time */
+            activated_at?: string | null;
+            /** @description the person who could not approve their own request */
+            substituted_for?: components["schemas"]["UserRef"] | null;
         };
         UserRef: {
             /** Format: uuid */
@@ -1194,12 +1537,38 @@ export interface components {
             created_at: string;
             /** Format: date-time */
             submitted_at?: string | null;
+            vendor?: string;
+            split_flag?: boolean;
+            after_the_fact?: boolean;
+            recurring?: boolean;
+            /** Format: uuid */
+            department_id?: string;
+            /** Format: uuid */
+            site_id?: string;
+            /** Format: date-time */
+            approved_at?: string | null;
+            /** Format: date-time */
+            paid_at?: string | null;
+            /** Format: int64 */
+            paid_usd_minor?: number;
+            /** Format: date-time */
+            updated_at?: string;
         };
         RailSummary: {
             done: number;
             total: number;
             /** @description display name of the person currently holding it */
             current?: string | null;
+            /** @description the rail itself, in order. A skipped step is covered by an earlier approval by the same person. */
+            steps?: {
+                seq: number;
+                /** @enum {string} */
+                kind: "line_manager" | "dept_head" | "it" | "coo" | "finance_ack";
+                /** @enum {string} */
+                status: "waiting" | "pending" | "approved" | "rejected" | "skipped" | "superseded";
+                approver: components["schemas"]["UserRef"];
+                on_behalf?: boolean;
+            }[];
         };
         RequestPage: {
             items: components["schemas"]["RequestSummary"][];
@@ -1230,6 +1599,19 @@ export interface components {
             timeline: components["schemas"]["AuditEntry"][];
             /** @description e.g. "Takes IT spend on Project Atlas to USD 84,200 of 90,000" */
             consequence?: string | null;
+            /** Format: date */
+            needed_by?: string | null;
+            after_the_fact_reason?: string | null;
+            rejection_reason?: string | null;
+            split_related?: {
+                id?: string;
+                number?: string;
+                title?: string;
+                status?: string;
+            }[];
+            renewal_of?: Record<string, never> | null;
+            renewal_request?: Record<string, never> | null;
+            pending_revision?: components["schemas"]["Revision"] | null;
             recommendation?: components["schemas"]["Recommendation"];
             permissions: {
                 can_edit?: boolean;
@@ -1240,6 +1622,16 @@ export interface components {
                 can_approve_step_id?: string | null;
                 can_acknowledge?: boolean;
                 can_pay?: boolean;
+                can_cancel?: boolean;
+                can_record_invoice?: boolean;
+                can_close?: boolean;
+                can_comment?: boolean;
+                /** @description set when the caller may decide through a delegation */
+                acting_for?: components["schemas"]["UserRef"] | null;
+                /** @description human reason per refused action */
+                why_not?: {
+                    [key: string]: string;
+                };
             };
         };
         Recommendation: {
@@ -1298,7 +1690,7 @@ export interface components {
             confidence: number;
             /** @description a person must check the prefill before relying on it */
             needs_review?: boolean;
-            /** @description produced by the mock extractor */
+            /** @description produced by the mock extractor, not a model */
             demo?: boolean;
             file_sha256?: string;
             flags?: {
@@ -1375,6 +1767,12 @@ export interface components {
             attachment: components["schemas"]["Attachment"];
             matches: components["schemas"]["InvoiceMatch"][];
         };
+        InvoiceInput: {
+            invoice_ref: string;
+            invoice_amount?: components["schemas"]["Money"];
+            /** Format: uuid */
+            invoice_attachment_id?: string | null;
+        };
         ApprovalCard: {
             step: components["schemas"]["Step"];
             request: components["schemas"]["RequestDetail"];
@@ -1417,6 +1815,8 @@ export interface components {
             reason?: string;
         };
         FinanceQueue: {
+            /** @description increases within tolerance waiting for Finance */
+            pending_acknowledgements?: components["schemas"]["RequestSummary"][];
             counts: {
                 approved?: number;
                 invoiced?: number;
@@ -1582,6 +1982,8 @@ export interface components {
             };
             prev_hash?: string;
             hash: string;
+            /** @description reads like: Nadia Frost approved PF-1042 on behalf of Daniel Reyes */
+            summary?: string;
         };
         AuditPage: {
             items: components["schemas"]["AuditEntry"][];
@@ -1611,7 +2013,7 @@ export interface components {
     parameters: {
         Id: string;
         IdempotencyKey: string;
-        /** @description request version */
+        /** @description the request version from the ETag, for example 7 */
         IfMatch: string;
     };
     requestBodies: never;
@@ -1688,13 +2090,16 @@ export interface operations {
     listRequests: {
         parameters: {
             query?: {
-                scope?: "mine" | "team" | "department" | "all";
+                scope?: "mine" | "team" | "department" | "all" | "waiting_for_me";
                 status?: components["schemas"]["RequestStatus"][];
                 category?: string;
                 project?: string;
                 department?: string;
                 site?: string;
                 q?: string;
+                requester?: string;
+                split_flag?: boolean;
+                after_the_fact?: boolean;
                 min_usd?: number;
                 max_usd?: number;
                 /** @description cursor */
@@ -1773,7 +2178,7 @@ export interface operations {
             query?: never;
             header: {
                 "Idempotency-Key": components["parameters"]["IdempotencyKey"];
-                /** @description request version */
+                /** @description the request version from the ETag, for example 7 */
                 "If-Match": components["parameters"]["IfMatch"];
             };
             path: {
@@ -1826,7 +2231,7 @@ export interface operations {
             query?: never;
             header: {
                 "Idempotency-Key": components["parameters"]["IdempotencyKey"];
-                /** @description request version */
+                /** @description the request version from the ETag, for example 7 */
                 "If-Match": components["parameters"]["IfMatch"];
             };
             path: {
@@ -1855,7 +2260,7 @@ export interface operations {
             query?: never;
             header: {
                 "Idempotency-Key": components["parameters"]["IdempotencyKey"];
-                /** @description request version */
+                /** @description the request version from the ETag, for example 7 */
                 "If-Match": components["parameters"]["IfMatch"];
             };
             path: {
@@ -1885,7 +2290,7 @@ export interface operations {
             query?: never;
             header: {
                 "Idempotency-Key": components["parameters"]["IdempotencyKey"];
-                /** @description request version */
+                /** @description the request version from the ETag, for example 7 */
                 "If-Match": components["parameters"]["IfMatch"];
             };
             path: {
@@ -2100,7 +2505,7 @@ export interface operations {
             query?: never;
             header: {
                 "Idempotency-Key": components["parameters"]["IdempotencyKey"];
-                /** @description request version */
+                /** @description the request version from the ETag, for example 7 */
                 "If-Match": components["parameters"]["IfMatch"];
             };
             path: {
@@ -2116,8 +2521,10 @@ export interface operations {
                     revision_hash?: string;
                     /** Format: uuid */
                     on_behalf_of?: string;
-                    /** @description required true above hold_to_confirm threshold */
+                    /** @description required true at or above the hold_to_confirm threshold (press and hold) */
                     confirm_hold?: boolean;
+                    /** @description the single-use token from an email link; consumed by this call */
+                    link_token?: string;
                 };
             };
         };
@@ -2140,7 +2547,7 @@ export interface operations {
             query?: never;
             header: {
                 "Idempotency-Key": components["parameters"]["IdempotencyKey"];
-                /** @description request version */
+                /** @description the request version from the ETag, for example 7 */
                 "If-Match": components["parameters"]["IfMatch"];
             };
             path: {
@@ -2157,6 +2564,7 @@ export interface operations {
                     preset?: "need_quote" | "wrong_project" | "not_now" | "over_budget" | "other";
                     /** @description true = send back for changes instead of final rejection */
                     request_changes?: boolean;
+                    link_token?: string;
                     /** Format: uuid */
                     on_behalf_of?: string;
                 };
@@ -2294,7 +2702,7 @@ export interface operations {
             query?: never;
             header: {
                 "Idempotency-Key": components["parameters"]["IdempotencyKey"];
-                /** @description request version */
+                /** @description the request version from the ETag, for example 7 */
                 "If-Match": components["parameters"]["IfMatch"];
             };
             path: {
@@ -2320,7 +2728,7 @@ export interface operations {
             query?: never;
             header: {
                 "Idempotency-Key": components["parameters"]["IdempotencyKey"];
-                /** @description request version */
+                /** @description the request version from the ETag, for example 7 */
                 "If-Match": components["parameters"]["IfMatch"];
             };
             path: {
@@ -2623,6 +3031,32 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["FxRate"][];
+                };
+            };
+        };
+    };
+    putFxRate: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FxRate"];
+            };
+        };
+        responses: {
+            /** @description ok */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FxRate"];
                 };
             };
         };
@@ -3013,6 +3447,432 @@ export interface operations {
                 };
                 content: {
                     "text/event-stream": string;
+                };
+            };
+        };
+    };
+    authLogin: {
+        parameters: {
+            query?: {
+                return_to?: string;
+                login_hint?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description redirect to the identity provider */
+            302: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    authCallback: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description sets the pf_session cookie and redirects to return_to */
+            302: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    authLogout: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description ok */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        end_session_url: string;
+                    };
+                };
+            };
+        };
+    };
+    cancelRequest: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+                /** @description the request version from the ETag, for example 7 */
+                "If-Match": components["parameters"]["IfMatch"];
+            };
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReasonBody"];
+            };
+        };
+        responses: {
+            /** @description ok */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RequestDetail"];
+                };
+            };
+            409: components["responses"]["Problem"];
+            422: components["responses"]["Problem"];
+        };
+    };
+    cloneRequest: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RequestDetail"];
+                };
+            };
+        };
+    };
+    closeRequest: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+                /** @description the request version from the ETag, for example 7 */
+                "If-Match": components["parameters"]["IfMatch"];
+            };
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description ok */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RequestDetail"];
+                };
+            };
+        };
+    };
+    withdrawRevision: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+                /** @description the request version from the ETag, for example 7 */
+                "If-Match": components["parameters"]["IfMatch"];
+            };
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description ok */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RequestDetail"];
+                };
+            };
+        };
+    };
+    getApproval: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                stepId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description ok */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApprovalCard"];
+                };
+            };
+            404: components["responses"]["Problem"];
+        };
+    };
+    openApprovalStep: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                stepId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description ok */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RequestDetail"];
+                };
+            };
+        };
+    };
+    delegationCandidates: {
+        parameters: {
+            query?: {
+                for?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description ok */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UserRef"][];
+                };
+            };
+        };
+    };
+    recordInvoice: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+                /** @description the request version from the ETag, for example 7 */
+                "If-Match": components["parameters"]["IfMatch"];
+            };
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InvoiceInput"];
+            };
+        };
+        responses: {
+            /** @description ok */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RequestDetail"];
+                };
+            };
+            409: components["responses"]["Problem"];
+        };
+    };
+    markSeen: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description recorded */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    listReceipts: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description ok */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": Record<string, never>[];
+                };
+            };
+        };
+    };
+    adminNotifications: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description ok */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": Record<string, never>[];
+                };
+            };
+        };
+    };
+    runRenewals: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description ok */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": Record<string, never>;
+                };
+            };
+        };
+    };
+    runEscalations: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description ok */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": Record<string, never>;
+                };
+            };
+        };
+    };
+    demoTamperAudit: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description ok */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: int64 */
+                        tampered_seq?: number;
+                    };
+                };
+            };
+        };
+    };
+    demoUntamperAudit: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description ok */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        restored?: boolean;
+                    };
                 };
             };
         };

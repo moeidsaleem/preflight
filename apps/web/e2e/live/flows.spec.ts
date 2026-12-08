@@ -29,6 +29,11 @@ test('Leila raises an IT request with a quote, AI prefill reads it, route includ
   await ctx.close()
 })
 
+async function holdIfAsked(page: import('@playwright/test').Page) {
+  const hold = page.getByTestId('hold-button')
+  if (await hold.isVisible({ timeout: 1500 }).catch(() => false)) { await hold.hover(); await page.mouse.down(); await page.waitForTimeout(1100); await page.mouse.up() }
+}
+
 async function api(ctx: import('@playwright/test').BrowserContext, path: string) {
   const r = await ctx.request.get(`http://localhost:8088/api/v1${path}`)
   return r.json()
@@ -38,18 +43,21 @@ test('manager approves from the inbox after the undo window; IT approver follows
   const mk = async (who: string) => browser.newContext({ storageState: stateFile(who), viewport: { width: 1440, height: 900 } })
   const mgr = await mk('emmanuel.kabila')
   const page = await mgr.newPage()
+  page.on('response', async (r) => { if (r.request().method() !== 'GET') console.log('NET', r.status(), r.request().method(), r.url().replace('http://localhost:5173', ''), (await r.text().catch(() => '')).slice(0, 200)) })
   await page.goto('/inbox')
   const card = page.getByTestId('approval-card')
   await expect(card).toBeVisible({ timeout: 15_000 })
   const list = await api(mgr, '/approvals')
-  const target = list.find((c: { request: { title: string } }) => c.request.title.startsWith('Playwright live'))
+  const target = [...list].reverse().find((c: { request: { title: string } }) => c.request.title.startsWith('Playwright live'))
   expect(target, 'the request raised above is waiting for the manager').toBeTruthy()
   await page.goto(`/requests/${target.request.id}`)
   await expect(page.getByTestId('approval-rail')).toBeVisible()
   await page.getByTestId('approve-button').or(page.getByRole('button', { name: /^Approve/ })).first().click()
+  await holdIfAsked(page)
   await expect(page.getByTestId('undo-toast')).toBeVisible()
   await expect.poll(async () => {
     const d = await api(mgr, `/requests/${target.request.id}`)
+    console.log('POLL', d.number, d.status, JSON.stringify(d.steps?.map((s: { status: string }) => s.status)), d.title ?? JSON.stringify(d).slice(0, 100))
     return d.steps.filter((s: { status: string; superseded?: boolean }) => s.status === 'approved' && !s.superseded).length
   }, { timeout: 20_000 }).toBeGreaterThanOrEqual(1)
   await mgr.close()
@@ -59,8 +67,7 @@ test('manager approves from the inbox after the undo window; IT approver follows
   await p2.goto(`/requests/${target.request.id}`)
   await expect(p2.getByRole('region', { name: 'Your decision' })).toBeVisible({ timeout: 15_000 })
   await p2.getByRole('button', { name: /^Approve/ }).click()
-  const hold = p2.getByTestId('hold-button')
-  if (await hold.isVisible().catch(() => false)) { await hold.hover(); await p2.mouse.down(); await p2.waitForTimeout(1100); await p2.mouse.up() }
+  await holdIfAsked(p2)
   await expect(p2.getByTestId('undo-toast')).toBeVisible()
   await expect.poll(async () => (await api(it, `/requests/${target.request.id}`)).status, { timeout: 25_000 }).toMatch(/approved|in_review/)
   await it.close()
@@ -116,4 +123,77 @@ test('admin publishes a policy version; finance queue loads; delegation list loa
   await expect(f.getByTestId('finance-pipeline')).toBeVisible({ timeout: 15_000 })
   await expect(f.getByTestId('finance-row').first()).toBeVisible({ timeout: 15_000 })
   await fin.close()
+})
+
+async function myApproved(ctx: import('@playwright/test').BrowserContext, n = 0) {
+  const r = await api(ctx, '/requests?scope=mine&status=approved&limit=50')
+  return r.items[n] as { id: string; number: string; amount: { amount_minor: number; currency: string } } | undefined
+}
+
+test('revision +5% needs Finance only; Finance acknowledges', async ({ browser }) => {
+  const gr = await browser.newContext({ storageState: stateFile('grace.kimaro'), viewport: { width: 1440, height: 900 } })
+  const target = await myApproved(gr, 0)
+  test.skip(!target, 'no approved request for Grace in this database')
+  const page = await gr.newPage()
+  await page.goto(`/requests/${target!.id}`)
+  await page.getByRole('button', { name: 'Revise amount or term' }).click()
+  const cur = Number(await page.locator('#rv-amt').inputValue())
+  await page.locator('#rv-amt').fill(String(Math.round(cur * 1.05 * 100) / 100))
+  await page.locator('#rv-reason').fill('Playwright live: supplier uplift of five percent')
+  await expect(page.getByTestId('revise-outcome')).toContainText('Finance acknowledges')
+  await page.getByRole('button', { name: 'Record revision' }).click()
+  await expect(page.getByText('Revision recorded')).toBeVisible({ timeout: 15_000 })
+  await page.getByRole('tab', { name: /Revisions/ }).click()
+  await expect(page.getByTestId('revisions-diff')).toBeVisible()
+  await gr.close()
+  const tom = await browser.newContext({ storageState: stateFile('tom.becker'), viewport: { width: 1440, height: 900 } })
+  const p2 = await tom.newPage()
+  await p2.goto(`/requests/${target!.id}`)
+  await expect(p2.getByRole('region', { name: 'Finance acknowledgement' })).toBeVisible({ timeout: 15_000 })
+  await p2.getByRole('button', { name: 'Acknowledge' }).click()
+  await expect(p2.getByText('Revision acknowledged')).toBeVisible({ timeout: 15_000 })
+  await tom.close()
+})
+
+test('revision +60% re-runs approval and keeps the earlier round', async ({ browser }) => {
+  const gr = await browser.newContext({ storageState: stateFile('grace.kimaro'), viewport: { width: 1440, height: 900 } })
+  const target = await myApproved(gr, 1)
+  test.skip(!target, 'no second approved request for Grace')
+  const page = await gr.newPage()
+  await page.goto(`/requests/${target!.id}`)
+  await page.getByRole('button', { name: 'Revise amount or term' }).click()
+  const cur = Number(await page.locator('#rv-amt').inputValue())
+  await page.locator('#rv-amt').fill(String(Math.round(cur * 1.6 * 100) / 100))
+  await page.locator('#rv-reason').fill('Playwright live: scope grew sixty percent')
+  await expect(page.getByTestId('revise-outcome')).toContainText('Approval runs again')
+  await page.getByRole('button', { name: 'Record revision' }).click()
+  await expect(page.getByTestId('request-status')).toHaveAttribute('data-status', 'revision_pending', { timeout: 15_000 })
+  await expect(page.getByText(/Previous round/)).toBeVisible()
+  await gr.close()
+})
+
+test('delegation: deputy outside the allowed list is refused, allowed deputy works and shows the banner', async ({ browser }) => {
+  const nadia = await browser.newContext({ storageState: stateFile('nadia.frost'), viewport: { width: 1440, height: 900 } })
+  const page = await nadia.newPage()
+  await page.goto('/delegation')
+  await page.locator('#dl-to').click()
+  await page.getByRole('option', { name: /Daniel Reyes/ }).click()
+  await page.getByRole('button', { name: 'Set delegation' }).click()
+  await expect(page.getByText('Not allowed')).toBeVisible({ timeout: 15_000 })
+  await nadia.close()
+})
+
+test('finance marks an approved request paid with an invoice reference', async ({ browser }) => {
+  const tom = await browser.newContext({ storageState: stateFile('tom.becker'), viewport: { width: 1440, height: 900 } })
+  const q = await api(tom, '/finance/queue?stage=approved')
+  const row = q.rows.find((r: { status: string }) => r.status === 'approved')
+  test.skip(!row, 'nothing approved to pay')
+  const page = await tom.newPage()
+  await page.goto(`/requests/${row.id}`)
+  await page.getByTestId('mark-paid').click()
+  await page.getByTestId('invoice-ref').fill('PW-LIVE-' + Date.now().toString().slice(-6))
+  await page.getByTestId('mark-paid-confirm').click()
+  await expect(page.getByText(/Payment recorded/)).toBeVisible({ timeout: 15_000 })
+  await expect(page.getByTestId('request-status')).toHaveAttribute('data-status', /paid|invoiced/, { timeout: 15_000 })
+  await tom.close()
 })

@@ -100,9 +100,16 @@ function permissions(d: T.RequestDetail, me: T.User): T.RequestDetail['permissio
     can_approve_step_id: mine && !own ? mine.id : null,
     can_acknowledge: me.roles.includes('finance') && !!d.timeline.length && d.status === 'approved' && d.steps.some((s) => s.kind === 'finance_ack' && s.status === 'pending'),
     can_pay: me.roles.includes('finance') && !own && ['approved', 'invoiced'].includes(d.status),
+    can_cancel: (own || me.roles.includes('finance')) && d.status === 'approved',
+    can_record_invoice: me.roles.includes('finance') && d.status === 'approved',
+    can_close: me.roles.includes('finance') && d.status === 'paid',
+    can_comment: true,
+    acting_for: null,
+    why_not: own ? { can_approve: 'you cannot approve your own request' } : {},
   }
 }
 
+let tampered = false
 let delegations: T.Delegation[] = [{
   id: uid('de1e', 1), delegator: ref(U.nadia!), delegate: ref(U.omar!), starts_at: iso(-24), ends_at: iso(24 * 3), reason: 'Away: Dubai to Johannesburg', state: 'active',
 }]
@@ -146,7 +153,7 @@ function build(s: Seed): void {
   const d: T.RequestDetail = {
     id: uid('4e01', s.n), number: `PF-${2600 + s.n}`, title: s.title, status: s.status, version: 1, requester: ref(requester), amount: rev.amount,
     total_usd_minor: total, category: c, project, sensitive: !!s.sensitive, created_at: created, submitted_at: created, revision: rev,
-    description: `${s.title}. Raised from ${siteOf(requester).name}.`, vendor: s.vendor, site_id: requester.site_id, policy_version: 1,
+    description: `${s.title}. Raised from ${siteOf(requester).name}.`, vendor: s.vendor, site_id: requester.site_id ?? undefined, policy_version: 1,
     split_flag: !!s.flags?.split, after_the_fact: !!s.flags?.atf, recurring: !!s.recurring, renewal_date: s.recurring ? '2027-03-01' : null, approved_revision_no: null,
     steps, revisions: [rev], comments: [], attachments: [], payments: [], invoice_matches: [], timeline: [],
     consequence: null, recommendation: { verdict: 'within_policy', checks: [] }, permissions: {},
@@ -323,7 +330,7 @@ export const mockApi: Api = {
     const total = input.amount_is_per_month ? usd * input.term_months : usd
     const id = uid('4e01', ++seq)
     const rev: T.Revision = { id: uid('7e71', seq), rev_no: 1, title: input.title, description: input.description ?? '', vendor: input.vendor ?? '', amount: input.amount, amount_is_per_month: !!input.amount_is_per_month, fx_rate: String(rate), amount_usd_minor: usd, total_usd_minor: total, term_months: input.term_months, no_quote_reason: input.no_quote_reason ?? null, quote_attachment_id: input.quote_attachment_id ?? null, change_reason: 'Initial request', created_by: me.id, created_at: iso(0), content_hash: hashOf('r' + seq) }
-    const d: T.RequestDetail = { id, number: `PF-${2600 + seq}`, title: input.title, status: 'draft', version: 1, requester: ref(me), amount: input.amount, total_usd_minor: total, category: c, project: PROJECTS.find((p) => p.id === input.project_id) ?? null, sensitive: !!input.sensitive, created_at: iso(0), submitted_at: null, revision: rev, description: input.description ?? '', vendor: input.vendor ?? '', site_id: me.site_id, policy_version: 1, split_flag: false, after_the_fact: !!input.after_the_fact, recurring: !!input.recurring, renewal_date: input.renewal_date ?? null, approved_revision_no: null, steps: [], revisions: [rev], comments: [], attachments: [], payments: [], invoice_matches: [], timeline: [], consequence: null, recommendation: { verdict: 'within_policy', checks: [] }, permissions: {} }
+    const d: T.RequestDetail = { id, number: `PF-${2600 + seq}`, title: input.title, status: 'draft', version: 1, requester: ref(me), amount: input.amount, total_usd_minor: total, category: c, project: PROJECTS.find((p) => p.id === input.project_id) ?? null, sensitive: !!input.sensitive, created_at: iso(0), submitted_at: null, revision: rev, description: input.description ?? '', vendor: input.vendor ?? '', site_id: me.site_id ?? undefined, policy_version: 1, split_flag: false, after_the_fact: !!input.after_the_fact, recurring: !!input.recurring, renewal_date: input.renewal_date ?? null, approved_revision_no: null, steps: [], revisions: [rev], comments: [], attachments: [], payments: [], invoice_matches: [], timeline: [], consequence: null, recommendation: { verdict: 'within_policy', checks: [] }, permissions: {} }
     const same = rows.filter((r) => r.d.requester.id === me.id && r.d.vendor === d.vendor && r.d.id !== id)
     const thr = policies.find((p) => p.active)!.config.coo_threshold_usd_minor
     d.split_flag = same.length > 0 && same.reduce((a, r) => a + r.d.total_usd_minor, total) >= thr && total < thr
@@ -522,9 +529,25 @@ export const mockApi: Api = {
   markRead: () => done(undefined),
 
   audit: (q) => { let list = [...audit].reverse(); if (q?.request_id) list = list.filter((e) => e.request_id === q.request_id); if (q?.action) list = list.filter((e) => e.action.includes(q.action!)); return done({ items: list.slice(0, q?.limit ?? 100), next: null }) },
-  verifyAudit: () => done({ ok: true, checked: audit.length, first_bad_seq: null, head_hash: audit[audit.length - 1]?.hash ?? '' }, 300),
+  verifyAudit: () => done({ ok: !tampered, checked: audit.length, first_bad_seq: tampered ? 7 : null, head_hash: audit[audit.length - 1]?.hash ?? '' }, 300),
   auditCsvUrl: () => 'data:text/csv;charset=utf-8,seq,ts,actor,action,request',
 
+  cancel: (id, reason, meta) => once(meta, () => { const d = find(id); d.status = 'cancelled'; d.version += 1; log('request.cancelled', current(), d, { reason }); return withPerms(d) }),
+  clone: (id, meta) => once(meta, () => { const d = find(id); const me = current(); const copy = structuredClone(d); copy.id = uid('4e01', ++seq); copy.number = `PF-${2600 + seq}`; copy.status = 'draft'; copy.version = 1; copy.steps = []; copy.payments = []; copy.timeline = []; copy.requester = ref(me); copy.created_at = iso(0); copy.submitted_at = null; copy.approved_revision_no = null; rows.push({ d: copy, hash: 0 }); return withPerms(copy, me) }),
+  close: (id, meta) => once(meta, () => { const d = find(id); d.status = 'closed'; d.version += 1; log('request.closed', current(), d); return withPerms(d) }),
+  withdrawRevision: (id, meta) => once(meta, () => { const d = find(id); if (d.revisions.length > 1) { d.revisions.pop(); d.revision = d.revisions[d.revisions.length - 1]!; d.amount = d.revision.amount; d.total_usd_minor = d.revision.total_usd_minor } d.steps = d.steps.filter((s) => !s.superseded).filter((s) => s.kind !== 'finance_ack'); d.steps.forEach((s) => { s.superseded = false }); d.status = 'approved'; d.version += 1; return withPerms(d) }),
+  receipts: (id) => { const d = find(id); return done(d.steps.filter((s) => !s.superseded).map((s, i) => ({ user_id: s.approver.id, name: s.approver.display_name, step_kind: s.kind, notified_at: iso(-3 - i), first_seen_at: s.status === 'waiting' ? null : iso(-2 - i), seen_count: s.status === 'waiting' ? 0 : 1 }))) },
+  markSeen: () => done(undefined),
+  approval: async (stepId) => { const cards = await mockApi.approvals('waiting_for_me'); const c = cards.find((x) => x.step.id === stepId) ?? cards[0]; if (!c) throw err(404, 'not_found', 'Approval not found'); return c },
+  openApproval: (stepId) => { const d = rows.map((r) => r.d).find((x) => x.steps.some((s) => s.id === stepId)); if (!d) throw err(404, 'not_found', 'Step not found'); return done(withPerms(d)) },
+  delegationCandidates: () => done((allowed[current().id] ?? []).map((i) => ref(byId(i)))),
+  recordInvoice: (id, body, meta) => once(meta, () => { const d = find(id); d.status = 'invoiced'; d.version += 1; log('invoice.recorded', current(), d, { invoice_ref: body.invoice_ref }); return withPerms(d) }),
+  putFxRate: (r) => { FX[r.currency] = Number(r.usd_per_unit); return done(r) },
+  adminNotifications: () => done([{ id: 'n1', channel: 'email', kind: 'approval.assigned', subject: 'Starlink backhaul waits for you', status: 'sent', recipient_name: 'Nadia Frost', request_number: 'PF-2601', created_at: iso(-50), sent_at: iso(-50) }, { id: 'n2', channel: 'teams', kind: 'approval.assigned', subject: 'Starlink backhaul waits for you', status: 'sent', recipient_name: 'Nadia Frost', request_number: 'PF-2601', created_at: iso(-50), sent_at: iso(-50) }, { id: 'n3', channel: 'email', kind: 'reminder', subject: 'Reminder: Reprocessing study lab fees', status: 'failed', recipient_name: 'Nadia Frost', request_number: 'PF-2605', error: 'smtp: connection refused', created_at: iso(-3) }]),
+  runRenewals: () => done({ created: 1, request: 'PF-2613' }),
+  runEscalations: () => done({ reminders: 2, escalated: 1 }),
+  tamperAudit: () => { tampered = true; return done({ tampered_seq: 7 }) },
+  untamperAudit: () => { tampered = false; return done({ restored: true }) },
   signIn: (hint) => {
     const u = Object.values(U).find((x) => x.email === hint) ?? U.nadia!
     try { localStorage.setItem('pf-mock-user', u.email) } catch { /* ignore */ }

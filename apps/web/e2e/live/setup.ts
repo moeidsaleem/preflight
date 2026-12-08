@@ -1,6 +1,6 @@
 import { chromium, type FullConfig } from '@playwright/test'
 
-export const PEOPLE = ['nadia.frost', 'tom.becker', 'daniel.reyes', 'priya.nair', 'leila.haddad', 'emmanuel.kabila', 'karim.saleh', 'elena.petrova', 'omar.haddad', 'fatima.alzaabi', 'lucas.mbeki']
+export const PEOPLE = ['nadia.frost', 'tom.becker', 'daniel.reyes', 'priya.nair', 'leila.haddad', 'emmanuel.kabila', 'karim.saleh', 'elena.petrova', 'omar.haddad', 'fatima.alzaabi', 'lucas.mbeki', 'grace.kimaro']
 export const AUTH_BASE = process.env.LIVE_AUTH_BASE ?? 'http://localhost:8088'
 export const stateFile = (h: string) => `/tmp/pf-live-${h}.json`
 

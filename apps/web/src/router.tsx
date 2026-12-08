@@ -52,7 +52,7 @@ const finance = createRoute({ getParentRoute: () => app, path: '/finance', compo
 const projects = createRoute({ getParentRoute: () => app, path: '/projects', component: lazyRouteComponent(() => import('@/features/projects')) })
 const projectDetail = createRoute({ getParentRoute: () => app, path: '/projects/$id', component: lazyRouteComponent(() => import('@/features/project-detail')) })
 const delegation = createRoute({ getParentRoute: () => app, path: '/delegation', component: lazyRouteComponent(() => import('@/features/delegation')) })
-const adminSearch = z.object({ tab: z.enum(['policy', 'categories', 'projects', 'users', 'scim', 'notifications', 'queue']).optional().catch(undefined) })
+const adminSearch = z.object({ tab: z.enum(['policy', 'categories', 'projects', 'users', 'fx', 'scim', 'notifications', 'queue']).optional().catch(undefined) })
 export type AdminSearch = z.infer<typeof adminSearch>
 const admin = createRoute({ getParentRoute: () => app, path: '/admin', validateSearch: adminSearch, component: lazyRouteComponent(() => import('@/features/admin')) })
 const audit = createRoute({ getParentRoute: () => app, path: '/audit', component: lazyRouteComponent(() => import('@/features/audit')) })

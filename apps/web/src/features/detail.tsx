@@ -1,8 +1,8 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { Link, useParams } from '@tanstack/react-router'
+import { Link, useNavigate, useParams } from '@tanstack/react-router'
 import { ArrowRight, Check, FileText, Flag, Paperclip, Send, ShieldAlert } from 'lucide-react'
 import { motion } from 'motion/react'
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { api } from '@/api'
 import { invalidateWork, problemText, useAction, useMe, useRequest } from '@/api/hooks'
 import type { ApprovalCard, RequestDetail, Revision } from '@/api/types'
@@ -46,6 +46,14 @@ function DetailView({ d }: { d: RequestDetail }) {
   const pendingStep = d.steps.find((s) => s.id === stepId)
   const card = useMemo<ApprovalCard | null>(() => (stepId && pendingStep ? { step: pendingStep, request: d, sentence: d.title, consequence: d.consequence, recommendation: d.recommendation ?? { verdict: 'within_policy', checks: [] }, requires_hold: d.total_usd_minor >= (me?.policy.hold_to_confirm_usd_minor ?? 500000), can_act: true } : null), [stepId, pendingStep, d, me])
   const ack = useAction(async (_: void, key) => api.acknowledge(d.id, { key, version: d.version }), { onSuccess: () => toast({ kind: 'ok', title: 'Revision acknowledged' }), onError: (e) => toast({ kind: 'error', title: 'Could not acknowledge', body: problemText(e) }) })
+  const [cancel, setCancel] = useState(false)
+  const [invoice, setInvoice] = useState(false)
+  const nav = useNavigate()
+  useEffect(() => { if (stepId) void api.openApproval(stepId).then((r) => qc.setQueryData(['request', d.id], r)).catch(() => undefined) }, [stepId]) // eslint-disable-line react-hooks/exhaustive-deps
+  const clone = useAction(async (_: void, key) => api.clone(d.id, { key }), { onSuccess: (r) => { toast({ kind: 'ok', title: `Draft ${r.number} created from ${d.number}` }); void nav({ to: '/requests/$id', params: { id: r.id } }) }, onError: (e) => toast({ kind: 'error', title: 'Could not copy', body: problemText(e) }) })
+  const submitDraft = useAction(async (_: void, key) => api.submit(d.id, { key, version: d.version }), { onSuccess: (r) => toast({ kind: 'ok', title: `${r.number} submitted`, body: 'Your approvers have been notified.' }), onError: (e) => toast({ kind: 'error', title: 'Could not submit', body: problemText(e) }) })
+  const close = useAction(async (_: void, key) => api.close(d.id, { key, version: d.version }), { onSuccess: () => toast({ kind: 'ok', title: 'Request closed' }), onError: (e) => toast({ kind: 'error', title: 'Could not close', body: problemText(e) }) })
+  const dropRevision = useAction(async (_: void, key) => api.withdrawRevision(d.id, { key, version: d.version }), { onSuccess: () => toast({ kind: 'ok', title: 'Revision withdrawn', body: 'The approved amount stands.' }), onError: (e) => toast({ kind: 'error', title: 'Could not withdraw the revision', body: problemText(e) }) })
   const withdraw = useAction(async (_: void, key) => api.withdraw(d.id, 'Withdrawn by requester', { key, version: d.version }), { onSuccess: () => toast({ title: 'Request withdrawn' }), onError: (e) => toast({ kind: 'error', title: 'Could not withdraw', body: problemText(e) }) })
   useShortcuts({ a: () => card && flow.start(card), r: () => card && setReject(true) }, !!card && !reject)
   const total = d.total_usd_minor
@@ -116,10 +124,17 @@ function DetailView({ d }: { d: RequestDetail }) {
         <aside className="px-5 py-6 md:px-8 lg:px-6" aria-label="Approval progress">
           <h2 className="mb-4 flex items-center gap-2 text-[15px]"><NumBadge n={d.steps.filter((s) => !s.superseded).filter((s) => s.status === 'approved' || s.status === 'skipped').length} />Approval rail</h2>
           <ApprovalRail detail={d} />
+          <Receipts id={d.id} />
           <div className="mt-6 flex flex-col gap-2 border-t border-line pt-5">
             {d.permissions.can_revise && <Button variant="secondary" onClick={() => setRevise(true)}>Revise amount or term</Button>}
             {d.permissions.can_pay && <Button onClick={() => setPay(true)} data-testid="mark-paid">Mark as paid</Button>}
+            {d.permissions.can_submit && <Button loading={submitDraft.isPending} onClick={() => submitDraft.run()} data-testid="submit-draft">Submit for approval</Button>}
+            {d.permissions.can_record_invoice && d.status === 'approved' && <Button variant="secondary" onClick={() => setInvoice(true)} data-testid="record-invoice">Record invoice received</Button>}
+            {d.permissions.can_close && <Button variant="secondary" loading={close.isPending} onClick={() => close.run()}>Close request</Button>}
+            {d.status === 'revision_pending' && d.requester.id === me?.user.id && <Button variant="secondary" loading={dropRevision.isPending} onClick={() => dropRevision.run()}>Withdraw this revision</Button>}
+            {d.permissions.can_cancel && <Button variant="ghost" onClick={() => setCancel(true)} data-testid="cancel-request">Cancel request</Button>}
             {d.permissions.can_withdraw && <Button variant="ghost" loading={withdraw.isPending} onClick={() => withdraw.run()}>Withdraw request</Button>}
+            {['rejected', 'withdrawn', 'cancelled', 'paid', 'closed'].includes(d.status) && d.requester.id === me?.user.id && <Button variant="ghost" loading={clone.isPending} onClick={() => clone.run()} data-testid="clone-request">Raise again as a new draft</Button>}
             <Button asChild variant="ghost"><Link to="/requests" search={{ project: d.project?.id }}>{d.project ? `More on ${d.project.name}` : 'Back to requests'} <ArrowRight size={14} className="flip-rtl" /></Link></Button>
           </div>
         </aside>
@@ -127,6 +142,8 @@ function DetailView({ d }: { d: RequestDetail }) {
       <RejectSheet card={card} open={reject} onOpenChange={setReject} />
       {flow.dialog}
       <ReviseDialog d={d} open={revise} onOpenChange={setRevise} locked={locked} />
+      <CancelDialog d={d} open={cancel} onOpenChange={setCancel} />
+      <InvoiceDialog d={d} open={invoice} onOpenChange={setInvoice} />
       <PayDialog d={d} open={pay} onOpenChange={setPay} onPaid={() => void invalidateWork(qc)} />
     </div>
   )
@@ -266,6 +283,50 @@ function ReviseDialog({ d, open, onOpenChange, locked }: { d: RequestDetail; ope
         </div>
         <Field label="Reason for the change" htmlFor="rv-reason"><Textarea id="rv-reason" value={reason} onChange={(e) => setReason(e.target.value)} placeholder="For example: the supplier updated the quote." /></Field>
         <p className={cn('rounded-sm border px-3 py-2 text-[13px]', pct > tol ? 'border-bad/40 bg-bad-wash text-bad' : 'border-line-strong bg-surface-2')} data-testid="revise-outcome"><span className="num">{pct >= 0 ? '+' : ''}{pct.toFixed(1)}%</span> · {outcome}</p>
+      </div>
+    </Dialog>
+  )
+}
+
+function Receipts({ id }: { id: string }) {
+  const { data } = useQuery({ queryKey: ['receipts', id], queryFn: () => api.receipts(id).catch(() => []), staleTime: 15_000 })
+  const { locale } = useI18n()
+  if (!data || data.length === 0) return null
+  return (
+    <div className="mt-6 border-t border-line pt-5" data-testid="receipts">
+      <h3 className="mb-2 text-[13px] text-muted">Told and seen</h3>
+      <ul className="space-y-1.5 text-[13px]">
+        {data.map((r) => (
+          <li key={r.user_id} className="flex items-start justify-between gap-3">
+            <span>{r.name}</span>
+            <span className={cn('text-end', r.first_seen_at ? 'text-ok' : 'text-warn')}>{r.first_seen_at ? `Opened ${formatDateTime(r.first_seen_at, locale)}` : r.notified_at ? `Told ${ago(r.notified_at)}, not opened` : 'Not yet told'}</span>
+          </li>
+        ))}
+      </ul>
+    </div>
+  )
+}
+
+function CancelDialog({ d, open, onOpenChange }: { d: RequestDetail; open: boolean; onOpenChange: (o: boolean) => void }) {
+  const [reason, setReason] = useState('')
+  const act = useAction(async (_: void, key) => api.cancel(d.id, reason.trim(), { key, version: d.version }), { onSuccess: () => { toast({ title: `${d.number} cancelled` }); onOpenChange(false) }, onError: (e) => toast({ kind: 'error', title: 'Could not cancel', body: problemText(e) }) })
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange} title="Cancel this request" description="The approval stays on the record. Nothing more can be paid against it." footer={<><Button variant="secondary" onClick={() => onOpenChange(false)}>Keep it</Button><Button variant="danger" disabled={reason.trim().length < 3} loading={act.isPending} onClick={() => act.run()}>Cancel request</Button></>}>
+      <Field label="Reason" htmlFor="cancel-reason"><Textarea id="cancel-reason" value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Why is it no longer needed?" /></Field>
+    </Dialog>
+  )
+}
+
+function InvoiceDialog({ d, open, onOpenChange }: { d: RequestDetail; open: boolean; onOpenChange: (o: boolean) => void }) {
+  const [ref, setRef] = useState('')
+  const [amt, setAmt] = useState(String(fromMinor(d.amount.amount_minor, d.amount.currency)))
+  const minor = toMinor(Number(amt.replace(/,/g, '')) || 0, d.amount.currency)
+  const act = useAction(async (_: void, key) => api.recordInvoice(d.id, { invoice_ref: ref.trim(), invoice_amount: { amount_minor: minor, currency: d.amount.currency } }, { key, version: d.version }), { onSuccess: () => { toast({ kind: 'ok', title: 'Invoice recorded' }); onOpenChange(false) }, onError: (e) => toast({ kind: 'error', title: 'Could not record', body: problemText(e) }) })
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange} title="Record invoice received" description="Moves the request from approved to invoiced. Payment is recorded separately." footer={<><Button variant="secondary" onClick={() => onOpenChange(false)}>Cancel</Button><Button disabled={!ref.trim() || minor <= 0} loading={act.isPending} onClick={() => act.run()}>Record invoice</Button></>}>
+      <div className="grid grid-cols-2 gap-3">
+        <Field label="Invoice reference" htmlFor="inv-ref"><Input id="inv-ref" value={ref} onChange={(e) => setRef(e.target.value)} /></Field>
+        <Field label={`Invoice amount (${d.amount.currency})`} htmlFor="inv-amt"><Input id="inv-amt" inputMode="decimal" className="num" value={amt} onChange={(e) => setAmt(e.target.value)} /></Field>
       </div>
     </Dialog>
   )

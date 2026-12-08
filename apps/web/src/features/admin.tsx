@@ -24,12 +24,13 @@ export default function Admin() {
       <PageHeader eyebrow="Administration" title="Admin" sub="Policy is versioned: a new version applies to new requests only. Old requests keep the version they were submitted under." />
       <Tabs value={tab} onValueChange={(v) => void nav({ search: { tab: v as 'policy' } })} className="px-5 md:px-8">
         <TabsList label="Admin sections">
-          {[['policy', 'Policy'], ['categories', 'Categories'], ['projects', 'Projects and trips'], ['users', 'Users and roles'], ['scim', 'SCIM'], ['notifications', 'Notifications'], ['queue', 'Dead letters']].map(([v, l]) => <TabsTrigger key={v} value={v!}>{l}</TabsTrigger>)}
+          {[['policy', 'Policy'], ['categories', 'Categories'], ['projects', 'Projects and trips'], ['users', 'Users and roles'], ['fx', 'FX rates'], ['scim', 'SCIM'], ['notifications', 'Notifications'], ['queue', 'Dead letters']].map(([v, l]) => <TabsTrigger key={v} value={v!}>{l}</TabsTrigger>)}
         </TabsList>
         <TabsContent value="policy" className="py-6"><Policy /></TabsContent>
         <TabsContent value="categories" className="py-6"><Categories /></TabsContent>
         <TabsContent value="projects" className="-mx-5 md:-mx-8"><ProjectsAdmin /></TabsContent>
         <TabsContent value="users" className="-mx-5 md:-mx-8"><Users /></TabsContent>
+        <TabsContent value="fx" className="py-6"><Fx /></TabsContent>
         <TabsContent value="scim" className="py-6"><Scim /></TabsContent>
         <TabsContent value="notifications" className="py-6"><Notifications /></TabsContent>
         <TabsContent value="queue" className="-mx-5 md:-mx-8"><DeadLetters /></TabsContent>
@@ -138,6 +139,24 @@ function Users() {
   )
 }
 
+function Fx() {
+  const { data, refetch } = useQuery({ queryKey: ['fx-admin'], queryFn: () => api.fxRates() })
+  const [edit, setEdit] = useState<Record<string, string>>({})
+  const save = useAction(async (v: { currency: string; rate: string }, key) => api.putFxRate({ currency: v.currency, usd_per_unit: v.rate, as_of: new Date().toISOString().slice(0, 10) }, { key }), { onSuccess: (_, v) => { toast({ kind: 'ok', title: `${v.currency} rate saved`, body: 'Requests already submitted keep the rate locked at submission.' }); setEdit({}); void refetch() }, onError: (e) => toast({ kind: 'error', title: 'Could not save', body: problemText(e) }) })
+  if (!data) return <RowsSkeleton rows={4} />
+  return (
+    <div className="max-w-2xl space-y-3">
+      <p className="text-[13px] text-muted">USD per one unit of local currency. A new rate applies to requests submitted from now on; a rate locked on a request never changes.</p>
+      <DataTable caption="Exchange rates" rows={data} rowKey={(r) => r.currency} columns={[
+        { key: 'c', header: 'Currency', cell: (r) => <span className="num font-medium">{r.currency}</span> },
+        { key: 'r', header: 'USD per unit', align: 'end', cell: (r) => <Input aria-label={`Rate for ${r.currency}`} className="num ms-auto h-9 w-36 text-end" value={edit[r.currency] ?? r.usd_per_unit} onChange={(e) => setEdit({ ...edit, [r.currency]: e.target.value })} disabled={r.currency === 'USD'} /> },
+        { key: 'a', header: 'As of', hideOnMobile: true, cell: (r) => <span className="num text-muted">{r.as_of}</span> },
+        { key: 's', header: '', align: 'end', cell: (r) => (edit[r.currency] !== undefined && edit[r.currency] !== r.usd_per_unit ? <Button size="sm" onClick={() => save.run({ currency: r.currency, rate: edit[r.currency]! })}>Save</Button> : null) },
+      ]} />
+    </div>
+  )
+}
+
 function Scim() {
   const { data } = useQuery({ queryKey: ['scim'], queryFn: () => api.scimStatus() })
   if (!data) return <RowsSkeleton rows={3} />
@@ -160,6 +179,7 @@ function Scim() {
 
 function Notifications() {
   const { data, refetch } = useQuery({ queryKey: ['notif-settings'], queryFn: () => api.notificationSettings() })
+  const deliveries = useQuery({ queryKey: ['notif-deliveries'], queryFn: () => api.adminNotifications().catch(() => []) })
   const [hook, setHook] = useState<string | null>(null)
   const save = useAction(async (_: void, key) => api.putNotificationSettings({ ...data!, teams_webhook_url: hook ?? data?.teams_webhook_url ?? null }, { key }), { onSuccess: () => { toast({ kind: 'ok', title: 'Settings saved' }); void refetch() }, onError: (e) => toast({ kind: 'error', title: 'Could not save', body: problemText(e) }) })
   if (!data) return <RowsSkeleton rows={3} />
@@ -171,7 +191,15 @@ function Notifications() {
         <p className="text-[13px] text-muted">Email: {data.smtp_enabled ? 'on, delivered to the demo inbox (Mailpit)' : 'off'}. Reminder and escalation timing come from the policy version.</p>
         <Button loading={save.isPending} disabled={hook === null} onClick={() => save.run()}>Save</Button>
       </section>
-      <section><h2 className="mb-2 text-[16px]">Last Teams payload</h2><pre className="num scroll-y max-h-96 overflow-auto rounded-md border border-line bg-surface p-4 text-[12px] leading-relaxed" tabIndex={0} aria-label="Last Teams payload">{JSON.stringify(data.last_teams_payload ?? { note: 'No card sent yet' }, null, 2)}</pre></section>
+      <section className="space-y-6"><div><h2 className="mb-2 text-[16px]">Delivery log</h2>
+        <DataTable caption="Notification deliveries" rows={(deliveries.data ?? []).slice(0, 30)} rowKey={(n) => (n.id ?? '') + (n.created_at ?? '')} empty={<p className="text-[13px] text-muted">No notifications yet.</p>} columns={[
+          { key: 'w', header: 'When', cell: (n) => <span className="num whitespace-nowrap">{n.created_at ? formatDateTime(n.created_at) : ''}</span> },
+          { key: 'ch', header: 'Channel', cell: (n) => <span className="num">{n.channel}</span> },
+          { key: 'to', header: 'To', hideOnMobile: true, cell: (n) => n.recipient_name ?? n.recipient },
+          { key: 's', header: 'Subject', cell: (n) => <span>{n.subject}{n.error ? <span className="block text-[12px] text-bad">{n.error}</span> : null}</span> },
+          { key: 'st', header: 'Status', cell: (n) => <Badge tone={n.status === 'failed' ? 'bad' : n.status === 'read' ? 'ok' : 'neutral'}>{n.status}</Badge> },
+        ]} /></div>
+        <div><h2 className="mb-2 text-[16px]">Last Teams payload</h2><pre className="num scroll-y max-h-96 overflow-auto rounded-md border border-line bg-surface p-4 text-[12px] leading-relaxed" tabIndex={0} aria-label="Last Teams payload">{JSON.stringify(data.last_teams_payload ?? { note: 'No card sent yet' }, null, 2)}</pre></div></section>
     </div>
   )
 }
@@ -180,9 +208,11 @@ function DeadLetters() {
   const { data, isLoading, refetch } = useQuery({ queryKey: ['dead-letters'], queryFn: () => api.deadLetters() })
   const replay = useAction(async (id: string, key) => api.replayDeadLetter(id, { key }), { onSuccess: () => { toast({ kind: 'ok', title: 'Replay queued' }); void refetch() }, onError: (e) => toast({ kind: 'error', title: 'Could not replay', body: problemText(e) }) })
   const rebuild = useAction<void, void>(async (_, key) => api.rebuildProjections({ key }), { onSuccess: () => toast({ kind: 'ok', title: 'Dashboards rebuild queued from the event log' }) })
+  const renewals = useAction<void, Record<string, unknown>>(async (_, key) => api.runRenewals({ key }), { onSuccess: (r) => toast({ kind: 'ok', title: 'Renewal scan finished', body: JSON.stringify(r) }), onError: (e) => toast({ kind: 'error', title: 'Scan failed', body: problemText(e) }) })
+  const esc = useAction<void, Record<string, unknown>>(async (_, key) => api.runEscalations({ key }), { onSuccess: (r) => toast({ kind: 'ok', title: 'Reminder and escalation sweep finished', body: JSON.stringify(r) }), onError: (e) => toast({ kind: 'error', title: 'Sweep failed', body: problemText(e) }) })
   return (
     <div>
-      <div className="flex items-center justify-between px-5 py-3 md:px-8"><p className="text-[13px] text-muted">Events that failed after all retries. Replay after the cause is fixed.</p><Button variant="secondary" size="sm" onClick={() => rebuild.run()}><RefreshCw size={14} />Rebuild dashboards</Button></div>
+      <div className="flex items-center justify-between px-5 py-3 md:px-8"><p className="text-[13px] text-muted">Events that failed after all retries. Replay after the cause is fixed.</p><div className="flex flex-wrap gap-2"><Button variant="secondary" size="sm" loading={renewals.isPending} onClick={() => renewals.run()} data-testid="run-renewals">Run renewal scan</Button><Button variant="secondary" size="sm" loading={esc.isPending} onClick={() => esc.run()} data-testid="run-escalations">Run escalation sweep</Button><Button variant="secondary" size="sm" onClick={() => rebuild.run()}><RefreshCw size={14} />Rebuild dashboards</Button></div></div>
       {isLoading ? <RowsSkeleton rows={3} /> : <DataTable caption="Dead letters" rows={data ?? []} rowKey={(d) => d.id} empty={<EmptyState title="Queue is empty" body="No failed events." />} columns={[
         { key: 'at', header: 'When', cell: (d) => <span className="num whitespace-nowrap">{formatDateTime(d.created_at)}</span> },
         { key: 'c', header: 'Consumer', cell: (d) => <span className="num">{d.consumer}</span> },

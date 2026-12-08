@@ -19,6 +19,9 @@ export class ApiError extends Error {
 
 const BASE = '/api/v1'
 
+export interface Receipt { user_id: string; name: string; step_kind?: string; notified_at?: string | null; first_seen_at?: string | null; last_seen_at?: string | null; via?: string | null; seen_count?: number }
+export interface AdminNotification { id?: string; channel?: string; kind?: string; subject?: string; status?: string; recipient?: string; recipient_name?: string; request_number?: string; error?: string | null; created_at?: string; sent_at?: string | null; read_at?: string | null; attempts?: number }
+
 export interface Meta {
   key?: string
   version?: number | string
@@ -79,6 +82,12 @@ export const httpApi = {
   updateDraft: (id: string, input: T.RequestInput, meta: Meta) => call<T.Request>('PATCH', `/requests/${id}`, { body: input, meta }),
   previewRoute: (id: string) => call<T.RoutePreview>('POST', `/requests/${id}/preview-route`),
   submit: (id: string, meta: Meta) => call<T.RequestDetail>('POST', `/requests/${id}/submit`, { meta }),
+  cancel: (id: string, reason: string, meta: Meta) => call<T.RequestDetail>('POST', `/requests/${id}/cancel`, { body: { reason }, meta }),
+  clone: (id: string, meta?: Meta) => call<T.RequestDetail>('POST', `/requests/${id}/clone`, { meta }),
+  close: (id: string, meta: Meta) => call<T.RequestDetail>('POST', `/requests/${id}/close`, { meta }),
+  withdrawRevision: (id: string, meta: Meta) => call<T.RequestDetail>('POST', `/requests/${id}/revisions/withdraw`, { meta }),
+  receipts: (id: string) => get<Receipt[]>(`/requests/${id}/receipts`),
+  markSeen: (id: string, meta?: Meta) => call<void>('POST', `/requests/${id}/seen`, { meta }),
   withdraw: (id: string, reason: string, meta: Meta) => call<T.RequestDetail>('POST', `/requests/${id}/withdraw`, { body: { reason }, meta }),
   revise: (id: string, input: T.RevisionInput, meta: Meta) => call<T.RequestDetail>('POST', `/requests/${id}/revisions`, { body: input, meta }),
   diffRevisions: (id: string, from: number, to: number) => get<T.RevisionDiff>(`/requests/${id}/revisions/diff`, { from, to }),
@@ -100,16 +109,20 @@ export const httpApi = {
     call<T.RequestDetail>('POST', `/approvals/${stepId}/approve`, { body, meta }),
   reject: (stepId: string, body: { reason: string; preset?: string; request_changes?: boolean; on_behalf_of?: string }, meta: Meta) =>
     call<T.RequestDetail>('POST', `/approvals/${stepId}/reject`, { body, meta }),
+  approval: (stepId: string) => get<T.ApprovalCard>(`/approvals/${stepId}`),
+  openApproval: (stepId: string, meta?: Meta) => call<T.RequestDetail>('POST', `/approvals/${stepId}/open`, { meta }),
   actionLink: (token: string) => get<T.ApprovalCard>(`/action-links/${encodeURIComponent(token)}`),
 
   delegations: () => get<T.Delegation[]>('/delegations'),
   createDelegation: (input: { delegator_id?: string; delegate_id: string; starts_at: string; ends_at: string; reason?: string }, meta?: Meta) =>
     call<T.Delegation>('POST', '/delegations', { body: input, meta }),
   revokeDelegation: (id: string, meta?: Meta) => call<void>('DELETE', `/delegations/${id}`, { meta }),
+  delegationCandidates: (forUser?: string) => get<T.UserRef[]>('/delegations/candidates', { for: forUser }),
   delegationAllowed: () => get<{ delegator_id: string; delegate_id: string }[]>('/admin/delegation-allowed'),
   putDelegationAllowed: (rows: { delegator_id: string; delegate_id: string }[], meta?: Meta) => call<void>('PUT', '/admin/delegation-allowed', { body: rows, meta }),
 
   financeQueue: (stage?: string) => get<T.FinanceQueue>('/finance/queue', { stage }),
+  recordInvoice: (id: string, body: { invoice_ref: string; invoice_amount?: T.Money }, meta: Meta) => call<T.RequestDetail>('POST', `/finance/requests/${id}/invoice`, { body, meta }),
   acknowledge: (id: string, meta: Meta) => call<T.RequestDetail>('POST', `/finance/requests/${id}/acknowledge`, { meta }),
   pay: (id: string, body: T.PaymentInput, meta: Meta) => call<T.RequestDetail>('POST', `/finance/requests/${id}/pay`, { body, meta }),
   uploadInvoice: (file: File, meta?: Meta) => {
@@ -133,6 +146,12 @@ export const httpApi = {
   replaceCategories: (rows: T.Category[], meta?: Meta) => call<T.Category[]>('PUT', '/categories', { body: rows, meta }),
   updateUser: (id: string, patch: { roles?: T.Role[]; manager_id?: string | null; active?: boolean }, meta?: Meta) =>
     call<T.User>('PATCH', `/admin/users/${id}`, { body: patch, meta }),
+  putFxRate: (r: T.FxRate, meta?: Meta) => call<T.FxRate>('PUT', '/fx-rates', { body: r, meta }),
+  adminNotifications: () => get<AdminNotification[]>('/admin/notifications'),
+  runRenewals: (meta?: Meta) => call<Record<string, unknown>>('POST', '/admin/jobs/renewals/run', { meta }),
+  runEscalations: (meta?: Meta) => call<Record<string, unknown>>('POST', '/admin/jobs/escalations/run', { meta }),
+  tamperAudit: (meta?: Meta) => call<{ tampered_seq?: number }>('POST', '/demo/tamper-audit', { meta }),
+  untamperAudit: (meta?: Meta) => call<{ restored?: boolean }>('POST', '/demo/untamper', { meta }),
   notificationSettings: () => get<T.NotificationSettings>('/admin/notification-settings'),
   putNotificationSettings: (s: T.NotificationSettings, meta?: Meta) => call<T.NotificationSettings>('PUT', '/admin/notification-settings', { body: s, meta }),
   scimStatus: () => get<T.ScimStatus>('/admin/scim-status'),
@@ -148,7 +167,13 @@ export const httpApi = {
   auditCsvUrl: () => `${BASE}/audit/export.csv`,
 
   signIn: (hint?: string) => {
-    window.location.href = `/auth/login${hint ? `?login_hint=${encodeURIComponent(hint)}` : ''}`
+    let next = ''
+    try { next = sessionStorage.getItem('pf-next') ?? '' } catch { /* ignore */ }
+    const q = new URLSearchParams()
+    if (hint) q.set('login_hint', hint)
+    if (next && next.startsWith('/') && !next.startsWith('/sign-in')) q.set('return_to', next)
+    const s = q.toString()
+    window.location.href = `/auth/login${s ? `?${s}` : ''}`
   },
   signOut: () => {
     window.location.href = '/auth/logout'
