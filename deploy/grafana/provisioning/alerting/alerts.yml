@@ -1,0 +1,89 @@
+apiVersion: 1
+# Alert rules as code. Contact points are left to the operator (no real channel in the demo);
+# firing alerts are visible on the dashboard "Alerts" panel and in Grafana > Alerting.
+groups:
+  - orgId: 1
+    name: preflight-slo
+    folder: Preflight
+    interval: 1m
+    rules:
+      - uid: pf-approve-p95
+        title: Approve p95 above 300 ms
+        condition: C
+        for: 5m
+        noDataState: OK
+        execErrState: OK
+        labels: { severity: warning, slo: approve-latency }
+        annotations: { summary: "POST approve p95 over 300 ms for 5m", runbook: "docs/runbook.md#alerts" }
+        data:
+          - refId: A
+            relativeTimeRange: { from: 600, to: 0 }
+            datasourceUid: pf-prom
+            model: { refId: A, expr: 'histogram_quantile(0.95, sum by (le) (rate(http_server_request_duration_seconds_bucket{http_route=~".*/approve",http_request_method="POST"}[5m])))' }
+          - refId: C
+            datasourceUid: __expr__
+            model: { refId: C, type: threshold, expression: A, conditions: [{ evaluator: { type: gt, params: [0.3] } }] }
+      - uid: pf-5xx
+        title: 5xx rate above 2 percent
+        condition: C
+        for: 5m
+        noDataState: OK
+        execErrState: OK
+        labels: { severity: critical }
+        annotations: { summary: "More than 2% of requests are failing with 5xx", runbook: "docs/runbook.md#alerts" }
+        data:
+          - refId: A
+            relativeTimeRange: { from: 600, to: 0 }
+            datasourceUid: pf-prom
+            model: { refId: A, expr: 'sum(rate(http_server_request_duration_seconds_count{http_response_status_code=~"5.."}[5m])) / clamp_min(sum(rate(http_server_request_duration_seconds_count[5m])), 1e-9)' }
+          - refId: C
+            datasourceUid: __expr__
+            model: { refId: C, type: threshold, expression: A, conditions: [{ evaluator: { type: gt, params: [0.02] } }] }
+      - uid: pf-notify-fail
+        title: Notification failures
+        condition: C
+        for: 2m
+        noDataState: OK
+        execErrState: OK
+        labels: { severity: warning, slo: notification-delivery }
+        annotations: { summary: "Notifications failing: check mailpit/Teams, then dead letters", runbook: "docs/runbook.md#dead-letters" }
+        data:
+          - refId: A
+            relativeTimeRange: { from: 600, to: 0 }
+            datasourceUid: pf-prom
+            model: { refId: A, expr: 'sum(increase(preflight_notifications_failed_total[10m]))' }
+          - refId: C
+            datasourceUid: __expr__
+            model: { refId: C, type: threshold, expression: A, conditions: [{ evaluator: { type: gt, params: [3] } }] }
+      - uid: pf-outbox-lag
+        title: Outbox lag above 2 minutes
+        condition: C
+        for: 3m
+        noDataState: OK
+        execErrState: OK
+        labels: { severity: warning, slo: notification-delivery }
+        annotations: { summary: "Oldest unpublished outbox event is older than 2 minutes", runbook: "docs/runbook.md#dead-letters" }
+        data:
+          - refId: A
+            relativeTimeRange: { from: 600, to: 0 }
+            datasourceUid: pf-prom
+            model: { refId: A, expr: 'max(preflight_outbox_lag_seconds)' }
+          - refId: C
+            datasourceUid: __expr__
+            model: { refId: C, type: threshold, expression: A, conditions: [{ evaluator: { type: gt, params: [120] } }] }
+      - uid: pf-overdue
+        title: Overdue approvals piling up
+        condition: C
+        for: 15m
+        noDataState: OK
+        execErrState: OK
+        labels: { severity: info }
+        annotations: { summary: "More than 10 approvals are past their SLA" }
+        data:
+          - refId: A
+            relativeTimeRange: { from: 600, to: 0 }
+            datasourceUid: pf-prom
+            model: { refId: A, expr: 'max(preflight_approvals_overdue)' }
+          - refId: C
+            datasourceUid: __expr__
+            model: { refId: C, type: threshold, expression: A, conditions: [{ evaluator: { type: gt, params: [10] } }] }

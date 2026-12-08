@@ -1,0 +1,26 @@
+# Documentation only: the server owner already owns the Maximus Caddy config. These are the four public hosts.
+# Containers join the external `atrix-web` network, so Caddy reaches them by container name.
+
+preflight.atrix.dev {
+	encode zstd gzip
+	reverse_proxy preflight-app:8080 {
+		flush_interval -1          # SSE (/api/v1/events) must not be buffered
+	}
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options nosniff
+		Referrer-Policy strict-origin-when-cross-origin
+	}
+}
+
+auth.preflight.atrix.dev {
+	reverse_proxy preflight-keycloak:8080   # KC_PROXY_HEADERS=xforwarded; Caddy sets X-Forwarded-*
+}
+
+mail.preflight.atrix.dev {
+	reverse_proxy preflight-mailpit:8025    # Mailpit UI + websocket for live inbox
+}
+
+grafana.preflight.atrix.dev {
+	reverse_proxy preflight-grafana:3000    # anonymous Viewer, login form disabled
+}

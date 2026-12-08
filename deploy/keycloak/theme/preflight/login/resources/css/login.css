@@ -1,0 +1,24 @@
+/* Preflight login theme. Tokens from packages/tokens/tokens.css (hard-coded: the theme ships standalone). */
+:root{--bg:#f4f0ea;--surface:#fff;--text:#2c2d32;--muted:#6f675f;--heading:#4a4643;--line:#d3cfcb;--accent:#2d5167;--accent-hover:#234255;--bad:#a3342b;--bad-wash:#f4e2df}
+@media (prefers-color-scheme:dark){:root{--bg:#17171a;--surface:#1f2024;--text:#f1ede6;--muted:#a39b91;--heading:#e8e2d8;--line:#34353a;--accent:#7fa6c1;--accent-hover:#9ab9ce;--bad:#e88b82;--bad-wash:#2f1d1b}}
+html,body,.login-pf body{background:var(--bg)!important;color:var(--text);font-family:Switzer,"IBM Plex Sans Arabic",ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;font-size:14px}
+.login-pf{background:var(--bg)!important}
+.login-pf body{background:var(--bg)!important;background-image:none!important}
+#kc-header,#kc-header-wrapper{padding:0;text-align:start;color:var(--heading);text-transform:none;letter-spacing:-0.02em;font-size:28px;font-weight:500}
+#kc-header-wrapper::before{content:"";display:block;width:32px;height:32px;margin-bottom:20px;background:url("../img/mark.svg") no-repeat center/contain}
+.pf-realm{font-weight:500}
+.card-pf{background:var(--surface);border:1px solid var(--line);border-top:1px solid var(--line);border-radius:6px;box-shadow:none;padding:28px;max-width:420px;margin:0 auto}
+#kc-page-title,h1{color:var(--heading);font-weight:500;letter-spacing:-0.02em;font-size:20px}
+label,.control-label{color:var(--text);font-weight:500;font-size:13px}
+.form-control,input[type=text],input[type=password],input[type=email]{background:var(--surface);color:var(--text);border:0;border-bottom:1px solid var(--line);border-radius:0;box-shadow:none;height:40px;font-size:14px}
+.form-control:focus,input:focus{border-bottom:2px solid var(--accent);box-shadow:none;outline:none}
+a,a:link,a:visited{color:var(--accent)}a:hover{color:var(--accent-hover)}
+.btn-primary,#kc-login{background:var(--accent)!important;border:1px solid var(--accent)!important;color:#fff!important;border-radius:3px;box-shadow:none;font-weight:500;padding:12px 18px;height:auto;text-shadow:none;background-image:none!important}
+.btn-primary:hover,#kc-login:hover{background:var(--accent-hover)!important}
+.btn:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.alert-error,.pf-c-alert.pf-m-danger{background:var(--bad-wash);border:1px solid var(--bad);color:var(--bad);border-radius:3px}
+.kc-feedback-text{color:inherit}
+#kc-locale-dropdown a,#kc-locale ul li a{color:var(--muted)}
+[dir=rtl] #kc-header-wrapper,[dir=rtl] .card-pf{text-align:right}
+@media (max-width:480px){.card-pf{padding:20px;border-inline:0;border-radius:0}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}

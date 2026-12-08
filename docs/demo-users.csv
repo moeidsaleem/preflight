@@ -1,0 +1,17 @@
+username,first_name,last_name,title,department,site,manager,roles
+nadia.frost,Nadia,Frost,COO,Executive,DXB,,coo|manager|dept_head
+tom.becker,Tom,Becker,Head of Finance,Finance,DXB,nadia.frost,finance|dept_head|manager
+daniel.reyes,Daniel,Reyes,Technology Lead,Technology,DXB,nadia.frost,it_approver|dept_head|manager
+omar.haddad,Omar,Haddad,Chief of Staff,Executive,DXB,nadia.frost,manager
+priya.nair,Priya,Nair,Director of Operations,Operations,DXB,nadia.frost,manager|dept_head
+sofia.marin,Sofia,Marin,Finance Analyst,Finance,DXB,tom.becker,finance
+karim.saleh,Karim,Saleh,Systems Administrator,Technology,DXB,daniel.reyes,admin
+elena.petrova,Elena,Petrova,Internal Auditor,Legal and Compliance,DXB,nadia.frost,auditor
+fatima.alzaabi,Fatima,Al Zaabi,Head of People,People,DXB,nadia.frost,manager|dept_head
+amara.okafor,Amara,Okafor,"Site Manager, Kolwezi",Operations,KWZ,priya.nair,manager
+joseph.mwangi,Joseph,Mwangi,"Country Lead, Kenya",Trading,NBO,nadia.frost,manager|dept_head
+lucas.mbeki,Lucas,Mbeki,Process Engineer,Operations,LUB,amara.okafor,requester
+grace.kimaro,Grace,Kimaro,Logistics Coordinator,Operations,DAR,priya.nair,requester
+hassan.idris,Hassan,Idris,Commodity Trader,Trading,DXB,joseph.mwangi,requester
+mia.fontaine,Mia,Fontaine,Compliance Officer,Legal and Compliance,DXB,nadia.frost,manager
+leila.haddad,Leila,Haddad,Procurement Analyst,Operations,LUB,amara.okafor,requester

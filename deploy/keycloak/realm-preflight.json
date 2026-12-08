@@ -1,0 +1,914 @@
+{
+  "realm": "preflight",
+  "enabled": true,
+  "displayName": "Preflight",
+  "displayNameHtml": "<span class=\"pf-realm\">Preflight</span>",
+  "sslRequired": "external",
+  "registrationAllowed": false,
+  "loginWithEmailAllowed": true,
+  "duplicateEmailsAllowed": false,
+  "resetPasswordAllowed": false,
+  "rememberMe": true,
+  "bruteForceProtected": false,
+  "loginTheme": "preflight",
+  "emailTheme": "keycloak",
+  "accountTheme": "keycloak.v3",
+  "accessTokenLifespan": 900,
+  "ssoSessionIdleTimeout": 28800,
+  "ssoSessionMaxLifespan": 86400,
+  "internationalizationEnabled": true,
+  "supportedLocales": [
+    "en",
+    "ar"
+  ],
+  "defaultLocale": "en",
+  "smtpServer": {
+    "host": "preflight-mailpit",
+    "port": "1025",
+    "from": "identity@preflight.atrix.dev",
+    "fromDisplayName": "Preflight sign-in"
+  },
+  "roles": {
+    "realm": [
+      {
+        "name": "requester",
+        "description": "Preflight role requester"
+      },
+      {
+        "name": "manager",
+        "description": "Preflight role manager"
+      },
+      {
+        "name": "dept_head",
+        "description": "Preflight role dept_head"
+      },
+      {
+        "name": "it_approver",
+        "description": "Preflight role it_approver"
+      },
+      {
+        "name": "coo",
+        "description": "Preflight role coo"
+      },
+      {
+        "name": "finance",
+        "description": "Preflight role finance"
+      },
+      {
+        "name": "admin",
+        "description": "Preflight role admin"
+      },
+      {
+        "name": "auditor",
+        "description": "Preflight role auditor"
+      }
+    ]
+  },
+  "groups": [
+    {
+      "name": "DAR",
+      "path": "/DAR"
+    },
+    {
+      "name": "DXB",
+      "path": "/DXB"
+    },
+    {
+      "name": "Executive",
+      "path": "/Executive"
+    },
+    {
+      "name": "Finance",
+      "path": "/Finance"
+    },
+    {
+      "name": "KWZ",
+      "path": "/KWZ"
+    },
+    {
+      "name": "LUB",
+      "path": "/LUB"
+    },
+    {
+      "name": "Legal and Compliance",
+      "path": "/Legal and Compliance"
+    },
+    {
+      "name": "NBO",
+      "path": "/NBO"
+    },
+    {
+      "name": "Operations",
+      "path": "/Operations"
+    },
+    {
+      "name": "People",
+      "path": "/People"
+    },
+    {
+      "name": "Technology",
+      "path": "/Technology"
+    },
+    {
+      "name": "Trading",
+      "path": "/Trading"
+    }
+  ],
+  "clients": [
+    {
+      "clientId": "preflight-web",
+      "name": "Preflight web",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": true,
+      "standardFlowEnabled": true,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": false,
+      "redirectUris": [
+        "https://preflight.atrix.dev/*",
+        "http://localhost:8080/*",
+        "http://localhost:8088/*",
+        "http://localhost:5173/*",
+        "http://localhost:3000/*"
+      ],
+      "webOrigins": [
+        "https://preflight.atrix.dev",
+        "http://localhost:8080",
+        "http://localhost:8088",
+        "http://localhost:5173",
+        "http://localhost:3000"
+      ],
+      "attributes": {
+        "pkce.code.challenge.method": "S256",
+        "post.logout.redirect.uris": "https://preflight.atrix.dev/*##http://localhost:8080/*##http://localhost:8088/*##http://localhost:5173/*##http://localhost:3000/*"
+      },
+      "protocolMappers": [
+        {
+          "name": "roles",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-realm-role-mapper",
+          "consentRequired": false,
+          "config": {
+            "claim.name": "roles",
+            "multivalued": "true",
+            "jsonType.label": "String",
+            "id.token.claim": "true",
+            "access.token.claim": "true",
+            "userinfo.token.claim": "true"
+          }
+        },
+        {
+          "name": "groups",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-group-membership-mapper",
+          "consentRequired": false,
+          "config": {
+            "claim.name": "groups",
+            "full.path": "false",
+            "id.token.claim": "true",
+            "access.token.claim": "true",
+            "userinfo.token.claim": "true"
+          }
+        },
+        {
+          "name": "title",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-attribute-mapper",
+          "consentRequired": false,
+          "config": {
+            "user.attribute": "title",
+            "claim.name": "title",
+            "jsonType.label": "String",
+            "id.token.claim": "true",
+            "access.token.claim": "true",
+            "userinfo.token.claim": "true"
+          }
+        },
+        {
+          "name": "department",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-attribute-mapper",
+          "consentRequired": false,
+          "config": {
+            "user.attribute": "department",
+            "claim.name": "department",
+            "jsonType.label": "String",
+            "id.token.claim": "true",
+            "access.token.claim": "true",
+            "userinfo.token.claim": "true"
+          }
+        },
+        {
+          "name": "site",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-attribute-mapper",
+          "consentRequired": false,
+          "config": {
+            "user.attribute": "site",
+            "claim.name": "site",
+            "jsonType.label": "String",
+            "id.token.claim": "true",
+            "access.token.claim": "true",
+            "userinfo.token.claim": "true"
+          }
+        }
+      ]
+    },
+    {
+      "clientId": "preflight-mcp",
+      "name": "Preflight MCP",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": true,
+      "standardFlowEnabled": true,
+      "directAccessGrantsEnabled": true,
+      "serviceAccountsEnabled": false,
+      "redirectUris": [
+        "https://preflight.atrix.dev/*",
+        "http://localhost:8080/*",
+        "http://localhost:8088/*",
+        "http://localhost:5173/*",
+        "http://localhost:3000/*",
+        "http://localhost:*",
+        "http://127.0.0.1:*",
+        "https://claude.ai/api/mcp/auth_callback"
+      ],
+      "webOrigins": [
+        "+"
+      ],
+      "attributes": {
+        "pkce.code.challenge.method": "S256"
+      },
+      "protocolMappers": [
+        {
+          "name": "roles",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-realm-role-mapper",
+          "consentRequired": false,
+          "config": {
+            "claim.name": "roles",
+            "multivalued": "true",
+            "jsonType.label": "String",
+            "id.token.claim": "true",
+            "access.token.claim": "true",
+            "userinfo.token.claim": "true"
+          }
+        },
+        {
+          "name": "groups",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-group-membership-mapper",
+          "consentRequired": false,
+          "config": {
+            "claim.name": "groups",
+            "full.path": "false",
+            "id.token.claim": "true",
+            "access.token.claim": "true",
+            "userinfo.token.claim": "true"
+          }
+        },
+        {
+          "name": "title",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-attribute-mapper",
+          "consentRequired": false,
+          "config": {
+            "user.attribute": "title",
+            "claim.name": "title",
+            "jsonType.label": "String",
+            "id.token.claim": "true",
+            "access.token.claim": "true",
+            "userinfo.token.claim": "true"
+          }
+        },
+        {
+          "name": "department",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-attribute-mapper",
+          "consentRequired": false,
+          "config": {
+            "user.attribute": "department",
+            "claim.name": "department",
+            "jsonType.label": "String",
+            "id.token.claim": "true",
+            "access.token.claim": "true",
+            "userinfo.token.claim": "true"
+          }
+        },
+        {
+          "name": "site",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-attribute-mapper",
+          "consentRequired": false,
+          "config": {
+            "user.attribute": "site",
+            "claim.name": "site",
+            "jsonType.label": "String",
+            "id.token.claim": "true",
+            "access.token.claim": "true",
+            "userinfo.token.claim": "true"
+          }
+        },
+        {
+          "name": "mcp-audience",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "consentRequired": false,
+          "config": {
+            "included.client.audience": "preflight-mcp",
+            "id.token.claim": "false",
+            "access.token.claim": "true"
+          }
+        }
+      ]
+    }
+  ],
+  "users": [
+    {
+      "username": "nadia.frost",
+      "email": "nadia.frost@orvane.example",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Nadia",
+      "lastName": "Frost",
+      "attributes": {
+        "title": [
+          "COO"
+        ],
+        "department": [
+          "Executive"
+        ],
+        "site": [
+          "DXB"
+        ],
+        "manager": [
+          ""
+        ]
+      },
+      "realmRoles": [
+        "coo",
+        "manager",
+        "dept_head"
+      ],
+      "groups": [
+        "/Executive",
+        "/DXB"
+      ],
+      "credentials": [
+        {
+          "type": "password",
+          "value": "preflight",
+          "temporary": false
+        }
+      ]
+    },
+    {
+      "username": "tom.becker",
+      "email": "tom.becker@orvane.example",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Tom",
+      "lastName": "Becker",
+      "attributes": {
+        "title": [
+          "Head of Finance"
+        ],
+        "department": [
+          "Finance"
+        ],
+        "site": [
+          "DXB"
+        ],
+        "manager": [
+          "nadia.frost"
+        ]
+      },
+      "realmRoles": [
+        "finance",
+        "dept_head",
+        "manager"
+      ],
+      "groups": [
+        "/Finance",
+        "/DXB"
+      ],
+      "credentials": [
+        {
+          "type": "password",
+          "value": "preflight",
+          "temporary": false
+        }
+      ]
+    },
+    {
+      "username": "daniel.reyes",
+      "email": "daniel.reyes@orvane.example",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Daniel",
+      "lastName": "Reyes",
+      "attributes": {
+        "title": [
+          "Technology Lead"
+        ],
+        "department": [
+          "Technology"
+        ],
+        "site": [
+          "DXB"
+        ],
+        "manager": [
+          "nadia.frost"
+        ]
+      },
+      "realmRoles": [
+        "it_approver",
+        "dept_head",
+        "manager"
+      ],
+      "groups": [
+        "/Technology",
+        "/DXB"
+      ],
+      "credentials": [
+        {
+          "type": "password",
+          "value": "preflight",
+          "temporary": false
+        }
+      ]
+    },
+    {
+      "username": "omar.haddad",
+      "email": "omar.haddad@orvane.example",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Omar",
+      "lastName": "Haddad",
+      "attributes": {
+        "title": [
+          "Chief of Staff"
+        ],
+        "department": [
+          "Executive"
+        ],
+        "site": [
+          "DXB"
+        ],
+        "manager": [
+          "nadia.frost"
+        ]
+      },
+      "realmRoles": [
+        "manager"
+      ],
+      "groups": [
+        "/Executive",
+        "/DXB"
+      ],
+      "credentials": [
+        {
+          "type": "password",
+          "value": "preflight",
+          "temporary": false
+        }
+      ]
+    },
+    {
+      "username": "priya.nair",
+      "email": "priya.nair@orvane.example",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Priya",
+      "lastName": "Nair",
+      "attributes": {
+        "title": [
+          "Director of Operations"
+        ],
+        "department": [
+          "Operations"
+        ],
+        "site": [
+          "DXB"
+        ],
+        "manager": [
+          "nadia.frost"
+        ]
+      },
+      "realmRoles": [
+        "manager",
+        "dept_head"
+      ],
+      "groups": [
+        "/Operations",
+        "/DXB"
+      ],
+      "credentials": [
+        {
+          "type": "password",
+          "value": "preflight",
+          "temporary": false
+        }
+      ]
+    },
+    {
+      "username": "sofia.marin",
+      "email": "sofia.marin@orvane.example",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Sofia",
+      "lastName": "Marin",
+      "attributes": {
+        "title": [
+          "Finance Analyst"
+        ],
+        "department": [
+          "Finance"
+        ],
+        "site": [
+          "DXB"
+        ],
+        "manager": [
+          "tom.becker"
+        ]
+      },
+      "realmRoles": [
+        "finance"
+      ],
+      "groups": [
+        "/Finance",
+        "/DXB"
+      ],
+      "credentials": [
+        {
+          "type": "password",
+          "value": "preflight",
+          "temporary": false
+        }
+      ]
+    },
+    {
+      "username": "karim.saleh",
+      "email": "karim.saleh@orvane.example",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Karim",
+      "lastName": "Saleh",
+      "attributes": {
+        "title": [
+          "Systems Administrator"
+        ],
+        "department": [
+          "Technology"
+        ],
+        "site": [
+          "DXB"
+        ],
+        "manager": [
+          "daniel.reyes"
+        ]
+      },
+      "realmRoles": [
+        "admin"
+      ],
+      "groups": [
+        "/Technology",
+        "/DXB"
+      ],
+      "credentials": [
+        {
+          "type": "password",
+          "value": "preflight",
+          "temporary": false
+        }
+      ]
+    },
+    {
+      "username": "elena.petrova",
+      "email": "elena.petrova@orvane.example",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Elena",
+      "lastName": "Petrova",
+      "attributes": {
+        "title": [
+          "Internal Auditor"
+        ],
+        "department": [
+          "Legal and Compliance"
+        ],
+        "site": [
+          "DXB"
+        ],
+        "manager": [
+          "nadia.frost"
+        ]
+      },
+      "realmRoles": [
+        "auditor"
+      ],
+      "groups": [
+        "/Legal and Compliance",
+        "/DXB"
+      ],
+      "credentials": [
+        {
+          "type": "password",
+          "value": "preflight",
+          "temporary": false
+        }
+      ]
+    },
+    {
+      "username": "fatima.alzaabi",
+      "email": "fatima.alzaabi@orvane.example",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Fatima",
+      "lastName": "Al Zaabi",
+      "attributes": {
+        "title": [
+          "Head of People"
+        ],
+        "department": [
+          "People"
+        ],
+        "site": [
+          "DXB"
+        ],
+        "manager": [
+          "nadia.frost"
+        ]
+      },
+      "realmRoles": [
+        "manager",
+        "dept_head"
+      ],
+      "groups": [
+        "/People",
+        "/DXB"
+      ],
+      "credentials": [
+        {
+          "type": "password",
+          "value": "preflight",
+          "temporary": false
+        }
+      ]
+    },
+    {
+      "username": "amara.okafor",
+      "email": "amara.okafor@orvane.example",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Amara",
+      "lastName": "Okafor",
+      "attributes": {
+        "title": [
+          "Site Manager, Kolwezi"
+        ],
+        "department": [
+          "Operations"
+        ],
+        "site": [
+          "KWZ"
+        ],
+        "manager": [
+          "priya.nair"
+        ]
+      },
+      "realmRoles": [
+        "manager"
+      ],
+      "groups": [
+        "/Operations",
+        "/KWZ"
+      ],
+      "credentials": [
+        {
+          "type": "password",
+          "value": "preflight",
+          "temporary": false
+        }
+      ]
+    },
+    {
+      "username": "joseph.mwangi",
+      "email": "joseph.mwangi@orvane.example",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Joseph",
+      "lastName": "Mwangi",
+      "attributes": {
+        "title": [
+          "Country Lead, Kenya"
+        ],
+        "department": [
+          "Trading"
+        ],
+        "site": [
+          "NBO"
+        ],
+        "manager": [
+          "nadia.frost"
+        ]
+      },
+      "realmRoles": [
+        "manager",
+        "dept_head"
+      ],
+      "groups": [
+        "/Trading",
+        "/NBO"
+      ],
+      "credentials": [
+        {
+          "type": "password",
+          "value": "preflight",
+          "temporary": false
+        }
+      ]
+    },
+    {
+      "username": "lucas.mbeki",
+      "email": "lucas.mbeki@orvane.example",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Lucas",
+      "lastName": "Mbeki",
+      "attributes": {
+        "title": [
+          "Process Engineer"
+        ],
+        "department": [
+          "Operations"
+        ],
+        "site": [
+          "LUB"
+        ],
+        "manager": [
+          "amara.okafor"
+        ]
+      },
+      "realmRoles": [
+        "requester"
+      ],
+      "groups": [
+        "/Operations",
+        "/LUB"
+      ],
+      "credentials": [
+        {
+          "type": "password",
+          "value": "preflight",
+          "temporary": false
+        }
+      ]
+    },
+    {
+      "username": "grace.kimaro",
+      "email": "grace.kimaro@orvane.example",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Grace",
+      "lastName": "Kimaro",
+      "attributes": {
+        "title": [
+          "Logistics Coordinator"
+        ],
+        "department": [
+          "Operations"
+        ],
+        "site": [
+          "DAR"
+        ],
+        "manager": [
+          "priya.nair"
+        ]
+      },
+      "realmRoles": [
+        "requester"
+      ],
+      "groups": [
+        "/Operations",
+        "/DAR"
+      ],
+      "credentials": [
+        {
+          "type": "password",
+          "value": "preflight",
+          "temporary": false
+        }
+      ]
+    },
+    {
+      "username": "hassan.idris",
+      "email": "hassan.idris@orvane.example",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Hassan",
+      "lastName": "Idris",
+      "attributes": {
+        "title": [
+          "Commodity Trader"
+        ],
+        "department": [
+          "Trading"
+        ],
+        "site": [
+          "DXB"
+        ],
+        "manager": [
+          "joseph.mwangi"
+        ]
+      },
+      "realmRoles": [
+        "requester"
+      ],
+      "groups": [
+        "/Trading",
+        "/DXB"
+      ],
+      "credentials": [
+        {
+          "type": "password",
+          "value": "preflight",
+          "temporary": false
+        }
+      ]
+    },
+    {
+      "username": "mia.fontaine",
+      "email": "mia.fontaine@orvane.example",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Mia",
+      "lastName": "Fontaine",
+      "attributes": {
+        "title": [
+          "Compliance Officer"
+        ],
+        "department": [
+          "Legal and Compliance"
+        ],
+        "site": [
+          "DXB"
+        ],
+        "manager": [
+          "nadia.frost"
+        ]
+      },
+      "realmRoles": [
+        "manager"
+      ],
+      "groups": [
+        "/Legal and Compliance",
+        "/DXB"
+      ],
+      "credentials": [
+        {
+          "type": "password",
+          "value": "preflight",
+          "temporary": false
+        }
+      ]
+    },
+    {
+      "username": "leila.haddad",
+      "email": "leila.haddad@orvane.example",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Leila",
+      "lastName": "Haddad",
+      "attributes": {
+        "title": [
+          "Procurement Analyst"
+        ],
+        "department": [
+          "Operations"
+        ],
+        "site": [
+          "LUB"
+        ],
+        "manager": [
+          "amara.okafor"
+        ]
+      },
+      "realmRoles": [
+        "requester"
+      ],
+      "groups": [
+        "/Operations",
+        "/LUB"
+      ],
+      "credentials": [
+        {
+          "type": "password",
+          "value": "preflight",
+          "temporary": false
+        }
+      ]
+    }
+  ]
+}

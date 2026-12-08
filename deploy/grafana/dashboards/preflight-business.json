@@ -1,0 +1,472 @@
+{
+  "uid": "pf-business",
+  "title": "Preflight: business metrics",
+  "tags": [
+    "preflight",
+    "business"
+  ],
+  "schemaVersion": 39,
+  "version": 1,
+  "editable": false,
+  "timezone": "browser",
+  "refresh": "30s",
+  "time": {
+    "from": "now-6h",
+    "to": "now"
+  },
+  "templating": {
+    "list": []
+  },
+  "annotations": {
+    "list": []
+  },
+  "panels": [
+    {
+      "id": 10,
+      "title": "Requests submitted (24h)",
+      "type": "stat",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "pf-prom"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 6,
+        "h": 4
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "color": {
+            "mode": "palette-classic"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ]
+        },
+        "colorMode": "none",
+        "graphMode": "area"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(increase(preflight_requests_submitted_total[24h]))",
+          "legendFormat": ""
+        }
+      ]
+    },
+    {
+      "id": 11,
+      "title": "Pending approvals now",
+      "type": "stat",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "pf-prom"
+      },
+      "gridPos": {
+        "x": 6,
+        "y": 0,
+        "w": 6,
+        "h": 4
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "color": {
+            "mode": "palette-classic"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ]
+        },
+        "colorMode": "none",
+        "graphMode": "area"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(preflight_approvals_pending)",
+          "legendFormat": ""
+        }
+      ]
+    },
+    {
+      "id": 12,
+      "title": "Overdue approvals",
+      "type": "stat",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "pf-prom"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 0,
+        "w": 6,
+        "h": 4
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "color": {
+            "mode": "palette-classic"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ]
+        },
+        "colorMode": "none",
+        "graphMode": "area"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(preflight_approvals_overdue)",
+          "legendFormat": ""
+        }
+      ]
+    },
+    {
+      "id": 13,
+      "title": "Notification failures (24h)",
+      "type": "stat",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "pf-prom"
+      },
+      "gridPos": {
+        "x": 18,
+        "y": 0,
+        "w": 6,
+        "h": 4
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "color": {
+            "mode": "palette-classic"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ]
+        },
+        "colorMode": "none",
+        "graphMode": "area"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(increase(preflight_notifications_failed_total[24h]))",
+          "legendFormat": ""
+        }
+      ]
+    },
+    {
+      "id": 14,
+      "title": "Requests submitted by category",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "pf-prom"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 4,
+        "w": 12,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "color": {
+            "mode": "palette-classic"
+          }
+        },
+        "overrides": []
+      },
+      "options": {},
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by (category) (increase(preflight_requests_submitted_total[1h]))",
+          "legendFormat": "{{category}}"
+        }
+      ]
+    },
+    {
+      "id": 15,
+      "title": "Time to approve per step (p50 / p95)",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "pf-prom"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 4,
+        "w": 12,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "color": {
+            "mode": "palette-classic"
+          }
+        },
+        "overrides": []
+      },
+      "options": {},
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "histogram_quantile(0.50, sum by (le, step) (rate(preflight_approval_step_duration_seconds_bucket[1h])))",
+          "legendFormat": "p50 {{step}}"
+        },
+        {
+          "refId": "B",
+          "expr": "histogram_quantile(0.95, sum by (le, step) (rate(preflight_approval_step_duration_seconds_bucket[1h])))",
+          "legendFormat": "p95 {{step}}"
+        }
+      ]
+    },
+    {
+      "id": 16,
+      "title": "Pending per approver",
+      "type": "bargauge",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "pf-prom"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 12,
+        "w": 12,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "color": {
+            "mode": "palette-classic"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "orientation": "horizontal",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ]
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "topk(10, preflight_approvals_pending)",
+          "legendFormat": "{{approver}}"
+        }
+      ]
+    },
+    {
+      "id": 17,
+      "title": "Overdue approvals",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "pf-prom"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 12,
+        "w": 12,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "color": {
+            "mode": "palette-classic"
+          }
+        },
+        "overrides": []
+      },
+      "options": {},
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(preflight_approvals_overdue)",
+          "legendFormat": ""
+        }
+      ]
+    },
+    {
+      "id": 18,
+      "title": "Notification failures by channel",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "pf-prom"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 20,
+        "w": 12,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "color": {
+            "mode": "palette-classic"
+          }
+        },
+        "overrides": []
+      },
+      "options": {},
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by (channel) (increase(preflight_notifications_failed_total[15m]))",
+          "legendFormat": "{{channel}}"
+        }
+      ]
+    },
+    {
+      "id": 19,
+      "title": "Queue depth and lag",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "pf-prom"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 20,
+        "w": 12,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "color": {
+            "mode": "palette-classic"
+          }
+        },
+        "overrides": []
+      },
+      "options": {},
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "max(preflight_outbox_queue_depth)",
+          "legendFormat": "outbox depth"
+        },
+        {
+          "refId": "B",
+          "expr": "max(preflight_outbox_lag_seconds)",
+          "legendFormat": "outbox lag (s)"
+        },
+        {
+          "refId": "C",
+          "expr": "max(preflight_jobs_queue_depth)",
+          "legendFormat": "jobs depth"
+        }
+      ]
+    },
+    {
+      "id": 20,
+      "title": "AI extraction confidence (p50 / p10)",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "pf-prom"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 28,
+        "w": 12,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit",
+          "min": 0,
+          "max": 1,
+          "color": {
+            "mode": "palette-classic"
+          }
+        },
+        "overrides": []
+      },
+      "options": {},
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "histogram_quantile(0.50, sum by (le) (rate(preflight_ai_extraction_confidence_bucket[6h])))",
+          "legendFormat": "p50"
+        },
+        {
+          "refId": "B",
+          "expr": "histogram_quantile(0.10, sum by (le) (rate(preflight_ai_extraction_confidence_bucket[6h])))",
+          "legendFormat": "p10"
+        }
+      ]
+    },
+    {
+      "id": 21,
+      "title": "Notifications sent within 2 min (SLO 99%)",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "pf-prom"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 28,
+        "w": 12,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit",
+          "min": 0,
+          "max": 1,
+          "color": {
+            "mode": "palette-classic"
+          }
+        },
+        "overrides": []
+      },
+      "options": {},
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(rate(preflight_notification_delivery_seconds_bucket{le=\"120\"}[1h])) / clamp_min(sum(rate(preflight_notification_delivery_seconds_count[1h])), 1e-9)",
+          "legendFormat": ""
+        }
+      ]
+    }
+  ]
+}

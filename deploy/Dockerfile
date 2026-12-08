@@ -39,7 +39,7 @@ ARG MAIN_PKG=./cmd/preflight
 ARG VERSION=dev
 ARG COMMIT=unknown
 # Where the Go code expects the embedded dist (see apps/api web embed file).
-ARG WEB_EMBED_DIR=apps/api/internal/webui/dist
+ARG WEB_EMBED_DIR=apps/api/internal/webdist
 WORKDIR /src
 ENV CGO_ENABLED=0 GOFLAGS=-trimpath
 COPY apps/api/go.mod apps/api/go.sum* apps/api/
@@ -52,17 +52,20 @@ RUN --mount=type=cache,target=/go/pkg/mod --mount=type=cache,target=/root/.cache
       -o /out/preflight ${MAIN_PKG}
 
 # ---------- final ----------
-FROM gcr.io/distroless/static-debian12:nonroot
+FROM alpine:3.20
 LABEL org.opencontainers.image.source="https://github.com/moeidsaleem/preflight" \
       org.opencontainers.image.title="preflight-app"
-COPY --from=api /out/preflight /preflight
+RUN apk add --no-cache ca-certificates tzdata \
+ && addgroup -S -g 10001 preflight && adduser -S -u 10001 -G preflight preflight \
+ && mkdir -p /data/storage /srv/docs && chown -R preflight:preflight /data
+COPY --from=api /out/preflight /usr/local/bin/preflight
 # Static docs site, served by the app at /docs (DOCS_DIR).
 COPY --from=docs /src/apps/docs/dist /srv/docs
-USER 65532:65532
+USER preflight
 EXPOSE 8080
-ENV HTTP_ADDR=:8080 DOCS_DIR=/srv/docs
-# distroless has no shell or curl: the binary itself implements `preflight healthcheck`.
+ENV HTTP_ADDR=:8080 DOCS_DIR=/srv/docs STORAGE_DIR=/data/storage
+VOLUME /data/storage
 HEALTHCHECK --interval=15s --timeout=3s --start-period=20s --retries=5 \
-  CMD ["/preflight", "healthcheck"]
-ENTRYPOINT ["/preflight"]
+  CMD wget -qO- http://127.0.0.1:8080/livez >/dev/null || exit 1
+ENTRYPOINT ["preflight"]
 CMD ["serve"]
