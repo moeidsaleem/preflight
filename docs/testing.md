@@ -51,6 +51,21 @@ The transition table in `apps/api/internal/domain/workflow/machine.go` is the on
 3. `make e2e` against the local stack.
 4. `cd apps/docs && pnpm verify` when docs or the contract changed.
 
+## Lighthouse (mobile)
+
+Run on 8 December against the local stack with the default mobile profile (slow 4G, 4x CPU slowdown). Full table and reports: [docs/lighthouse](../docs/lighthouse/SUMMARY.md).
+
+| Page | Performance | Accessibility | Best practices | LCP |
+|---|---|---|---|---|
+| Sign in | 91 | 100 | 100 | 3.1 s |
+| Docs | 99 | 100 | 100 | 1.6 s |
+| Home | 80 | 100 | 100 | 4.4 s |
+| Inbox | 81 | 100 | 100 | 4.3 s |
+| Dashboard | 76 | 100 | 100 | 4.1 s |
+| Finance | 79 | 100 | 100 | 4.4 s |
+
+Accessibility and best practices are 100 everywhere and there are no console errors. The 2.0 s LCP target is not met on the signed-in screens under this throttling. The cause and the candidate fixes are in the summary.
+
 ## What was not verified
 
-See the list at the end of the [one-page note](note.md). Load tests were not run. Lighthouse numbers are in the report folder `docs/lighthouse` when infra has run them.
+See the list at the end of the [one-page note](note.md). Load tests were not run. The Lighthouse numbers above come from the local stack, not the live host.
