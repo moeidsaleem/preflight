@@ -57,7 +57,7 @@ e2e: ## Playwright against BASE_URL (default: the local stack; start it with `ma
 e2e-mobile: ## Playwright, 390px project only
 	BASE_URL=$(BASE_URL) pnpm --filter @preflight/e2e test --project=mobile
 
-docs: ## build the docs site (Astro/Starlight) into apps/docs/dist; the image copies it to /docs
+docs: ## build the docs site (Astro/Starlight) into apps/docs/dist (the image builds its own copy)
 	cd apps/docs && pnpm install --frozen-lockfile=false --ignore-workspace && pnpm build
 
 build: docs ## docs, web, the Go binary, then the container image

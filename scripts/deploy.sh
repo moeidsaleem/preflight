@@ -9,7 +9,6 @@ rm -rf "$OUT"; mkdir -p "$OUT"
 
 node scripts/gen-realm.mjs >/dev/null
 node scripts/gen-dashboards.mjs >/dev/null
-make docs >/dev/null
 
 docker build -f deploy/Dockerfile -t "preflight-app:$TAG" -t preflight-app:latest \
   --build-arg VERSION="$TAG" --build-arg COMMIT="$(git rev-parse HEAD)" --build-arg BUILT_AT="$(date -u +%FT%TZ)" .

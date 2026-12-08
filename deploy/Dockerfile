@@ -6,20 +6,30 @@
 
 ARG NODE_VERSION=22
 ARG GO_VERSION=1.26
+ARG PNPM_VERSION=9.15.9
 
-# ---------- web (built here) + docs (prebuilt) ----------
-# The docs site renders Mermaid with a headless browser, so it is built on the host or in CI
-# (`make docs`) and its dist is copied in. The web app builds in this stage.
-FROM node:${NODE_VERSION}-alpine AS js
+# ---------- docs (Astro Starlight, own lockfile; Mermaid SVGs are committed so no browser is needed) ----------
+FROM node:${NODE_VERSION}-alpine AS docs
+ARG PNPM_VERSION
 WORKDIR /src
-RUN corepack enable
+RUN corepack enable && corepack prepare pnpm@${PNPM_VERSION} --activate
+COPY apps/docs/package.json apps/docs/pnpm-lock.yaml* apps/docs/
+RUN --mount=type=cache,target=/root/.local/share/pnpm/store cd apps/docs && pnpm install --frozen-lockfile=false --ignore-workspace
+COPY docs docs
+COPY packages packages
+COPY apps/docs apps/docs
+RUN cd apps/docs && pnpm run build:site
+
+# ---------- web ----------
+FROM node:${NODE_VERSION}-alpine AS js
+ARG PNPM_VERSION
+WORKDIR /src
+RUN corepack enable && corepack prepare pnpm@${PNPM_VERSION} --activate
 COPY package.json pnpm-workspace.yaml pnpm-lock.yaml* turbo.json* ./
 COPY packages packages
-COPY docs docs
 RUN --mount=type=bind,source=apps,target=/mnt/apps \
     --mount=type=cache,target=/root/.local/share/pnpm/store \
-    mkdir -p apps/docs apps/web; \
-    if [ -d /mnt/apps/docs/dist ]; then cp -r /mnt/apps/docs/dist apps/docs/dist; else mkdir -p apps/docs/dist; fi; \
+    mkdir -p apps/web; \
     if [ -f /mnt/apps/web/package.json ]; then \
       cp -r /mnt/apps/web/. apps/web/ && pnpm install --frozen-lockfile=false --filter "@preflight/web..." && pnpm --filter "@preflight/web" build; \
     else mkdir -p apps/web/dist; fi
@@ -50,7 +60,7 @@ RUN apk add --no-cache ca-certificates tzdata \
  && mkdir -p /data/storage /srv/docs && chown -R preflight:preflight /data
 COPY --from=api /out/preflight /usr/local/bin/preflight
 # Static docs site, served by the app at /docs (DOCS_DIR).
-COPY --from=js /src/apps/docs/dist /srv/docs
+COPY --from=docs /src/apps/docs/dist /srv/docs
 USER preflight
 EXPOSE 8080
 ARG VERSION=dev
