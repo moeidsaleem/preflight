@@ -2,7 +2,7 @@ import { useQueryClient } from '@tanstack/react-query'
 import { Link, Outlet, useNavigate, useRouterState } from '@tanstack/react-router'
 import { BarChart3, CircleDollarSign, FolderKanban, History, Inbox, Home, Languages, LayoutGrid, ListChecks, Menu, Moon, Plus, Search, Settings2, Shield, Sun, UserRoundCog, WifiOff, LogOut } from 'lucide-react'
 import * as Popover from '@radix-ui/react-popover'
-import { useEffect, useState, useSyncExternalStore, type ReactNode } from 'react'
+import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
 import { useIsMobile } from '@/lib/media'
 import { api } from '@/api'
 import { useMe } from '@/api/hooks'
@@ -76,6 +76,14 @@ export function AppShell() {
     return () => { window.removeEventListener('online', up); window.removeEventListener('offline', down) }
   }, [qc])
   useEffect(() => { setMenu(false) }, [path])
+  const first = useRef(true)
+  useEffect(() => {
+    const titles: [string, string][] = [['/requests/new', t('nav.new')], ['/requests', t('nav.requests')], ['/inbox', t('nav.inbox')], ['/dashboard', t('nav.dashboard')], ['/finance', t('nav.finance')], ['/projects', t('nav.projects')], ['/delegation', t('nav.delegation')], ['/audit', t('nav.audit')], ['/admin', t('nav.admin')], ['/action', t('nav.inbox')]]
+    const hit = titles.find(([p]) => path === p || path.startsWith(p + '/'))
+    document.title = `${hit ? hit[1] : path === '/' ? t('nav.home') : 'Preflight'} · Preflight`
+    if (first.current) { first.current = false; return }
+    document.getElementById('main')?.focus({ preventScroll: true })
+  }, [path, t])
   useEffect(() => {
     let next: string | null = null
     try { next = sessionStorage.getItem('pf-next'); sessionStorage.removeItem('pf-next') } catch { /* ignore */ }
@@ -163,7 +171,7 @@ export function AppShell() {
             You are covering for {me!.delegations_in.map((d) => d.delegator.display_name).join(', ')}. Your decisions on their steps show as "on behalf of" in the audit trail.
           </div>
         )}
-        <main id="main" className="min-w-0 flex-1 pb-24 md:pb-0" tabIndex={-1}>
+        <main id="main" className="min-w-0 flex-1 pb-24 outline-none md:pb-0" tabIndex={-1}>
           <Outlet />
         </main>
       </div>
