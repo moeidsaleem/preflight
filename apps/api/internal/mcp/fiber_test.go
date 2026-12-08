@@ -31,14 +31,14 @@ func TestThroughFiber(t *testing.T) {
 	if err != nil || resp.StatusCode != 401 {
 		t.Fatalf("unauthenticated: %v %v", err, resp)
 	}
-	resp.Body.Close()
+	_ = resp.Body.Close()
 
 	cs, err := sdk.NewClient(&sdk.Implementation{Name: "fiber-test", Version: "1"}, nil).Connect(context.Background(),
 		&sdk.StreamableClientTransport{Endpoint: url + "/mcp", HTTPClient: &http.Client{Transport: bearer{"tok-daniel"}, Timeout: 10 * time.Second}, MaxRetries: -1}, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer cs.Close()
+	defer func() { _ = cs.Close() }()
 	pv, err := cs.CallTool(context.Background(), &sdk.CallToolParams{Name: "approve", Arguments: map[string]any{"request_id": "r1"}})
 	if err != nil || pv.IsError {
 		t.Fatalf("preview: %v %+v", err, pv)
@@ -52,5 +52,5 @@ func TestThroughFiber(t *testing.T) {
 	if err != nil || md.StatusCode != 200 {
 		t.Fatalf("metadata: %v", err)
 	}
-	md.Body.Close()
+	_ = md.Body.Close()
 }

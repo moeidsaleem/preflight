@@ -59,7 +59,7 @@ func connect(t *testing.T, base, user string) *stream {
 			}
 		}
 	}()
-	t.Cleanup(func() { resp.Body.Close() })
+	t.Cleanup(func() { _ = resp.Body.Close() })
 	return s
 }
 
@@ -75,7 +75,7 @@ func TestFanOutIsFilteredPerUserByVisibility(t *testing.T) {
 	hub.Routes(app)
 	ln, err := net.Listen("tcp", "127.0.0.1:0")
 	require.NoError(t, err)
-	go app.Listener(ln, fiber.ListenConfig{DisableStartupMessage: true})
+	go func() { _ = app.Listener(ln, fiber.ListenConfig{DisableStartupMessage: true}) }()
 	t.Cleanup(func() { _ = app.Shutdown() })
 	base := "http://" + ln.Addr().String()
 
@@ -130,6 +130,6 @@ func TestFanOutIsFilteredPerUserByVisibility(t *testing.T) {
 	require.True(t, len(nadia.names()) >= 2, "the COO does")
 
 	// leaving the stream frees the slot
-	leila.resp.Body.Close()
+	_ = leila.resp.Body.Close()
 	require.Eventually(t, func() bool { return hub.Connected() < 7 }, 5*time.Second, 50*time.Millisecond)
 }

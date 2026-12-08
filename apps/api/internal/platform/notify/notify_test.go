@@ -69,24 +69,6 @@ func (f *fakeTeams) Post(_ context.Context, url string, p map[string]any) error 
 	return nil
 }
 
-type env struct {
-	n    *notify.Notifier
-	mail *fakeMailer
-	team *fakeTeams
-	org  testkit.Org
-	pool interface{}
-	clk  *clock.Fake
-}
-
-func setup(t *testing.T) (*env, func() testkit.Org) {
-	pool := dbtest.Pool(t)
-	org := testkit.SeedOrg(t, pool)
-	e := &env{mail: &fakeMailer{}, team: &fakeTeams{}, org: org, clk: clock.NewFake(time.Date(2026, 12, 8, 10, 0, 0, 0, time.UTC))}
-	e.n = notify.New(notify.Notifier{Pool: pool, Mailer: e.mail, Teams: e.team, Clock: e.clk, Cfg: notify.Config{PublicURL: "https://preflight.atrix.dev"}})
-	e.pool = pool
-	return e, func() testkit.Org { return org }
-}
-
 func stepEvent(t *testing.T, typ string, req testkit.Req, stepID, approver string, extra map[string]any) cloudevent.Event {
 	d := map[string]any{"request_id": req.ID, "number": req.Number, "revision_id": req.RevisionID, "actor_id": approver, "step_id": stepID, "approver_id": approver, "kind": "it"}
 	for k, v := range extra {
@@ -322,7 +304,7 @@ func TestMailpitReceivesMultipartMail(t *testing.T) {
 	resp, err := http.Get(fmt.Sprintf("http://%s:%s/api/v1/messages", host, apiPort.Port()))
 	require.NoError(t, err)
 	body, _ := io.ReadAll(resp.Body)
-	resp.Body.Close()
+	_ = resp.Body.Close()
 	var list struct {
 		Total    int `json:"total"`
 		Messages []struct {
@@ -338,7 +320,7 @@ func TestMailpitReceivesMultipartMail(t *testing.T) {
 	require.Equal(t, "daniel.reyes@orvane.example", list.Messages[0].To[0].Address)
 	resp, _ = http.Get(fmt.Sprintf("http://%s:%s/api/v1/message/%s", host, apiPort.Port(), list.Messages[0].ID))
 	body, _ = io.ReadAll(resp.Body)
-	resp.Body.Close()
+	_ = resp.Body.Close()
 	require.Contains(t, string(body), "Your approval is needed")
 	require.Contains(t, string(body), "plain body")
 }

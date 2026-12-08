@@ -73,7 +73,7 @@ func (h *History) local(usd float64, cur string) money.Money {
 	r, _ := new(float64), 0
 	_ = r
 	var rate float64
-	fmt.Sscanf(FX[cur], "%g", &rate)
+	_, _ = fmt.Sscanf(FX[cur], "%g", &rate)
 	units := usd / rate
 	round := math.Pow(10, math.Floor(math.Log10(units))-2)
 	units = math.Round(units/round) * round

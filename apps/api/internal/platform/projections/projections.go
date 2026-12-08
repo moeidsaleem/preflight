@@ -90,7 +90,7 @@ func Rebuild(ctx context.Context, pool *pgxpool.Pool, wipeOnly bool) (RebuildRes
 	if err != nil {
 		return res, err
 	}
-	defer tx.Rollback(ctx)
+	defer func() { _ = tx.Rollback(ctx) }()
 	if _, err := tx.Exec(ctx, `SELECT pg_advisory_xact_lock(7002)`); err != nil {
 		return res, err
 	}

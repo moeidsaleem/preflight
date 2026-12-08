@@ -34,7 +34,7 @@ func InTx(pool *pgxpool.Pool, consumer string, fn func(ctx context.Context, tx p
 		if err != nil {
 			return err
 		}
-		defer tx.Rollback(ctx)
+		defer func() { _ = tx.Rollback(ctx) }()
 		tag, err := tx.Exec(ctx, `INSERT INTO processed_events (consumer, event_id) VALUES ($1,$2) ON CONFLICT DO NOTHING`, consumer, ev.ID)
 		if err != nil {
 			return err

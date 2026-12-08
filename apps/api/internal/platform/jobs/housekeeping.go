@@ -55,21 +55,21 @@ ORDER BY g.ends_at`, now)
 		}
 		tag, err := tx.Exec(ctx, `INSERT INTO delegation_endings (delegation_id, ended_at) VALUES ($1,$2) ON CONFLICT DO NOTHING`, x.ID, now)
 		if err != nil {
-			tx.Rollback(ctx)
+			_ = tx.Rollback(ctx)
 			return n, err
 		}
 		if tag.RowsAffected() == 1 {
 			if d.Events != nil {
 				if err := d.Events.Write(ctx, tx, cloudevent.DelegationEnded, x.From, cloudevent.DelegationPayload{
 					DelegationID: x.ID, DelegatorID: x.From, DelegateID: x.To, StartsAt: x.Start.Format(time.RFC3339), EndsAt: x.End.Format(time.RFC3339)}); err != nil {
-					tx.Rollback(ctx)
+					_ = tx.Rollback(ctx)
 					return n, err
 				}
 			}
 			if d.Audit != nil {
 				if err := d.Audit.Append(ctx, tx, ports.AuditEntry{Summary: "Delegation ended on its end date", Action: "delegation.ended", EntityType: "delegation", EntityID: x.ID, OnBehalfOf: x.From,
 					Data: map[string]any{"delegator_id": x.From, "delegate_id": x.To, "ended_by": "expiry"}}); err != nil {
-					tx.Rollback(ctx)
+					_ = tx.Rollback(ctx)
 					return n, err
 				}
 			}

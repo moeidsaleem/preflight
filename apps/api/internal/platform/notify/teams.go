@@ -35,7 +35,7 @@ func (h HTTPTeams) Post(ctx context.Context, url string, payload map[string]any)
 	if err != nil {
 		return err
 	}
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 	if resp.StatusCode/100 != 2 {
 		b, _ := io.ReadAll(io.LimitReader(resp.Body, 300))
 		return fmt.Errorf("teams webhook %d: %s", resp.StatusCode, b)

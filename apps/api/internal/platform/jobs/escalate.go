@@ -157,7 +157,7 @@ func (e *Escalator) fire(ctx context.Context, s pendingStep, level int, silent b
 	if err != nil {
 		return Result{}, err
 	}
-	defer tx.Rollback(ctx)
+	defer func() { _ = tx.Rollback(ctx) }()
 	// Lock the step and re-check it is still pending (a decision may have landed since the scan).
 	var status string
 	if err := tx.QueryRow(ctx, `SELECT status FROM approval_steps WHERE id = $1 FOR UPDATE SKIP LOCKED`, s.StepID).Scan(&status); err != nil {

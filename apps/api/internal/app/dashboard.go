@@ -124,7 +124,7 @@ func (a *App) spendBreakdown(ctx context.Context, viewer User, groupBy, period s
 	case "site":
 		keyExpr, labelJoin, labelExpr, filterKey = "COALESCE(f.site_id::text,'none')", "LEFT JOIN sites g ON g.id=f.site_id", "COALESCE(g.name,'No site')", "site"
 	default:
-		groupBy, filterKey = "category", "category"
+		filterKey = "category"
 		keyExpr, labelJoin, labelExpr = "f.category_id::text", "JOIN categories g ON g.id=f.category_id", "g.name"
 	}
 	q := `SELECT ` + keyExpr + `, ` + labelExpr + `, count(*),
@@ -195,10 +195,10 @@ WHERE s.status='pending' AND r.status IN ('submitted','in_review','revision_pend
 	}
 	first := strings.Fields(viewer.Name)[0]
 	parts := []string{}
-	switch n := b.Counts.WaitingForMe; {
-	case n == 0:
+	switch n := b.Counts.WaitingForMe; n {
+	case 0:
 		parts = append(parts, "Nothing needs you")
-	case n == 1:
+	case 1:
 		parts = append(parts, "1 request needs you"+oldestNote(oldest, now))
 	default:
 		parts = append(parts, fmt.Sprintf("%d requests need you%s", n, oldestNote(oldest, now)))

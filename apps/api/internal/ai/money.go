@@ -48,7 +48,7 @@ func ParseMinorUnits(s, currency string) (int64, error) {
 		return bad()
 	}
 	for _, r := range s {
-		if !(r >= '0' && r <= '9' || r == '.' || r == ',') {
+		if (r < '0' || r > '9') && r != '.' && r != ',' {
 			return bad()
 		}
 	}

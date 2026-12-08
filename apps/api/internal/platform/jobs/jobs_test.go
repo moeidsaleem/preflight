@@ -241,7 +241,7 @@ func TestRiverSweepEscalatesOverdueStep(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
 	require.NoError(t, suite.Start(ctx))
-	defer suite.Stop(context.Background())
+	defer func() { _ = suite.Stop(context.Background()) }()
 	require.Eventually(t, func() bool {
 		return testkit.Count(t, pool, `SELECT count(*) FROM outbox WHERE type=$1`, cloudevent.ApprovalOverdue) == 1
 	}, 15*time.Second, 100*time.Millisecond, "River periodic sweep sent the reminder")

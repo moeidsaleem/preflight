@@ -36,8 +36,6 @@ type Server struct {
 	log *slog.Logger
 }
 
-type principalKey struct{}
-
 const extraPrincipal = "principal"
 
 // New builds the MCP server and registers the six tools.

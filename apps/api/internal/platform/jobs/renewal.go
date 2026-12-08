@@ -129,7 +129,7 @@ func (r *Renewer) create(ctx context.Context, d dueRenewal) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	defer tx.Rollback(ctx)
+	defer func() { _ = tx.Rollback(ctx) }()
 	var newID string
 	// Guard against a concurrent run: the unique-ish check is repeated inside the transaction under a row lock.
 	var exists bool

@@ -279,7 +279,7 @@ type AgeBucket struct {
 
 // FinanceQueue is "everything approved, and what has been paid and what hasn't".
 func (a *App) FinanceQueue(ctx context.Context, viewer User, stage string) (FinanceQueue, error) {
-	if !(viewer.Has("finance") || viewer.Has("coo") || viewer.Has("admin") || viewer.Has("auditor")) {
+	if !viewer.Has("finance") && !viewer.Has("coo") && !viewer.Has("admin") && !viewer.Has("auditor") {
 		return FinanceQueue{}, Forbidden("This view is for Finance, the COO, administrators and auditors")
 	}
 	vis := visibleSQL(viewerOf(viewer))

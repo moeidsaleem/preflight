@@ -14,9 +14,7 @@ type fakeReq struct {
 	RequestDetail
 	requesterID string
 	approverID  string
-	approverIDs map[string]bool // anyone who is an approver of any step
 	hash        string
-	budget      int64
 }
 
 type auditRow struct{ Actor, Request, Decision, Channel, Client, Key, Reason string }

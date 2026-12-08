@@ -94,7 +94,7 @@ func (h *h) do(method, path string, body any, auth ...string) (int, map[string]a
 	}
 	resp, err := h.app.Test(req, fiber.TestConfig{Timeout: 20 * time.Second})
 	require.NoError(h.t, err)
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 	raw, _ := io.ReadAll(resp.Body)
 	out := map[string]any{}
 	if len(raw) > 0 {

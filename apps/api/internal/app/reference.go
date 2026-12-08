@@ -70,7 +70,7 @@ func (a *App) ListFxRates(ctx context.Context) ([]FxRate, error) {
 
 // PutFxRate: Finance or an administrator. It never touches rates already locked on requests.
 func (a *App) PutFxRate(ctx context.Context, actor User, in FxRate) (FxRate, error) {
-	if !(actor.Has("finance") || actor.Has("admin")) {
+	if !actor.Has("finance") && !actor.Has("admin") {
 		return FxRate{}, Forbidden("Only Finance or an administrator can change exchange rates")
 	}
 	in.Currency = strings.ToUpper(trimmed(in.Currency))
@@ -265,7 +265,7 @@ type ProjectInput struct {
 }
 
 func (a *App) CreateProject(ctx context.Context, actor User, in ProjectInput) (Project, error) {
-	if !(actor.Has("admin") || actor.Has("finance") || actor.Has("coo") || actor.Has("dept_head")) {
+	if !actor.Has("admin") && !actor.Has("finance") && !actor.Has("coo") && !actor.Has("dept_head") {
 		return Project{}, Forbidden("Only heads of department, Finance, the COO or an administrator can add projects and trips")
 	}
 	in.Code, in.Name = strings.ToUpper(trimmed(in.Code)), trimmed(in.Name)

@@ -69,7 +69,7 @@ type AuditPage struct {
 // SearchAudit lists the log. Rows about a sensitive request the viewer may not read keep who, what and when,
 // but lose their detail: the trail stays complete for auditors without exposing the content.
 func (a *App) SearchAudit(ctx context.Context, viewer User, f AuditFilter) (AuditPage, error) {
-	if !(viewer.Has("finance") || viewer.Has("coo") || viewer.Has("admin") || viewer.Has("auditor")) {
+	if !viewer.Has("finance") && !viewer.Has("coo") && !viewer.Has("admin") && !viewer.Has("auditor") {
 		return AuditPage{}, Forbidden("The audit log is for Finance, the COO, administrators and auditors")
 	}
 	if f.Limit <= 0 || f.Limit > 500 {

@@ -189,7 +189,7 @@ func (n *Notifier) claim(ctx context.Context, ev cloudevent.Event, in Intent, re
 	if err != nil {
 		return "", err
 	}
-	defer tx.Rollback(ctx)
+	defer func() { _ = tx.Rollback(ctx) }()
 	var reqID any
 	if in.RequestID != "" {
 		reqID = in.RequestID
@@ -270,7 +270,7 @@ func (n *Notifier) send(ctx context.Context, id string) error {
 	if err != nil {
 		return err
 	}
-	defer tx.Rollback(ctx)
+	defer func() { _ = tx.Rollback(ctx) }()
 	r, err := n.load(ctx, tx, id)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil // another worker holds it

@@ -51,8 +51,6 @@ func (r *recorder) ids() []string {
 	return append([]string(nil), r.seen...)
 }
 
-func fastOpts(pool interface{}) bus.Options { return bus.Options{} }
-
 func newInline(t *testing.T, rec *recorder, max int) (*bus.Inline, *deadletter.Store) {
 	pool := dbtest.Pool(t)
 	dl := deadletter.NewStore(pool)
@@ -223,7 +221,7 @@ func TestNATSOrderingAndRedeliveryEffectivelyOnce(t *testing.T) {
 	dup := e1
 	dup.Traceparent = "00-0af7651916cd43dd8448eb211c80319c-b7ad6b7169203331-01"
 	require.NoError(t, b.Publish(ctx, dup))
-	b.Publish(ctx, e1) // same id inside the dedupe window: dropped by JetStream
+	_ = b.Publish(ctx, e1) // same id inside the dedupe window: dropped by JetStream
 
 	require.Eventually(t, func() bool { return len(rec.ids()) == 3 }, 10*time.Second, 20*time.Millisecond)
 	time.Sleep(300 * time.Millisecond)

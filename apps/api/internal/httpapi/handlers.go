@@ -421,7 +421,7 @@ func (s *Server) readUpload(c fiber.Ctx) (string, []byte, error) {
 	if err != nil {
 		return "", nil, err
 	}
-	defer f.Close()
+	defer func() { _ = f.Close() }()
 	buf := make([]byte, 0, fh.Size)
 	b := make([]byte, 32<<10)
 	for {
@@ -732,7 +732,7 @@ func (s *Server) searchAudit(c fiber.Ctx) error {
 
 func (s *Server) verifyAudit(c fiber.Ctx) error {
 	u := me(c)
-	if !(u.Has("finance") || u.Has("coo") || u.Has("admin") || u.Has("auditor")) {
+	if !u.Has("finance") && !u.Has("coo") && !u.Has("admin") && !u.Has("auditor") {
 		return app.Forbidden("The audit log is for Finance, the COO, administrators and auditors")
 	}
 	out, err := s.App.VerifyAudit(c.Context())

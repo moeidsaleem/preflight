@@ -243,7 +243,7 @@ func (c *Claude) once(ctx context.Context, body []byte) (raw *rawExtraction, sta
 	if err != nil {
 		return nil, 0, true, fmt.Errorf("%w: request failed (%s)", ErrUpstream, errKind(err))
 	}
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 	b, err := io.ReadAll(io.LimitReader(resp.Body, maxRespBytes))
 	if err != nil {
 		return nil, resp.StatusCode, true, fmt.Errorf("%w: read failed (%s)", ErrUpstream, errKind(err))

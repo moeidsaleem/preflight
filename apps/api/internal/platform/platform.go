@@ -150,7 +150,7 @@ func Start(ctx context.Context, d Deps) (*Platform, error) {
 	p.Receipts = &notify.Receipts{Pool: d.Pool}
 
 	// notifier
-	var mailer notify.Mailer = d.Mailer
+	mailer := d.Mailer
 	if mailer == nil {
 		mailer = notify.SMTPMailer{Addr: d.Config.SMTPAddr, Username: d.Config.SMTPUser, Password: d.Config.SMTPPassword}
 	}

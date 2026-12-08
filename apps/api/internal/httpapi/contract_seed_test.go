@@ -173,7 +173,7 @@ func (e *env) upload(user, path, kind, name string, data []byte) resp {
 	req.Header.Set("Idempotency-Key", uuid.NewString())
 	res, err := e.f.Test(req, fiber.TestConfig{Timeout: 30 * time.Second})
 	require.NoError(e.t, err)
-	defer res.Body.Close()
+	defer func() { _ = res.Body.Close() }()
 	raw, _ := io.ReadAll(res.Body)
 	e.checkContract(req, res, raw)
 	return resp{Status: res.StatusCode, Header: res.Header, Raw: raw}

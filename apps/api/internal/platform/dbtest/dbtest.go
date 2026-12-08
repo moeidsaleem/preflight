@@ -62,7 +62,7 @@ func start() {
 		startErr = err
 		return
 	}
-	defer admin.Close()
+	defer func() { _ = admin.Close() }()
 	if _, err = admin.Exec(`CREATE DATABASE tmpl`); err != nil {
 		startErr = err
 		return
@@ -72,7 +72,7 @@ func start() {
 		startErr = err
 		return
 	}
-	defer tdb.Close()
+	defer func() { _ = tdb.Close() }()
 	goose.SetBaseFS(nil)
 	_ = goose.SetDialect("postgres")
 	goose.SetLogger(goose.NopLogger())
@@ -116,7 +116,7 @@ func Pool(t testing.TB) *pgxpool.Pool {
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer admin.Close()
+	defer func() { _ = admin.Close() }()
 	if _, err = admin.Exec(fmt.Sprintf(`CREATE DATABASE %s TEMPLATE tmpl`, name)); err != nil {
 		t.Fatalf("clone template: %v", err)
 	}
