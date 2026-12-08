@@ -1,6 +1,9 @@
 @import 'tailwindcss';
 @import '@preflight/tokens/tokens.css';
 
+/* Stable URL so index.html can preload the one font the first paint needs. Same face as the tokens package. */
+@font-face { font-family: 'Switzer'; src: url('/fonts/Switzer-Variable.woff2') format('woff2'); font-weight: 100 900; font-display: swap; }
+
 @theme inline {
   --color-bg: var(--bg);
   --color-surface: var(--surface);
@@ -69,4 +72,11 @@ bdi { unicode-bidi: isolate; }
 @keyframes pulse-ring { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent) 45%, transparent); } 100% { box-shadow: 0 0 0 8px transparent; } }
 .pulse { animation: pulse-ring 1.8s ease-out infinite; }
 
+
+@keyframes pf-rise { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: none; } }
+@keyframes pf-pop { from { opacity: 0; transform: scale(0.6); } to { opacity: 1; transform: none; } }
+@keyframes pf-draw { from { stroke-dasharray: 1; stroke-dashoffset: 1; } to { stroke-dasharray: 1; stroke-dashoffset: 0; } }
+.pf-rise { animation: pf-rise 0.5s cubic-bezier(0.22, 1, 0.36, 1) both; }
+.pf-pop { animation: pf-pop 0.45s cubic-bezier(0.22, 1, 0.36, 1) both; }
+.pf-draw { animation: pf-draw 0.5s ease-out both; }
 }

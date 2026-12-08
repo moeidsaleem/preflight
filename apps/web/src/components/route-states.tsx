@@ -1,18 +1,27 @@
 import { Link } from '@tanstack/react-router'
-import { Button } from '@/components/ui/button'
-import { EmptyState } from '@/components/ui/data'
+
+const box = 'grid min-h-[60dvh] place-items-center bg-bg px-6 text-center'
+const btn = 'inline-flex h-9 items-center rounded-sm border border-line-strong bg-surface px-3.5 text-[14px] font-medium text-ink hover:bg-surface-2'
 
 export function RouteError({ error, reset }: { error: unknown; reset?: () => void }) {
   return (
-    <div className="grid min-h-[60dvh] place-items-center bg-bg">
-      <EmptyState title="Something went wrong" body={(error instanceof Error && error.message) || 'The page could not be loaded.'} action={<Button variant="secondary" onClick={() => (reset ? reset() : window.location.reload())}>Try again</Button>} />
+    <div className={box} role="alert">
+      <div className="space-y-3">
+        <h1 className="text-[22px]">Something went wrong</h1>
+        <p className="max-w-sm text-[14px] text-muted">{(error instanceof Error && error.message) || 'The page could not be loaded.'}</p>
+        <button className={btn} onClick={() => (reset ? reset() : window.location.reload())}>Try again</button>
+      </div>
     </div>
   )
 }
 export function NotFound() {
   return (
-    <div className="grid min-h-[60dvh] place-items-center bg-bg">
-      <EmptyState title="Page not found" body="That address does not exist." action={<Button asChild variant="secondary"><Link to="/">Back to home</Link></Button>} />
+    <div className={box}>
+      <div className="space-y-3">
+        <h1 className="text-[22px]">Page not found</h1>
+        <p className="text-[14px] text-muted">That address does not exist.</p>
+        <Link to="/" className={btn}>Back to home</Link>
+      </div>
     </div>
   )
 }

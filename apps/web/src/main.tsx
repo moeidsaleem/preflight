@@ -1,10 +1,7 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { RouterProvider } from '@tanstack/react-router'
-import { MotionConfig } from 'motion/react'
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
-import { TooltipProvider } from '@/components/ui/overlay'
-import { Toaster } from '@/components/ui/toast'
 import { I18nProvider } from '@/lib/i18n'
 import { ThemeProvider } from '@/lib/theme'
 import { router } from './router'
@@ -19,12 +16,7 @@ createRoot(document.getElementById('root')!).render(
     <QueryClientProvider client={queryClient}>
       <ThemeProvider>
         <I18nProvider>
-          <MotionConfig reducedMotion="user">
-            <TooltipProvider>
-              <RouterProvider router={router} context={{ queryClient }} />
-              <Toaster />
-            </TooltipProvider>
-          </MotionConfig>
+          <RouterProvider router={router} context={{ queryClient }} />
         </I18nProvider>
       </ThemeProvider>
     </QueryClientProvider>

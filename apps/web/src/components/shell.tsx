@@ -11,6 +11,9 @@ import { Avatar } from '@/components/ui/data'
 import { Wordmark } from '@/components/ui/logo'
 import { Sheet } from '@/components/ui/overlay'
 import { toast } from '@/components/ui/toast'
+import { MotionConfig } from 'motion/react'
+import { Toaster } from '@/components/ui/toast'
+import { TooltipProvider } from '@/components/ui/overlay'
 import { cn } from '@/lib/cn'
 import { useI18n } from '@/lib/i18n'
 import { flushQueue, readQueue, subscribeQueue } from '@/lib/offline'
@@ -104,6 +107,7 @@ export function AppShell() {
   )
 
   return (
+    <MotionConfig reducedMotion="user"><TooltipProvider>
     <div className="min-h-dvh md:grid md:grid-cols-[15.5rem_1fr]">
       <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:start-3 focus:top-3 focus:z-[100] focus:rounded-sm focus:bg-ink focus:px-3 focus:py-2 focus:text-bg">Skip to content</a>
       {!mobile && <aside className="sticky top-0 flex h-dvh flex-col border-e border-line bg-bg" aria-label="Primary">
@@ -181,5 +185,7 @@ export function AppShell() {
       </Sheet>
       <CommandPalette helpOpen={help} setHelpOpen={setHelp} />
     </div>
+    <Toaster />
+    </TooltipProvider></MotionConfig>
   )
 }

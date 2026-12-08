@@ -8,15 +8,16 @@ export default defineConfig({
   resolve: { alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) } },
   build: {
     target: 'es2022',
-    chunkSizeWarningLimit: 700,
+    chunkSizeWarningLimit: 1000,
     rollupOptions: {
       output: {
         manualChunks(id: string) {
-          if (id.includes('node_modules/three') || id.includes('@react-three')) return 'three'
-          if (id.includes('node_modules/motion') || id.includes('node_modules/framer-motion')) return 'motion'
-          if (id.includes('node_modules/@tanstack')) return 'tanstack'
-          if (id.includes('node_modules/react-dom') || id.includes('node_modules/react/')) return 'react'
-          if (id.includes('node_modules/@radix-ui') || id.includes('node_modules/cmdk')) return 'radix'
+          if (id.includes('preload-helper') || id.includes('commonjsHelpers') || id.startsWith('\0')) return 'react'
+          if (!id.includes('node_modules')) return undefined
+          if (/node_modules\/(\.pnpm\/[^/]+\/node_modules\/)?(react|react-dom|scheduler)\//.test(id)) return 'react'
+          if (/@tanstack\//.test(id)) return 'tanstack'
+          if (/\/three\/|@react-three|its-fine|react-reconciler|zustand|suspend-react|troika|meshline|maath|camera-controls|detect-gpu|three-mesh-bvh|three-stdlib|potpack|tunnel-rat|stats-gl|hls\.js|use-sync-external-store/.test(id)) return 'three'
+          return undefined
         },
       },
     },

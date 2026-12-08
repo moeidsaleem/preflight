@@ -2,8 +2,6 @@ import { QueryClient } from '@tanstack/react-query'
 import { createRootRouteWithContext, createRoute, createRouter, lazyRouteComponent, Outlet, redirect } from '@tanstack/react-router'
 import { z } from 'zod'
 import { api } from '@/api'
-import { qk } from '@/api/hooks'
-import { AppShell } from '@/components/shell'
 import { RouteError, NotFound } from '@/components/route-states'
 
 export interface RouterContext { queryClient: QueryClient }
@@ -16,10 +14,10 @@ const demo = createRoute({ getParentRoute: () => root, path: '/demo', component:
 const app = createRoute({
   getParentRoute: () => root,
   id: 'app',
-  component: AppShell,
+  component: lazyRouteComponent(() => import('@/components/shell'), 'AppShell'),
   beforeLoad: async ({ context }) => {
     const me = await context.queryClient.ensureQueryData({
-      queryKey: qk.me,
+      queryKey: ['me'],
       queryFn: async () => { try { return await api.me() } catch { return null } },
       staleTime: 60_000,
     })
