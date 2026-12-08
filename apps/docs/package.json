@@ -12,7 +12,9 @@
     "spell": "cspell --no-progress",
     "test": "node --test scripts/*.test.mjs",
     "preview": "astro preview",
-    "verify": "pnpm test && pnpm lint && pnpm spell && pnpm build && pnpm check"
+    "verify": "pnpm test && pnpm lint && pnpm spell && pnpm build && pnpm check",
+    "gen": "node scripts/sync.mjs",
+    "build:site": "node scripts/sync.mjs --no-gen && astro build && node scripts/postbuild.mjs"
   },
   "dependencies": {
     "@astrojs/markdown-remark": "^7.3.10",

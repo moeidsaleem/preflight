@@ -1,5 +1,16 @@
 import { visit } from 'unist-util-visit';
-import { createMermaidRenderer } from 'mermaid-isomorphic';
+import fs from 'node:fs';
+import path from 'node:path';
+import crypto from 'node:crypto';
+import { fileURLToPath } from 'node:url';
+
+const cacheDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../mermaid-cache');
+const THEME_VERSION = 'v1';
+// Rendered SVGs are cached by content hash and committed, so a build in a container with no
+// browser (the Docker image) works. MERMAID_CACHE_ONLY=1 turns a cache miss into an error.
+const key = (src, theme) => crypto.createHash('sha256').update(`${THEME_VERSION}\n${theme}\n${src}`).digest('hex').slice(0, 24);
+const cached = (src, theme) => { const f = path.join(cacheDir, `${key(src, theme)}.svg`); return fs.existsSync(f) ? fs.readFileSync(f, 'utf8') : null; };
+const store = (src, theme, svg) => { fs.mkdirSync(cacheDir, { recursive: true }); fs.writeFileSync(path.join(cacheDir, `${key(src, theme)}.svg`), svg); };
 
 // Mermaid diagrams are rendered at build time (headless Chromium via Playwright).
 // Each diagram is rendered twice (light and dark) and CSS picks one from data-theme.
@@ -52,30 +63,38 @@ export function rehypeMermaidRender() {
       }
     });
     if (!found.length) return;
-    renderer ??= createMermaidRenderer();
-    const sources = found.map((f) => f.src);
-    const run = (theme, vars) =>
-      renderer(sources, {
-        prefix: `mm${counter++}`,
-        mermaidConfig: { theme: 'base', themeVariables: { ...vars, darkMode: theme === 'dark' }, securityLevel: 'strict' },
+    const out = found.map((f) => ({ light: cached(f.src, 'light'), dark: cached(f.src, 'dark') }));
+    const todo = found.map((f, i) => i).filter((i) => !out[i].light || !out[i].dark);
+    if (todo.length) {
+      if (process.env.MERMAID_CACHE_ONLY === '1') throw new Error(`Mermaid cache miss for ${todo.length} diagram(s); run pnpm build locally and commit apps/docs/mermaid-cache`);
+      const { createMermaidRenderer } = await import('mermaid-isomorphic');
+      renderer ??= createMermaidRenderer();
+      const sources = todo.map((i) => found[i].src);
+      const run = (theme, vars) =>
+        renderer(sources, {
+          prefix: `mm${counter++}`,
+          mermaidConfig: { theme: 'base', themeVariables: { ...vars, darkMode: theme === 'dark' }, securityLevel: 'strict' },
+        });
+      const [l, d] = [await run('light', light), await run('dark', dark)];
+      todo.forEach((i, j) => {
+        for (const [theme, res] of [['light', l[j]], ['dark', d[j]]]) {
+          if (res.status !== 'fulfilled') throw new Error(`Mermaid render failed: ${res.reason?.message ?? res.reason}\n---\n${found[i].src}`);
+          out[i][theme] = res.value.svg;
+          store(found[i].src, theme, res.value.svg);
+        }
       });
-    const [l, d] = [await run('light', light), await run('dark', dark)];
+    }
     const svgToHast = async (svg) => {
       const { fromHtml } = await import('hast-util-from-html');
       return fromHtml(svg, { fragment: true, space: 'svg' }).children;
     };
     for (let i = 0; i < found.length; i++) {
       const { node } = found[i];
-      const a = l[i], b = d[i];
-      if (a.status !== 'fulfilled' || b.status !== 'fulfilled') {
-        const reason = a.status === 'rejected' ? a.reason : b.reason;
-        throw new Error(`Mermaid render failed: ${reason?.message ?? reason}\n---\n${found[i].src}`);
-      }
       node.tagName = 'figure';
       node.properties = { className: ['mermaid-fig'], role: 'img', ariaLabel: 'Diagram. The text of the diagram is in the page source.' };
       node.children = [
-        { type: 'element', tagName: 'div', properties: { className: ['mm-light'] }, children: await svgToHast(a.value.svg) },
-        { type: 'element', tagName: 'div', properties: { className: ['mm-dark'] }, children: await svgToHast(b.value.svg) },
+        { type: 'element', tagName: 'div', properties: { className: ['mm-light'] }, children: await svgToHast(out[i].light) },
+        { type: 'element', tagName: 'div', properties: { className: ['mm-dark'] }, children: await svgToHast(out[i].dark) },
       ];
     }
   };

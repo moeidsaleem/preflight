@@ -28,10 +28,30 @@ To deploy: pull the new image, run `docker compose up -d`, wait for `/api/v1/rea
 Everything is an environment variable. The table is generated from the example file.
 
 <!-- env-table:start -->
-From docs/BUILD.md (deploy/.env.example was not found).
+From `deploy/.env.example`.
 
-| Variable | Default | Notes |
+| Variable | Example or default | Notes |
 |---|---|---|
+| `POSTGRES_USER` | `preflight` | --- Postgres --- |
+| `POSTGRES_DB` | `preflight` |  |
+| `POSTGRES_PASSWORD` |  |  |
+| `KEYCLOAK_DB_PASSWORD` |  |  |
+| `PUBLIC_URL` | `https://preflight.atrix.dev` | --- Public URLs --- |
+| `KC_HOSTNAME` | `https://auth.preflight.atrix.dev` |  |
+| `GRAFANA_ROOT_URL` | `https://grafana.preflight.atrix.dev` |  |
+| `KEYCLOAK_ADMIN` | `admin` | --- Keycloak / Grafana admin --- |
+| `KEYCLOAK_ADMIN_PASSWORD` |  |  |
+| `GRAFANA_ADMIN_PASSWORD` |  |  |
+| `DEMO_MODE` | `true` | --- App --- |
+| `LOG_LEVEL` | `info` |  |
+| `SESSION_SECRET` |  | Signs the pf_session cookie and single-use email tokens (openssl rand -hex 32) |
+| `SCIM_TOKEN` |  | SCIM 2.0 bearer token (openssl rand -hex 24) |
+| `TEAMS_WEBHOOK_URL` |  | Teams incoming-webhook URL; empty = payload is only shown in the demo UI |
+| `ANTHROPIC_API_KEY` |  | AI quote/invoice reading; empty = feature switches off cleanly |
+| `AI_MODEL` | `claude-sonnet-5-5` |  |
+| `PREFLIGHT_IMAGE` | `preflight-app` | --- Image selection (scripts/deploy.sh sets these) --- |
+| `PREFLIGHT_TAG` | `latest` |  |
+| `LGTM_TAG` | `0.8.1` |  |
 <!-- env-table:end -->
 
 ## Backups and restore drill

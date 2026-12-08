@@ -67,11 +67,13 @@ function toPage(relPath) {
   return `---\n${head}\n---\n\n${rewriteLinks(body, relPath)}`;
 }
 
-export function sync() {
-  genTrace();
-  genErd();
-  genRef();
-  genState();
+export function sync({ generate = true } = {}) {
+  if (generate) {
+    genTrace();
+    genErd();
+    genRef();
+    genState();
+  }
   fs.rmSync(outDir, { recursive: true, force: true });
   fs.mkdirSync(outDir, { recursive: true });
   const written = new Set();
@@ -111,4 +113,4 @@ export function sync() {
   fs.writeFileSync(path.join(apiOut, 'index.html'), read(path.join(siteRoot, 'src/scalar.html')));
   console.log(`sync: ${written.size} pages from docs/, ${missing.length} placeholder page(s): ${missing.join(', ') || 'none'}`);
 }
-if (process.argv[1]?.endsWith('sync.mjs')) sync();
+if (process.argv[1]?.endsWith('sync.mjs')) sync({ generate: !process.argv.includes('--no-gen') });
