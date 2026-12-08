@@ -58,7 +58,7 @@ function CardBody({ card, compact }: { card: ApprovalCard; compact?: boolean }) 
         {r.revision.term_months > 1 && <p className="num mt-1 text-[12.5px] text-muted">USD {Math.round(r.total_usd_minor / 100).toLocaleString('en-US')} over {r.revision.term_months} months</p>}
       </div>
       <div>
-        <h3 className="text-[16px] leading-snug">{r.title}</h3>
+        <h2 className="text-[16px] leading-snug">{r.title}</h2>
         <div className="mt-2 flex flex-wrap items-center gap-2"><ProjectChip project={r.project} /><span className="text-[12.5px] text-muted">{r.vendor}</span>{r.sensitive && <span className="rounded-[3px] border border-line-strong px-1.5 text-[11px] text-ink-2">Sensitive</span>}</div>
       </div>
       <RecommendationLine card={card} />
@@ -90,7 +90,7 @@ function Deck({ cards }: { cards: ApprovalCard[] }) {
       <div className="relative">
         {cards.length > idx + 1 && <div className="absolute inset-x-3 -bottom-2 h-6 rounded-md border border-line bg-surface-2" aria-hidden />}
         <AnimatePresence mode="popLayout" initial={false}>
-          <motion.article
+          <motion.div
             key={card.step.id}
             role="group"
             aria-roledescription="slide"
@@ -113,7 +113,7 @@ function Deck({ cards }: { cards: ApprovalCard[] }) {
                 <Button asChild variant="secondary" className="h-11"><Link to="/requests/$id" params={{ id: card.request.id }}>Details</Link></Button>
               </div>
             </div>
-          </motion.article>
+          </motion.div>
         </AnimatePresence>
       </div>
       <RejectSheet card={rejecting} open={!!rejecting} onOpenChange={(o) => !o && setRejecting(null)} />

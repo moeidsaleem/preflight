@@ -85,7 +85,7 @@ export const plainAmount = (m: Money) => `${m.currency} ${formatNumber(m.amount_
 /* ---------- Stat ---------- */
 export function Stat({ label, value, sub, className }: { label: string; value: ReactNode; sub?: ReactNode; className?: string }) {
   return (
-    <div className={cn('flex flex-col gap-1 border-line px-5 py-4', className)}>
+    <div className={cn('flex min-h-[6.5rem] flex-col gap-1 border-line px-5 py-4', className)}>
       <span className="eyebrow">{label}</span>
       <span className="num whitespace-nowrap text-[22px] font-medium tracking-[-0.03em] text-heading md:text-[28px]">{value}</span>
       {sub && <span className="text-[12px] text-muted">{sub}</span>}

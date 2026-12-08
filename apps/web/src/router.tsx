@@ -22,9 +22,10 @@ const app = createRoute({
       staleTime: 60_000,
     })
     if (!me) {
-      try { sessionStorage.setItem('pf-next', location.pathname + location.search) } catch { /* ignore */ }
+      try { sessionStorage.setItem('pf-next', location.pathname + location.search); localStorage.removeItem('pf-authed') } catch { /* ignore */ }
       throw redirect({ to: '/sign-in' })
     }
+    try { localStorage.setItem('pf-authed', '1') } catch { /* ignore */ }
   },
 })
 

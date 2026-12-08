@@ -3,7 +3,7 @@ import { ArrowRight, Plus } from 'lucide-react'
 import { motion, useReducedMotion } from 'motion/react'
 import { useApprovals, useBrief, useMe, useRequests } from '@/api/hooks'
 import { Button } from '@/components/ui/button'
-import { Avatar, EmptyState, RowsSkeleton, Stat } from '@/components/ui/data'
+import { Avatar, EmptyState, RowsSkeleton, Skeleton, Stat } from '@/components/ui/data'
 import { dubaiGreeting } from '@/lib/time'
 import { formatUsd } from '@/lib/money'
 import { useT } from '@/lib/i18n'
@@ -25,7 +25,7 @@ export default function Home() {
     <div>
       <section className="border-b border-line px-5 pb-8 pt-8 md:px-8 md:pb-10 md:pt-10">
         <span className="eyebrow">Morning brief</span>
-        {brief.isLoading ? <div className="skeleton mt-4 h-9 w-full max-w-2xl" /> : (
+        {brief.isLoading ? <div className="mt-4 min-h-[5.5rem] max-w-3xl space-y-2.5 md:min-h-[7.5rem]"><div className="skeleton h-8 w-full" /><div className="skeleton h-8 w-2/3" /></div> : (
           <motion.h1 key={sentence} initial={reduce ? false : { opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.3 }} className="mt-4 max-w-3xl text-[26px] leading-[1.15] tracking-[-0.03em] md:text-[34px]" data-testid="brief-sentence">
             {sentence}
           </motion.h1>
@@ -36,12 +36,12 @@ export default function Home() {
         </div>
       </section>
 
-      {counts && (
+      {(
         <div className="grid grid-cols-2 divide-x divide-line border-b border-line rtl:divide-x-reverse md:grid-cols-4">
-          <Stat label="Waiting for me" value={counts.waiting_for_me ?? 0} />
-          <Stat label="My open requests" value={counts.my_open ?? 0} />
-          <Stat label="Overdue" value={counts.overdue ?? 0} />
-          <Stat label="Approved this week" value={<span>USD {formatUsd(counts.approved_this_week_usd_minor ?? 0, { compact: true })}</span>} className="max-md:border-t" />
+          <Stat label="Waiting for me" value={counts ? (counts.waiting_for_me ?? 0) : <Skeleton className="h-7 w-10" />} />
+          <Stat label="My open requests" value={counts ? (counts.my_open ?? 0) : <Skeleton className="h-7 w-10" />} />
+          <Stat label="Overdue" value={counts ? (counts.overdue ?? 0) : <Skeleton className="h-7 w-10" />} className="max-md:border-t" />
+          <Stat label="Approved this week" value={counts ? <span>USD {formatUsd(counts.approved_this_week_usd_minor ?? 0, { compact: true })}</span> : <Skeleton className="h-7 w-24" />} className="max-md:border-t" />
         </div>
       )}
 

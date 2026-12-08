@@ -53,7 +53,7 @@ export default function Dashboard() {
           ))}
         </div>
         <div className="grid lg:grid-cols-2 lg:divide-x lg:divide-line rtl:lg:divide-x-reverse">
-          <div className="px-5 py-5 md:px-8" role="img" aria-label={data?.aria_summary ?? 'Spend breakdown chart'}>
+          <div className="min-h-[22rem] px-5 py-5 md:px-8" role="img" aria-label={data?.aria_summary ?? 'Spend breakdown chart'}>
             {isLoading ? <Skeleton className="h-40" /> : (data?.breakdown.length ?? 0) === 0 ? <EmptyState title="No spend in this view" /> : (
               <ul className="space-y-3">
                 {data!.breakdown.slice(0, 8).map((r) => (
@@ -62,7 +62,7 @@ export default function Dashboard() {
               </ul>
             )}
           </div>
-          <div className="min-w-0 max-lg:border-t max-lg:border-line">
+          <div className="min-h-[22rem] min-w-0 max-lg:border-t max-lg:border-line">
             <DataTable caption={`Spend by ${group}`} columns={cols} rows={data?.breakdown ?? []} rowKey={(r) => r.key} initialSort={{ key: 'total', dir: 'desc' }} />
           </div>
         </div>
@@ -78,10 +78,10 @@ function Trend({ data }: { data?: DashboardSummary }) {
   const s = data?.series ?? []
   const max = Math.max(1, ...s.flatMap((p) => [p.approved_usd_minor, p.paid_usd_minor]))
   const [table, setTable] = useState(false)
-  if (!s.length) return null
+  if (!s.length) return <section aria-label="Trend" className="min-h-[17rem] border-b border-line px-5 py-5 md:px-8"><Skeleton className="h-6 w-48" /><Skeleton className="mt-6 h-40 w-full max-w-3xl" /></section>
   const W = 560, H = 160, pad = 24, bw = (W - pad * 2) / s.length
   return (
-    <section aria-labelledby="trend-h" className="border-b border-line px-5 py-5 md:px-8">
+    <section aria-labelledby="trend-h" className="min-h-[17rem] border-b border-line px-5 py-5 md:px-8">
       <div className="mb-3 flex items-center justify-between"><h2 id="trend-h" className="text-[16px]">Trend, last six months</h2><Button size="sm" variant="ghost" onClick={() => setTable((v) => !v)}>{table ? 'Show chart' : 'Show as table'}</Button></div>
       {table ? (
         <DataTable caption="Monthly approved and paid spend" rows={s} rowKey={(p) => p.month} columns={[{ key: 'm', header: 'Month', cell: (p) => <span className="num">{p.month.slice(0, 7)}</span> }, { key: 'a', header: 'Approved (USD)', align: 'end', cell: (p) => <span className="num">{formatUsd(p.approved_usd_minor)}</span> }, { key: 'p', header: 'Paid (USD)', align: 'end', cell: (p) => <span className="num">{formatUsd(p.paid_usd_minor)}</span> }]} />
@@ -132,13 +132,20 @@ function SpendMapSection({ map, loading }: { map?: SpendMap; loading: boolean })
   const [capable, setCapable] = useState(false)
   const holder = useRef<HTMLDivElement>(null)
   useEffect(() => {
-    if (lowPower() || !hasWebGL()) return
+    if (lowPower() || !hasWebGL() || !map) return
     const el = holder.current
     if (!el) return
-    const io = new IntersectionObserver((e) => { if (e[0]?.isIntersecting) { setCapable(true); setMode('3d'); io.disconnect() } }, { rootMargin: '200px' })
+    let idle: number | undefined
+    const io = new IntersectionObserver((e) => {
+      if (!e[0]?.isIntersecting) return
+      io.disconnect()
+      // Load three.js only once the map is on screen and the main thread is quiet.
+      const go = () => { setCapable(true); setMode('3d') }
+      idle = (typeof window.requestIdleCallback === 'function' ? window.requestIdleCallback(go, { timeout: 1500 }) : window.setTimeout(go, 400)) as number
+    }, { rootMargin: '0px' })
     io.observe(el)
-    return () => io.disconnect()
-  }, [])
+    return () => { io.disconnect(); if (idle !== undefined) { if (typeof window.cancelIdleCallback === 'function') window.cancelIdleCallback(idle); window.clearTimeout(idle) } }
+  }, [map])
   const rows = useMemo(() => [...(map?.sites ?? [])].sort((a, b) => b.total_usd_minor - a.total_usd_minor), [map])
   const cols: Column<(typeof rows)[number]>[] = [
     { key: 'site', header: 'Site', sort: (a, b) => a.site.name.localeCompare(b.site.name), cell: (r) => <span className="font-medium">{r.site.name}{r.site.is_hq && <span className="ms-2 text-[12px] font-normal text-muted">HQ</span>}</span> },
