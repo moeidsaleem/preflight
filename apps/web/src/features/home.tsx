@@ -45,7 +45,7 @@ export default function Home() {
         </div>
       )}
 
-      <div className="grid md:grid-cols-2 md:divide-x md:divide-line rtl:md:divide-x-reverse">
+      <div className="grid grid-cols-[minmax(0,1fr)] md:grid-cols-2 md:divide-x md:divide-line rtl:md:divide-x-reverse">
         <section aria-labelledby="waiting-h">
           <div className="flex items-center justify-between px-5 py-4 md:px-8"><h2 id="waiting-h" className="text-[16px]">{t('home.waiting')}</h2><Link to="/inbox" className="inline-flex items-center gap-1 text-[13px]">All approvals <ArrowRight size={13} className="flip-rtl" /></Link></div>
           {waiting.isLoading ? <RowsSkeleton rows={3} /> : cards.length === 0 ? (

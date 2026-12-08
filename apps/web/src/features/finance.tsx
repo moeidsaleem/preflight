@@ -24,9 +24,9 @@ export default function Finance() {
   const decide = useAction(async (v: { att: string; req: string; d: 'confirm' | 'reject' }, key) => api.decideMatch(v.att, v.req, v.d, { key }), { onSuccess: (_, v) => { toast({ kind: 'ok', title: v.d === 'confirm' ? 'Invoice matched' : 'Match rejected' }); setMatch(null) }, onError: (e) => toast({ kind: 'error', title: 'Could not record', body: problemText(e) }) })
   const t = data?.totals_usd_minor
   const cols: Column<RequestSummary>[] = [
-    { key: 'number', header: 'No.', sort: (a, b) => a.number.localeCompare(b.number), cell: (r) => <span className="num text-[13px]">{r.number}</span> },
-    { key: 'title', header: 'Request', sort: (a, b) => a.title.localeCompare(b.title), cell: (r) => <span className="font-medium">{r.title}<span className="block text-[12px] font-normal text-muted">{r.requester.display_name}</span></span> },
-    { key: 'status', header: 'Stage', cell: (r) => <StatusBadge status={r.status} /> },
+    { key: 'number', header: 'No.', hideOnMobile: true, sort: (a, b) => a.number.localeCompare(b.number), cell: (r) => <span className="num text-[13px]">{r.number}</span> },
+    { key: 'title', header: 'Request', sort: (a, b) => a.title.localeCompare(b.title), cell: (r) => <span className="font-medium">{r.title}<span className="block text-[12px] font-normal text-muted"><span className="num md:hidden">{r.number} · </span>{r.requester.display_name}</span><span className="mt-1.5 block md:hidden"><StatusBadge status={r.status} /></span></span> },
+    { key: 'status', header: 'Stage', hideOnMobile: true, cell: (r) => <StatusBadge status={r.status} /> },
     { key: 'rail', header: 'Approvals', hideOnMobile: true, cell: (r) => <RailPill rail={r.rail} status={r.status} /> },
     { key: 'amount', header: 'Amount', align: 'end', sort: (a, b) => a.total_usd_minor - b.total_usd_minor, cell: (r) => <Amount money={r.amount} usd={r.total_usd_minor} showUsd /> },
   ]

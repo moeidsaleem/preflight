@@ -39,7 +39,7 @@ export default function Audit() {
   const verify = useAction<void, ChainVerification>(async () => api.verifyAudit(), { onSuccess: (r) => setResult(r), invalidate: false })
   const rows = (data?.items ?? []).filter((e) => !q || JSON.stringify(e).toLowerCase().includes(q.toLowerCase()))
   const cols: Column<AuditEntry>[] = [
-    { key: 'seq', header: '#', sort: (a, b) => a.seq - b.seq, cell: (e) => <span className="num text-muted">{e.seq}</span> },
+    { key: 'seq', header: '#', hideOnMobile: true, sort: (a, b) => a.seq - b.seq, cell: (e) => <span className="num text-muted">{e.seq}</span> },
     { key: 'ts', header: 'When (Dubai)', sort: (a, b) => a.ts.localeCompare(b.ts), cell: (e) => <time dateTime={e.ts} title={`UTC ${e.ts}`} className="num whitespace-nowrap">{formatDateTime(e.ts)}</time> },
     { key: 'actor', header: 'Who', cell: (e) => <span>{e.actor?.display_name ?? 'System'}{e.on_behalf_of ? <span className="text-accent"> on behalf of {e.on_behalf_of.display_name}</span> : null}</span> },
     { key: 'action', header: 'Action', sort: (a, b) => a.action.localeCompare(b.action), cell: (e) => <span className="num text-[13px]">{e.action}</span> },
