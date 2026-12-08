@@ -40,4 +40,3 @@ For a multi-year contract, the thresholds use the full term. A contract at 3,000
 ![Projects and trips](../../apps/docs/public/screenshots/coo-project-desktop-light.png)
 
 *Projects and trips.*
-

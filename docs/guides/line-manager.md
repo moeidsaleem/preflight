@@ -50,4 +50,3 @@ Open **Dashboard**. You see your team's requests and their totals. You do not se
 ![Approvals inbox on a laptop](../../apps/docs/public/screenshots/manager-inbox-desktop-light.png)
 
 *Approvals inbox on a laptop.*
-

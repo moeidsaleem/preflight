@@ -65,4 +65,3 @@ If a consumer fails after retries, the event lands here. Inspect it, fix the cau
 ![Dead letters and queue](../../apps/docs/public/screenshots/admin-queue-desktop-light.png)
 
 *Dead letters and queue.*
-

@@ -49,4 +49,3 @@ USD amounts use the rate locked on each revision. Rates in the demo are illustra
 ![Finance pipeline, phone](../../apps/docs/public/screenshots/finance-queue-mobile-light.png)
 
 *Finance pipeline, phone.*
-

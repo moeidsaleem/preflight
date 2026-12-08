@@ -46,4 +46,3 @@ Nothing deletes an audit row. How long Orvane keeps the data is a policy questio
 ![Audit log, dark](../../apps/docs/public/screenshots/auditor-audit-desktop-dark.png)
 
 *Audit log, dark.*
-

@@ -54,4 +54,3 @@ While the delegation is active, your delegate sees your pending approvals and ca
 ![Dashboard, dark theme](../../apps/docs/public/screenshots/coo-dashboard-desktop-dark.png)
 
 *Dashboard, dark theme.*
-

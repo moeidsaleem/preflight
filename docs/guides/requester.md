@@ -72,4 +72,3 @@ Open the request and choose **Withdraw**. You can do this until it is approved. 
 ![Home on a phone](../../apps/docs/public/screenshots/requester-home-mobile-light.png)
 
 *Home on a phone.*
-
