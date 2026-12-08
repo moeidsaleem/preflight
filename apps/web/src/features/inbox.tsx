@@ -108,7 +108,7 @@ function Deck({ cards }: { cards: ApprovalCard[] }) {
           >
             <CardBody card={card} compact />
             <div className="mt-5 flex flex-col gap-2.5">
-              <SlideToApprove key={card.step.id} requiresHold={card.requires_hold} onComplete={() => { approve(card, { hold: card.requires_hold }) }} />
+              <SlideToApprove key={card.step.id} disabled={card.can_act === false} requiresHold={card.requires_hold} onComplete={() => { approve(card, { hold: card.requires_hold }) }} />
               <div className="grid grid-cols-2 gap-2.5">
                 <Button variant="secondary" onClick={() => setRejecting(card)} className="h-11" data-testid="reject-button">{t('ui.reject')}</Button>
                 <Button asChild variant="secondary" className="h-11"><Link to="/requests/$id" params={{ id: card.request.id }}>{t('ui.details')}</Link></Button>
@@ -151,8 +151,8 @@ function MasterDetail({ cards }: { cards: ApprovalCard[] }) {
           <motion.div key={current.step.id} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.15 }} className="max-w-2xl">
             <CardBody card={current} />
             <div className="mt-6 flex flex-wrap items-center gap-3 border-t border-line pt-5">
-              <Button size="lg" onClick={() => flow.start(current)} data-testid="approve-button"><Check size={16} strokeWidth={2} />Approve <kbd className="num rounded-[2px] bg-on-accent/15 px-1 text-[11px]">A</kbd></Button>
-              <Button size="lg" variant="secondary" onClick={() => setRejecting(current)} data-testid="reject-button">Reject <kbd className="num rounded-[2px] border border-line px-1 text-[11px]">R</kbd></Button>
+              <Button size="lg" disabled={current.can_act === false} onClick={() => flow.start(current)} data-testid="approve-button"><Check size={16} strokeWidth={2} />Approve <kbd className="num rounded-[2px] bg-on-accent/15 px-1 text-[11px]">A</kbd></Button>
+              <Button size="lg" variant="secondary" disabled={current.can_act === false} onClick={() => setRejecting(current)} data-testid="reject-button">Reject <kbd className="num rounded-[2px] border border-line px-1 text-[11px]">R</kbd></Button>
               <Button asChild size="lg" variant="ghost"><Link to="/requests/$id" params={{ id: current.request.id }}>Open request</Link></Button>
               {current.requires_hold && <span className="text-[12.5px] text-muted">Above the threshold: Approve asks you to confirm.</span>}
             </div>
