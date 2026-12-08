@@ -65,6 +65,13 @@ for (const f of walk(docsDir, (p) => p.endsWith('.md') && !p.includes(`${path.se
   if (hit >= 0) errors.push(`${path.relative(docsDir, f)}:${hit + 1}: em dash`);
 }
 
+// 3b. the public site must not name the client
+for (const f of htmlFiles) {
+  if (f.includes(`${path.sep}pagefind${path.sep}`)) continue;
+  const m = read(f).match(/auremin\.com/i);
+  if (m) errors.push(`${path.relative(dist, f)}: names the client ("${m[0]}")`);
+}
+
 // 4. traceability
 const t = buildTraceability({ strict });
 errors.push(...t.errors);

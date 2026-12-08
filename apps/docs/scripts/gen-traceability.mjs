@@ -6,6 +6,12 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { docsDir, repoRoot, read, readYaml, walk, writeBlock, mdEscape, rel, exists } from './lib.mjs';
 
+// The public site must not name the client or its people. The source list keeps the real words.
+export const scrub = (t) => String(t ?? '')
+  .replace(/reviewer@example\.invalid/gi, 'the reviewer')
+  .replace(/stakeholder@example\.invalid/gi, 'the stakeholder mailbox')
+  .replace(/auremin/gi, 'the client');
+
 export function parseRequirements() {
   const lines = read(path.join(docsDir, 'requirements.md')).split('\n');
   const rows = [];
@@ -16,12 +22,12 @@ export function parseRequirements() {
     const m = line.match(/^\|\s*((?:B|R|O)\d+)\s*\|\s*(.*?)\s*\|(.*)$/);
     if (m) {
       const cells = [m[2], ...m[3].split('|').map((c) => c.trim())].filter((c, i, a) => !(i === a.length - 1 && c === ''));
-      rows.push({ id: m[1], text: m[2].trim(), source: section === 'B' ? cells[1] ?? '' : '' });
+      rows.push({ id: m[1], text: scrub(m[2].trim()), source: section === 'B' ? cells[1] ?? '' : '' });
       continue;
     }
     if (section === 'D' && line.startsWith('- ')) {
       d += 1;
-      rows.push({ id: `D${d}`, text: line.slice(2).trim(), source: '' });
+      rows.push({ id: `D${d}`, text: scrub(line.slice(2).trim()), source: '' });
     }
   }
   return rows;
@@ -117,6 +123,10 @@ export function renderTable(rows) {
 export function run() {
   const { rows, errors, warnings, testCount } = buildTraceability();
   writeBlock(path.join(docsDir, 'requirements.md'), 'traceability', renderTable(rows));
+  const notBuilt = rows.filter((r) => r.status !== 'built');
+  writeBlock(path.join(docsDir, 'note.md'), 'left-out', notBuilt.length
+    ? notBuilt.map((r) => `- **${r.id}** (${r.status}): ${mdEscape(r.text)} ${mdEscape(r.reason ?? r.where)}`).join('\n')
+    : 'Every requirement row is built.');
   for (const w of warnings) console.warn(`traceability warning: ${w}`);
   if (errors.length) {
     for (const e of errors) console.error(`traceability error: ${e}`);
