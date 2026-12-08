@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
+import { Link } from '@tanstack/react-router'
 import { Download, ShieldCheck, ShieldX } from 'lucide-react'
 import { useState } from 'react'
 import { api } from '@/api'
@@ -10,6 +11,22 @@ import { DataTable, EmptyState, PageHeader, RowsSkeleton, type Column } from '@/
 import { Input } from '@/components/ui/form'
 import { formatDateTime } from '@/lib/time'
 import { cn } from '@/lib/cn'
+
+function detail(e: AuditEntry): string {
+  const d = (e.data ?? {}) as Record<string, unknown>
+  const bits: string[] = []
+  if (d.number) bits.push(String(d.number))
+  if (d.step_kind) bits.push(String(d.step_kind).replace('_', ' '))
+  if (d.result) bits.push(String(d.result))
+  if (d.reason) bits.push(`"${String(d.reason)}"`)
+  if (d.note) bits.push(`"${String(d.note)}"`)
+  if (d.invoice_ref) bits.push(`invoice ${String(d.invoice_ref)}`)
+  if (typeof d.delta_bps === 'number') bits.push(`${d.delta_bps >= 0 ? '+' : ''}${(d.delta_bps / 100).toFixed(1)}%`)
+  if (d.to_rev) bits.push(`revision ${String(d.to_rev)}`)
+  if (d.version) bits.push(`version ${String(d.version)}`)
+  if (d.title) bits.push(String(d.title))
+  return bits.join(' · ')
+}
 
 export default function Audit() {
   const [q, setQ] = useState('')
@@ -26,7 +43,8 @@ export default function Audit() {
     { key: 'ts', header: 'When (Dubai)', sort: (a, b) => a.ts.localeCompare(b.ts), cell: (e) => <time dateTime={e.ts} title={`UTC ${e.ts}`} className="num whitespace-nowrap">{formatDateTime(e.ts)}</time> },
     { key: 'actor', header: 'Who', cell: (e) => <span>{e.actor?.display_name ?? 'System'}{e.on_behalf_of ? <span className="text-accent"> on behalf of {e.on_behalf_of.display_name}</span> : null}</span> },
     { key: 'action', header: 'Action', sort: (a, b) => a.action.localeCompare(b.action), cell: (e) => <span className="num text-[13px]">{e.action}</span> },
-    { key: 'subject', header: 'Request', hideOnMobile: true, cell: (e) => <span className="num text-[13px]">{(e.data as { number?: string } | undefined)?.number ?? e.entity_type}</span> },
+    { key: 'role', header: 'Role', hideOnMobile: true, cell: (e) => <span className="text-muted">{e.actor_role ?? ''}</span> },
+    { key: 'subject', header: 'Detail', hideOnMobile: true, cell: (e) => <span className="text-[13px] text-ink-2">{e.request_id ? <Link to="/requests/$id" params={{ id: e.request_id }} className="me-2">Open</Link> : null}{detail(e)}</span> },
     { key: 'hash', header: 'Hash', hideOnMobile: true, cell: (e) => <span className="num text-[12px] text-muted" title={e.hash}>{e.hash.slice(0, 10)}</span> },
   ]
   return (

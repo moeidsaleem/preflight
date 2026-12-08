@@ -29,7 +29,7 @@ export function NotificationBell() {
     <Popover.Root>
       <Popover.Trigger className="relative grid size-10 place-items-center rounded-sm text-ink-2 hover:bg-accent-wash md:size-9" aria-label={`Notifications${unread ? `, ${unread} unread` : ''}`} data-testid="notifications">
         <Bell size={17} strokeWidth={1.5} />
-        {unread > 0 && <span className="num absolute end-1 top-1 min-w-4 rounded-[3px] bg-accent px-1 text-center text-[10px] text-on-accent">{unread > 99 ? '99+' : unread}</span>}
+        {unread > 0 && <span className="num absolute -end-0.5 -top-0.5 min-w-4 rounded-[3px] bg-accent px-1 text-center text-[10px] leading-4 text-on-accent">{unread > 99 ? '99+' : unread}</span>}
       </Popover.Trigger>
       <Popover.Portal>
         <Popover.Content align="end" sideOffset={6} className="z-50 w-[min(94vw,24rem)] rounded-md border border-line-strong bg-surface shadow-[var(--shadow-float)]">
