@@ -24,14 +24,17 @@ type SLA struct {
 	ReminderHours, EscalationHours, COOHours int
 }
 
+// Unset marks an SLA value the policy does not define. Zero is a real value: zero hours means "immediately".
+const Unset = -1
+
 func (s SLA) withDefaults() SLA {
-	if s.ReminderHours <= 0 {
+	if s.ReminderHours < 0 {
 		s.ReminderHours = 24
 	}
-	if s.EscalationHours <= 0 {
+	if s.EscalationHours < 0 {
 		s.EscalationHours = 48
 	}
-	if s.COOHours <= 0 {
+	if s.COOHours < 0 {
 		s.COOHours = s.EscalationHours + 24
 	}
 	return s
@@ -60,7 +63,7 @@ type pendingStep struct {
 const pendingSQL = `
 SELECT s.id::text, s.request_id::text, s.kind, s.approver_id::text, r.requester_id::text, COALESCE(u.manager_id::text,''), s.activated_at,
        COALESCE((SELECT max(level) FROM step_escalations e WHERE e.step_id = s.id), 0),
-       COALESCE((p.config->>'reminder_hours')::int, 0), COALESCE((p.config->>'escalation_hours')::int, 0), COALESCE((p.config->>'coo_escalation_hours')::int, 0)
+       COALESCE((p.config->>'reminder_hours')::int, -1), COALESCE((p.config->>'escalation_hours')::int, -1), COALESCE((p.config->>'coo_escalation_hours')::int, -1)
 FROM approval_steps s
 JOIN requests r ON r.id = s.request_id
 JOIN users u ON u.id = s.approver_id
@@ -114,26 +117,41 @@ func (e *Escalator) Run(ctx context.Context, stepID string) (Result, error) {
 	return res, nil
 }
 
-// dueLevel is the highest level whose time has come.
-func dueLevel(s pendingStep, now time.Time) int {
-	waited := now.Sub(s.ActivatedAt)
-	switch {
-	case waited >= time.Duration(s.SLA.COOHours)*time.Hour:
-		return 3
-	case waited >= time.Duration(s.SLA.EscalationHours)*time.Hour:
-		return 2
-	case waited >= time.Duration(s.SLA.ReminderHours)*time.Hour:
-		return 1
-	}
-	return 0
+// levelDue is the instant a level falls due.
+func levelDue(s pendingStep, level int) time.Time {
+	t := ScheduleTimes(s.ActivatedAt, s.SLA)
+	return t[level-1]
 }
 
+// catchUpGrace: a level that fell due longer ago than this, while a higher level is also due, is skipped
+// silently (the job was down; nobody needs three emails at once).
+const catchUpGrace = time.Hour
+
+// process fires every level that is due, lowest first, one event per level. A zero-hour SLA therefore sends
+// the reminder and the escalation in the same run, in order.
 func (e *Escalator) process(ctx context.Context, s pendingStep) (Result, error) {
-	now := e.now()
-	level := dueLevel(s, now)
-	if level == 0 || level <= s.Level {
-		return Result{}, nil
+	var total Result
+	for s.Level < 3 {
+		now := e.now()
+		next := s.Level + 1
+		if now.Before(levelDue(s, next)) {
+			break
+		}
+		silent := next < 3 && !now.Before(levelDue(s, next+1)) && now.Sub(levelDue(s, next)) > catchUpGrace
+		r, err := e.fire(ctx, s, next, silent)
+		if err != nil {
+			return total, err
+		}
+		total.Reminded += r.Reminded
+		total.Escalated += r.Escalated
+		total.ToCOO += r.ToCOO
+		s.Level = next
 	}
+	return total, nil
+}
+
+func (e *Escalator) fire(ctx context.Context, s pendingStep, level int, silent bool) (Result, error) {
+	now := e.now()
 	tx, err := e.Pool.Begin(ctx)
 	if err != nil {
 		return Result{}, err
@@ -150,11 +168,12 @@ func (e *Escalator) process(ctx context.Context, s pendingStep) (Result, error) 
 	if status != "pending" {
 		return Result{}, nil
 	}
-	// Lower levels that were never recorded (the job was down) are marked done without notifying anyone.
-	for l := s.Level + 1; l < level; l++ {
-		if _, err := tx.Exec(ctx, `INSERT INTO step_escalations (step_id, level, at) VALUES ($1,$2,$3) ON CONFLICT DO NOTHING`, s.StepID, l, now); err != nil {
+	if silent {
+		_, err := tx.Exec(ctx, `INSERT INTO step_escalations (step_id, level, at) VALUES ($1,$2,$3) ON CONFLICT DO NOTHING`, s.StepID, level, now)
+		if err != nil {
 			return Result{}, err
 		}
+		return Result{}, tx.Commit(ctx)
 	}
 	var target string
 	switch level {

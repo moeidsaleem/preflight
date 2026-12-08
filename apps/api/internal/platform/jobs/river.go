@@ -191,7 +191,7 @@ func (s *Suite) Consumer() bus.Consumer {
 		var activated time.Time
 		var rem, esc, coo int
 		err := s.Pool.QueryRow(ctx, `
-SELECT COALESCE(st.activated_at, now()), COALESCE((po.config->>'reminder_hours')::int,0), COALESCE((po.config->>'escalation_hours')::int,0), COALESCE((po.config->>'coo_escalation_hours')::int,0)
+SELECT COALESCE(st.activated_at, now()), COALESCE((po.config->>'reminder_hours')::int,-1), COALESCE((po.config->>'escalation_hours')::int,-1), COALESCE((po.config->>'coo_escalation_hours')::int,-1)
 FROM approval_steps st JOIN requests r ON r.id = st.request_id
 LEFT JOIN policies po ON po.version = COALESCE(r.policy_version, (SELECT max(version) FROM policies))
 WHERE st.id = $1`, p.StepID).Scan(&activated, &rem, &esc, &coo)

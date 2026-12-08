@@ -248,7 +248,21 @@ func TestRiverSweepEscalatesOverdueStep(t *testing.T) {
 
 	// delayed jobs are scheduled on activation and de-duplicated
 	step2 := testkit.AddStep(t, pool, req, 2, "coo", org.Nadia, "waiting", time.Time{})
-	require.NoError(t, suite.ScheduleStep(ctx, step2, time.Now(), jobs.SLA{}))
-	require.NoError(t, suite.ScheduleStep(ctx, step2, time.Now(), jobs.SLA{}))
+	require.NoError(t, suite.ScheduleStep(ctx, step2, time.Now(), jobs.SLA{ReminderHours: jobs.Unset, EscalationHours: jobs.Unset, COOHours: jobs.Unset}))
+	require.NoError(t, suite.ScheduleStep(ctx, step2, time.Now(), jobs.SLA{ReminderHours: jobs.Unset, EscalationHours: jobs.Unset, COOHours: jobs.Unset}))
 	require.Equal(t, 3, testkit.Count(t, pool, `SELECT count(*) FROM river_job WHERE kind='preflight.escalation_check' AND args->>'step_id'=$1`, step2))
+}
+
+func TestZeroHourSLAFiresReminderThenEscalationImmediately(t *testing.T) {
+	f, overdue := newFixture(t, func(o testkit.Org) string { return o.Leila }, func(o testkit.Org) string { return o.Mia })
+	testkit.Exec(t, f.esc.Pool, `INSERT INTO policies (version, config) VALUES (2, '{"reminder_hours":0,"escalation_hours":0}')`)
+	testkit.Exec(t, f.esc.Pool, `UPDATE requests SET policy_version = 2 WHERE id=$1`, f.req.ID)
+	r, err := f.esc.Run(context.Background(), "")
+	require.NoError(t, err)
+	require.Equal(t, jobs.Result{Reminded: 1, Escalated: 1}, r, "both fire in the first run, in order")
+	evs := overdue()
+	require.Len(t, evs, 2)
+	require.Equal(t, "reminder", evs[0]["stage"])
+	require.Equal(t, "escalation", evs[1]["stage"])
+	require.Equal(t, f.org.Priya, evs[1]["escalate_to"])
 }
