@@ -7,13 +7,14 @@ import { siteRoot, repoRoot, docsDir, read, exists, walk, REPO_URL } from './lib
 import { run as genTrace } from './gen-traceability.mjs';
 import { run as genErd } from './gen-erd.mjs';
 import { run as genRef } from './gen-reference.mjs';
+import { run as genState } from './gen-state.mjs';
 
 const outDir = path.join(siteRoot, 'src/content/docs');
 const BASE = '/docs';
 const slugger = new GithubSlugger();
 const slugSeg = (s) => { slugger.reset(); return slugger.slug(s.replace(/\.md$/, '')); };
 
-const EXCLUDE = [/^inputs\//, /^BUILD\.md$/, /^README\.md$/, /^design-.*\.md$/, /^traceability\.yaml$/];
+const EXCLUDE = [/^state-machine\.md$/, /^inputs\//, /^BUILD\.md$/, /^README\.md$/, /^design-.*\.md$/, /^traceability\.yaml$/];
 const sidebarSlugs = [
   'overview', 'tour', 'requirements', 'guides/requester', 'guides/line-manager', 'guides/it-approver', 'guides/coo',
   'guides/finance', 'guides/admin', 'guides/auditor', 'architecture', 'architecture/system', 'architecture/state-machine',
@@ -70,6 +71,7 @@ export function sync() {
   genTrace();
   genErd();
   genRef();
+  genState();
   fs.rmSync(outDir, { recursive: true, force: true });
   fs.mkdirSync(outDir, { recursive: true });
   const written = new Set();

@@ -64,6 +64,11 @@ erDiagram
   users |o--o{ departments : "head_user_id"
   request_revisions |o--o{ requests : "current_revision_id"
   request_revisions |o--o{ requests : "approved_revision_id"
+  requests ||--o{ read_receipts : "request_id"
+  users ||--o{ read_receipts : "user_id"
+  approval_steps ||--o{ step_escalations : "step_id"
+  users |o--o{ step_escalations : "notified_user_id"
+  delegations |o--o{ delegation_endings : "delegation_id"
   sites {
     uuid id PK
   }
@@ -192,9 +197,21 @@ erDiagram
   notification_settings {
     int id PK
   }
+  read_receipts {
+    uuid request_id PK
+    uuid user_id PK
+  }
+  step_escalations {
+    uuid step_id PK
+    int level PK
+    uuid notified_user_id FK
+  }
+  delegation_endings {
+    uuid delegation_id PK
+  }
 ```
 
-26 tables. The diagram shows keys only. Every column is listed below.
+29 tables. The diagram shows keys only. Every column is listed below.
 
 #### sites
 
@@ -478,6 +495,7 @@ erDiagram
 | `published_at` | `timestamptz` | nullable |
 | `attempts` | `int` |  |
 | `last_error` | `text` | nullable |
+| `next_attempt_at` | `timestamptz` |  |
 
 #### processed_events
 
@@ -500,6 +518,9 @@ erDiagram
 | `attempts` | `int` |  |
 | `created_at` | `timestamptz` |  |
 | `replayed_at` | `timestamptz` | nullable |
+| `replay_attempts` | `int` |  |
+| `last_replay_error` | `text` |  |
+| `event` | `jsonb` |  |
 
 #### idempotency_keys
 
@@ -534,6 +555,7 @@ erDiagram
 | `sent_at` | `timestamptz` | nullable |
 | `read_at` | `timestamptz` | nullable |
 | `created_at` | `timestamptz` |  |
+| `next_attempt_at` | `timestamptz` |  |
 
 #### action_tokens
 
@@ -589,4 +611,32 @@ erDiagram
 | `teams_webhook_url` | `text` | nullable |
 | `email_from` | `text` |  |
 | `smtp_enabled` | `boolean` |  |
+| `last_teams_payload` | `jsonb` |  |
+
+#### read_receipts
+
+| Column | Type | Notes |
+|---|---|---|
+| `request_id` | `uuid` | primary key, references requests |
+| `user_id` | `uuid` | primary key, references users |
+| `first_seen_at` | `timestamptz` |  |
+| `last_seen_at` | `timestamptz` |  |
+| `via` | `text` |  |
+| `seen_count` | `int` |  |
+
+#### step_escalations
+
+| Column | Type | Notes |
+|---|---|---|
+| `step_id` | `uuid` | primary key, references approval_steps |
+| `level` | `int` | primary key |
+| `notified_user_id` | `uuid` | references users, nullable |
+| `at` | `timestamptz` |  |
+
+#### delegation_endings
+
+| Column | Type | Notes |
+|---|---|---|
+| `delegation_id` | `uuid` | primary key, references delegations, nullable |
+| `ended_at` | `timestamptz` |  |
 <!-- erd:end -->
