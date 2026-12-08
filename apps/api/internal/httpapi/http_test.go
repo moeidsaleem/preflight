@@ -304,3 +304,33 @@ func TestMeAndDemoPeople(t *testing.T) {
 	require.Equal(t, 200, people.Status)
 	require.Contains(t, string(people.Raw), "nadia.frost@orvane.example")
 }
+
+func TestConcurrentApprovalsKeepTheAuditChainIntact(t *testing.T) {
+	e := newEnv(t)
+	type job struct{ step, version, hash, who string }
+	var jobs []job
+	for i := 0; i < 12; i++ {
+		d := e.newRequest("lucas.mbeki", func(b map[string]any) { b["title"] = "Parallel request " + string(rune('A'+i)) })
+		jobs = append(jobs, job{pendingStep(t, d)["id"].(string), ver(d), d["revision"].(map[string]any)["content_hash"].(string), "amara.okafor"})
+	}
+	var wg sync.WaitGroup
+	codes := make([]int, len(jobs))
+	for i, j := range jobs {
+		wg.Add(1)
+		go func(i int, j job) {
+			defer wg.Done()
+			r := e.do(j.who, "POST", "/api/v1/approvals/"+j.step+"/approve", map[string]any{"revision_hash": j.hash}, map[string]string{"If-Match": j.version})
+			codes[i] = r.Status
+		}(i, j)
+	}
+	wg.Wait()
+	for i, c := range codes {
+		require.Equal(t, 200, c, "approval %d", i)
+	}
+	v, err := e.app.VerifyAudit(context.Background())
+	require.NoError(t, err)
+	require.True(t, v.OK, v.Message)
+	var n int
+	require.NoError(t, e.app.Pool.QueryRow(context.Background(), `SELECT count(*) FROM audit_log WHERE action='step.approved'`).Scan(&n))
+	require.Equal(t, 12, n)
+}
