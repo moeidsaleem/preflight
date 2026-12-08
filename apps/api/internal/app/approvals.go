@@ -351,10 +351,7 @@ func (a *App) OpenStep(ctx context.Context, actor User, stepID string) (RequestD
 		if !ok {
 			return NotFound("request")
 		}
-		if st.Status != "pending" || st.ApproverID != actor.ID && st.EscalatedTo != actor.ID {
-			if _, err := a.Q(ctx).Exec(ctx, `SELECT 1`); err != nil {
-				return err
-			}
+		if st.Status != "pending" || (st.ApproverID != actor.ID && st.EscalatedTo != actor.ID) {
 			return nil // viewing is fine; only the person holding the step leaves a receipt
 		}
 		now := a.Clock.Now()
