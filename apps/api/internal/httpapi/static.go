@@ -1,0 +1,107 @@
+package httpapi
+
+import (
+	"io/fs"
+	"mime"
+	"net/http"
+	"os"
+	"path"
+	"path/filepath"
+	"strings"
+
+	"github.com/gofiber/fiber/v3"
+)
+
+const csp = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; worker-src 'self' blob:; frame-ancestors 'none'; base-uri 'self'; form-action 'self'"
+
+// SecurityHeaders for every response. HSTS belongs to the TLS proxy.
+func SecurityHeaders(c fiber.Ctx) error {
+	c.Set("X-Content-Type-Options", "nosniff")
+	c.Set("Referrer-Policy", "strict-origin-when-cross-origin")
+	c.Set("X-Frame-Options", "DENY")
+	c.Set("Permissions-Policy", "camera=(), microphone=(), geolocation=()")
+	if !strings.HasPrefix(c.Path(), "/docs") {
+		c.Set("Content-Security-Policy", csp)
+	}
+	return c.Next()
+}
+
+// MountDocs serves the static documentation site at /docs.
+func MountDocs(app *fiber.App, dir string) {
+	if dir == "" {
+		return
+	}
+	if st, err := os.Stat(dir); err != nil || !st.IsDir() {
+		return
+	}
+	app.Get("/docs", func(c fiber.Ctx) error { return c.Redirect().Status(http.StatusMovedPermanently).To("/docs/") })
+	app.Get("/docs/*", func(c fiber.Ctx) error {
+		rel := path.Clean("/" + c.Params("*"))
+		full := filepath.Join(dir, filepath.FromSlash(rel))
+		try := []string{full, full + ".html", filepath.Join(full, "index.html")}
+		for _, f := range try {
+			if st, err := os.Stat(f); err == nil && !st.IsDir() {
+				c.Set("Cache-Control", cacheFor(rel))
+				return c.SendFile(f)
+			}
+		}
+		if f := filepath.Join(dir, "404.html"); fileExists(f) {
+			c.Status(404)
+			return c.SendFile(f)
+		}
+		return fiber.NewError(404, "Not found")
+	})
+}
+
+func fileExists(p string) bool {
+	st, err := os.Stat(p)
+	return err == nil && !st.IsDir()
+}
+
+func cacheFor(p string) string {
+	if strings.Contains(p, "/_astro/") || strings.Contains(p, "/assets/") {
+		return "public, max-age=31536000, immutable"
+	}
+	return "public, max-age=300"
+}
+
+// MountSPA serves the embedded web app with history fallback. API and docs paths never fall back.
+func MountSPA(app *fiber.App, dist fs.FS) {
+	if dist == nil {
+		app.Get("/", func(c fiber.Ctx) error {
+			return c.Type("html").SendString("<!doctype html><title>Preflight</title><p>Preflight API is running. The web app is not embedded in this build.</p>")
+		})
+		return
+	}
+	serve := func(c fiber.Ctx) error {
+		p := path.Clean("/" + c.Path())
+		if strings.HasPrefix(p, "/api/") || strings.HasPrefix(p, "/scim/") || p == "/mcp" || strings.HasPrefix(p, "/docs") || strings.HasPrefix(p, "/.well-known/") {
+			return fiber.NewError(404, "Not found")
+		}
+		name := strings.TrimPrefix(p, "/")
+		if name == "" || strings.HasSuffix(name, ".go") {
+			name = "index.html"
+		}
+		b, err := fs.ReadFile(dist, name)
+		if err != nil {
+			if path.Ext(name) != "" && !strings.HasSuffix(name, ".html") { // a missing asset is a 404, not the app shell
+				return fiber.NewError(404, "Not found")
+			}
+			name = "index.html"
+			b, err = fs.ReadFile(dist, name)
+			if err != nil {
+				return fiber.NewError(404, "Not found")
+			}
+		}
+		if ct := mime.TypeByExtension(path.Ext(name)); ct != "" {
+			c.Set("Content-Type", ct)
+		}
+		if strings.HasPrefix(name, "assets/") {
+			c.Set("Cache-Control", "public, max-age=31536000, immutable")
+		} else {
+			c.Set("Cache-Control", "no-cache")
+		}
+		return c.Send(b)
+	}
+	app.Get("/*", serve)
+}
