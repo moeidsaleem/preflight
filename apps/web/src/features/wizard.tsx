@@ -12,13 +12,13 @@ import { Amount, Badge, NumBadge, PageHeader } from '@/components/ui/data'
 import { Combobox, Field, Input, Select, Textarea, Toggle } from '@/components/ui/form'
 import { toast } from '@/components/ui/toast'
 import { cn } from '@/lib/cn'
-import { CURRENCIES, FALLBACK_RATES, formatUsd, toMinor, toUsdMinor } from '@/lib/money'
+import { CURRENCIES, FALLBACK_RATES, formatNumber, formatUsd, toMinor, toUsdMinor } from '@/lib/money'
 import { newKey } from '@/lib/idempotency'
 import { stepLabel } from '@/components/rail'
 import { createWizardMachine, guards, STEPS, type StepId, type WizardCtx } from './wizard-machine'
 import { Avatar } from '@/components/ui/data'
 
-const TITLES: Record<StepId, string> = { category: 'Category', target: 'Project or trip', amount: 'Amount', quote: 'Quote', review: 'Review' }
+const TITLES: Record<StepId, string> = { category: 'Category', target: 'Project or trip', quote: 'Quote', amount: 'Amount', review: 'Review' }
 
 export default function Wizard() {
   const nav = useNavigate()
@@ -60,16 +60,21 @@ export default function Wizard() {
     sensitive: c.sensitive, after_the_fact: c.afterTheFact, no_quote_reason: c.quote ? null : c.noQuoteReason.trim(),
   })
   const draft = useRef<{ id: string; version: number } | null>(null)
+  const quoteId = useRef<string | null>(null)
   const loadRoute = async () => {
     setRoute(null); setRouteErr(null)
     try {
       if (!draft.current) {
         const r = await api.createRequest(input(), { key: draftKey.current })
         draft.current = { id: r.id, version: r.version }
-      } else {
-        const r = await api.updateDraft(draft.current.id, input(), { version: draft.current.version })
-        draft.current = { id: r.id, version: r.version }
       }
+      let attachmentId = quoteId.current
+      if (c.quote?.file && !attachmentId) {
+        attachmentId = (await api.uploadAttachment(draft.current.id, c.quote.file, 'quote')).id
+        quoteId.current = attachmentId
+      }
+      const r = await api.updateDraft(draft.current.id, { ...input(), quote_attachment_id: attachmentId }, { version: draft.current.version })
+      draft.current = { id: r.id, version: r.version }
       setRoute(await api.previewRoute(draft.current.id))
     } catch (e) { setRouteErr(problemText(e)) }
   }
@@ -144,7 +149,7 @@ export default function Wizard() {
                 <div className="space-y-5">
                   <h2 className="text-[18px]">Review and submit</h2>
                   <dl className="divide-y divide-line border-y border-line text-[14px]">
-                    {([['Category', c.category?.name, 'category'], ['Project or trip', projects.data?.find((p) => p.id === c.projectId)?.name ?? 'None', 'category'], ['Title', c.title, 'amount'], ['Supplier', c.vendor || 'Not given', 'amount'], ['Amount', `${c.currency} ${c.amount}${c.perMonth ? ' per month' : ''}, ${term} month${term === 1 ? '' : 's'}`, 'amount'], ['Quote', c.quote ? c.quote.name : `No quote: ${c.noQuoteReason}`, 'quote']] as const).map(([k, v, to]) => (
+                    {([['Category', c.category?.name, 'category'], ['Project or trip', projects.data?.find((p) => p.id === c.projectId)?.name ?? 'None', 'category'], ['Title', c.title, 'amount'], ['Supplier', c.vendor || 'Not given', 'amount'], ['Amount', `${c.currency} ${formatNumber(minor, c.currency)}${c.perMonth ? ' per month' : ''}, ${term} month${term === 1 ? '' : 's'}`, 'amount'], ['Quote', c.quote ? c.quote.name : `No quote: ${c.noQuoteReason}`, 'quote']] as const).map(([k, v, to]) => (
                       <div key={k} className="grid grid-cols-[8.5rem_1fr_auto] items-center gap-3 py-2.5"><dt className="text-muted">{k}</dt><dd className="min-w-0 break-words">{v}</dd><button className="text-[13px] text-accent underline-offset-4 hover:underline" onClick={() => send({ type: 'GO', to })}>Edit</button></div>
                     ))}
                   </dl>
@@ -207,9 +212,12 @@ function QuoteStep({ c, send, set }: { c: WizardCtx; send: ReturnType<typeof use
         <Button variant="secondary" onClick={() => inputRef.current?.click()}>{c.quote ? 'Replace file' : 'Choose file'}</Button>
         {c.extracting && <p className="flex items-center gap-2 text-[13px] text-accent" role="status"><Sparkles size={14} className="animate-pulse" />Reading the quote</p>}
         {c.extraction && !c.extracting && (
-          <p className="flex items-center gap-2 text-[13px] text-ok" role="status" data-testid="ai-prefill"><Sparkles size={14} />Read supplier and amount{conf ? `, confidence ${Math.round(conf * 100)}%` : ''}. Check the figures on the amount step.</p>
+          <p className={cn('flex items-center gap-2 text-[13px]', c.extraction.needs_review ? 'text-warn' : 'text-ok')} role="status" data-testid="ai-prefill"><Sparkles size={14} />Read supplier and amount{conf ? `, confidence ${Math.round(conf * 100)}%` : ''}.{c.extraction.needs_review ? ' Please check them before you continue.' : ' Check the figures on the next step.'}{c.extraction.demo ? ' Demo reading.' : ''}</p>
         )}
       </div>
+      {c.extraction?.flags && c.extraction.flags.length > 0 && !c.extracting && (
+        <ul className="space-y-1 rounded-sm border border-warn/40 bg-warn-wash px-3 py-2 text-[13px] text-warn" aria-label="Reading flags">{c.extraction.flags.map((f) => <li key={f.code + (f.field ?? '')}>{f.message}</li>)}</ul>
+      )}
       {c.extraction && !c.extracting && (
         <ul className="grid gap-2 text-[13px] sm:grid-cols-3">
           {[['Supplier', c.extraction.fields.supplier?.value, c.extraction.fields.supplier?.confidence], ['Amount', c.extraction.fields.amount?.value ? `${c.extraction.fields.amount.value.currency} ${c.extraction.fields.amount.value.amount_minor}` : undefined, c.extraction.fields.amount?.confidence], ['Currency', c.extraction.fields.amount?.value?.currency, c.extraction.fields.amount?.confidence]].map(([k, v, cf]) => (

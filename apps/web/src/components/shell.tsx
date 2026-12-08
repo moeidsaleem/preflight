@@ -72,6 +72,11 @@ export function AppShell() {
     return () => { window.removeEventListener('online', up); window.removeEventListener('offline', down) }
   }, [qc])
   useEffect(() => { setMenu(false) }, [path])
+  useEffect(() => {
+    let next: string | null = null
+    try { next = sessionStorage.getItem('pf-next'); sessionStorage.removeItem('pf-next') } catch { /* ignore */ }
+    if (next && next !== '/' && next !== path && !next.startsWith('/sign-in')) void nav({ to: next })
+  }, []) // eslint-disable-line react-hooks/exhaustive-deps
 
   useShortcuts({
     n: () => void nav({ to: '/requests/new' }),

@@ -39,7 +39,7 @@ export const initialCtx = (currency = 'USD'): WizardCtx => ({
   quote: null, extraction: null, extracting: false, noQuoteReason: '', sensitive: false, afterTheFact: false, error: null, draftId: null, draftVersion: null,
 })
 
-export const STEPS = ['category', 'target', 'amount', 'quote', 'review'] as const
+export const STEPS = ['category', 'target', 'quote', 'amount', 'review'] as const
 export type StepId = (typeof STEPS)[number]
 
 const num = (s: string) => Number(s.replace(/,/g, ''))
@@ -75,21 +75,15 @@ export function createWizardMachine(input: WizardInput = {}) {
       category: { on: { NEXT: { target: 'target', guard: ({ context }) => guards.hasCategory(context) } } },
       target: {
         on: {
-          NEXT: { target: 'amount', guard: ({ context }) => guards.hasTarget(context) },
+          NEXT: { target: 'quote', guard: ({ context }) => guards.hasTarget(context) },
           BACK: 'category',
-        },
-      },
-      amount: {
-        on: {
-          NEXT: { target: 'quote', guard: ({ context }) => guards.hasAmount(context) },
-          BACK: 'target',
         },
       },
       quote: {
         initial: 'idle',
         on: {
-          NEXT: { target: 'review', guard: ({ context }) => guards.hasQuoteOrReason(context) },
-          BACK: 'amount',
+          NEXT: { target: 'amount', guard: ({ context }) => guards.hasQuoteOrReason(context) },
+          BACK: 'target',
         },
         states: {
           idle: {},
@@ -111,7 +105,6 @@ export function createWizardMachine(input: WizardInput = {}) {
                     amount: context.amount || (f.amount?.value ? String(f.amount.value.amount_minor / 10 ** (['CDF', 'TZS'].includes(f.amount.value.currency) ? 0 : 2)) : ''),
                     currency: f.amount?.value?.currency ?? context.currency,
                     termMonths: f.term_months?.value && context.termMonths === '1' ? String(f.term_months.value) : context.termMonths,
-                    perMonth: f.term_months?.value ? true : context.perMonth,
                   }
                 }),
               },
@@ -120,7 +113,13 @@ export function createWizardMachine(input: WizardInput = {}) {
           },
         },
       },
-      review: { on: { BACK: 'quote', GO: [{ guard: ({ event }) => event.to === 'category', target: 'category' }, { guard: ({ event }) => event.to === 'amount', target: 'amount' }, { guard: ({ event }) => event.to === 'quote', target: 'quote' }] } },
+      amount: {
+        on: {
+          NEXT: { target: 'review', guard: ({ context }) => guards.hasAmount(context) },
+          BACK: 'quote',
+        },
+      },
+      review: { on: { BACK: 'amount', GO: [{ guard: ({ event }) => event.to === 'category', target: 'category' }, { guard: ({ event }) => event.to === 'amount', target: 'amount' }, { guard: ({ event }) => event.to === 'quote', target: 'quote' }] } },
     },
   })
 }

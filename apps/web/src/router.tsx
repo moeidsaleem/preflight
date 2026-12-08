@@ -23,7 +23,10 @@ const app = createRoute({
       queryFn: async () => { try { return await api.me() } catch { return null } },
       staleTime: 60_000,
     })
-    if (!me) throw redirect({ to: '/sign-in' })
+    if (!me) {
+      try { sessionStorage.setItem('pf-next', location.pathname + location.search) } catch { /* ignore */ }
+      throw redirect({ to: '/sign-in' })
+    }
   },
 })
 
@@ -42,7 +45,8 @@ export type RequestsSearch = z.infer<typeof requestsSearch>
 const requests = createRoute({ getParentRoute: () => app, path: '/requests', validateSearch: requestsSearch, component: lazyRouteComponent(() => import('@/features/requests')) })
 const newRequest = createRoute({ getParentRoute: () => app, path: '/requests/new', component: lazyRouteComponent(() => import('@/features/wizard')) })
 const detail = createRoute({ getParentRoute: () => app, path: '/requests/$id', component: lazyRouteComponent(() => import('@/features/detail')) })
-const link = createRoute({ getParentRoute: () => app, path: '/approve/$token', component: lazyRouteComponent(() => import('@/features/action-link')) })
+const link = createRoute({ getParentRoute: () => app, path: '/action/$token', component: lazyRouteComponent(() => import('@/features/action-link')) })
+const linkLegacy = createRoute({ getParentRoute: () => app, path: '/approve/$token', component: lazyRouteComponent(() => import('@/features/action-link')) })
 const dashSearch = z.object({ group: z.enum(['department', 'project', 'trip', 'category', 'site']).optional().catch(undefined) })
 export type DashSearch = z.infer<typeof dashSearch>
 const dashboard = createRoute({ getParentRoute: () => app, path: '/dashboard', validateSearch: dashSearch, component: lazyRouteComponent(() => import('@/features/dashboard')) })
@@ -55,7 +59,7 @@ export type AdminSearch = z.infer<typeof adminSearch>
 const admin = createRoute({ getParentRoute: () => app, path: '/admin', validateSearch: adminSearch, component: lazyRouteComponent(() => import('@/features/admin')) })
 const audit = createRoute({ getParentRoute: () => app, path: '/audit', component: lazyRouteComponent(() => import('@/features/audit')) })
 
-const routeTree = root.addChildren([signIn, demo, app.addChildren([home, inbox, requests, newRequest, detail, link, dashboard, finance, projects, projectDetail, delegation, admin, audit])])
+const routeTree = root.addChildren([signIn, demo, app.addChildren([home, inbox, requests, newRequest, detail, link, linkLegacy, dashboard, finance, projects, projectDetail, delegation, admin, audit])])
 
 export const router = createRouter({ routeTree, context: { queryClient: undefined as unknown as QueryClient }, defaultPreload: 'intent', scrollRestoration: true })
 

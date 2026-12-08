@@ -17,7 +17,7 @@ describe('request wizard machine', () => {
   it('cannot leave the category step without a category', () => {
     const a = start()
     a.send({ type: 'NEXT' })
-    expect(a.getSnapshot().value).toBe('category')
+    expect(a.getSnapshot().matches('category')).toBe(true)
   })
 
   it('requires a project when the category needs one', () => {
@@ -25,10 +25,10 @@ describe('request wizard machine', () => {
     a.send({ type: 'CATEGORY', category: it_cat })
     a.send({ type: 'NEXT' })
     a.send({ type: 'NEXT' })
-    expect(a.getSnapshot().value).toBe('target')
+    expect(a.getSnapshot().matches('target')).toBe(true)
     set(a, 'projectId', 'p1')
     a.send({ type: 'NEXT' })
-    expect(a.getSnapshot().value).toBe('amount')
+    expect(a.getSnapshot().matches('quote')).toBe(true)
   })
 
   it('skips the tag requirement for plain categories', () => {
@@ -36,7 +36,7 @@ describe('request wizard machine', () => {
     a.send({ type: 'CATEGORY', category: other })
     a.send({ type: 'NEXT' })
     a.send({ type: 'NEXT' })
-    expect(a.getSnapshot().value).toBe('amount')
+    expect(a.getSnapshot().matches('quote')).toBe(true)
   })
 
   it('needs a positive amount, a title and a whole term in months', () => {
@@ -55,19 +55,20 @@ describe('request wizard machine', () => {
     const a = start()
     a.send({ type: 'CATEGORY', category: other })
     a.send({ type: 'NEXT' }); a.send({ type: 'NEXT' })
-    set(a, 'title', 'Visa fees'); set(a, 'amount', '350')
-    a.send({ type: 'NEXT' })
+    expect(a.getSnapshot().matches('quote')).toBe(true)
     set(a, 'noQuoteReason', 'Official fee, no quote issued')
     a.send({ type: 'NEXT' })
-    expect(a.getSnapshot().value).toBe('review')
+    expect(a.getSnapshot().matches('amount')).toBe(true)
+    set(a, 'title', 'Visa fees'); set(a, 'amount', '350')
+    a.send({ type: 'NEXT' })
+    expect(a.getSnapshot().matches('review')).toBe(true)
   })
 
   it('prefills supplier, amount and currency from the quote and keeps hand edits', async () => {
     const a = start()
     a.send({ type: 'CATEGORY', category: other })
     a.send({ type: 'NEXT' }); a.send({ type: 'NEXT' })
-    set(a, 'title', 'Monitoring'); set(a, 'vendor', 'Typed by hand')
-    a.send({ type: 'NEXT' })
+    set(a, 'vendor', 'Typed by hand')
     a.send({ type: 'UPLOAD', file: new File(['x'], 'quote.pdf') })
     await new Promise((r) => setTimeout(r, 20))
     const c = a.getSnapshot().context
@@ -75,5 +76,7 @@ describe('request wizard machine', () => {
     expect(c.currency).toBe('CDF')
     expect(c.amount).toBe('3500000')
     expect(c.quote?.name).toBe('quote.pdf')
+    a.send({ type: 'NEXT' })
+    expect(a.getSnapshot().matches('amount')).toBe(true)
   })
 })

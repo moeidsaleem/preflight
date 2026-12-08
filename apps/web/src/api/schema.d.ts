@@ -1293,13 +1293,27 @@ export interface components {
         };
         Extraction: {
             model?: string;
+            /** @enum {string} */
+            kind?: "quote" | "invoice" | "other";
             confidence: number;
+            /** @description a person must check the prefill before relying on it */
+            needs_review?: boolean;
+            /** @description produced by the mock extractor */
+            demo?: boolean;
+            file_sha256?: string;
+            flags?: {
+                code: string;
+                field?: string;
+                message: string;
+            }[];
             fields: {
                 supplier?: components["schemas"]["ExtractedString"];
                 amount?: components["schemas"]["ExtractedMoney"];
                 invoice_number?: components["schemas"]["ExtractedString"];
                 issue_date?: components["schemas"]["ExtractedString"];
                 due_date?: components["schemas"]["ExtractedString"];
+                po_reference?: components["schemas"]["ExtractedString"];
+                valid_until?: components["schemas"]["ExtractedString"];
                 term_months?: {
                     value?: number;
                     confidence?: number;

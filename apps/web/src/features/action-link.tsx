@@ -10,7 +10,7 @@ import { ConsequenceLine, RecommendationLine, RejectSheet, useApprove } from './
 
 /** Landing page for an email deep link. Opening it never changes state: the person confirms here, behind SSO. */
 export default function ActionLink() {
-  const { token } = useParams({ from: '/app/approve/$token' })
+  const { token } = useParams({ from: '/app/action/$token' })
   const { data: card, isLoading, error } = useQuery({ queryKey: ['action-link', token], queryFn: () => api.actionLink(token), retry: false })
   const approve = useApprove()
   const [reject, setReject] = useState(false)

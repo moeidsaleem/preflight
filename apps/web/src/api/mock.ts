@@ -316,7 +316,6 @@ export const mockApi: Api = {
   request: (id) => { const me = current(); const d = find(id); if (!visible(d, me)) throw err(404, 'not_found', 'Request not found'); return done(withPerms(d, me)) },
   createRequest: (input, meta) => once(meta, () => {
     const me = current()
-    if (!input.quote_attachment_id && !input.no_quote_reason) throw err(422, 'quote_required', 'Attach a quote or give a reason there is none')
     const c = CATEGORIES.find((x) => x.id === input.category_id)!
     const rate = FX[input.amount.currency] ?? 1
     const exp = input.amount.currency === 'CDF' || input.amount.currency === 'TZS' ? 0 : 2
@@ -333,7 +332,7 @@ export const mockApi: Api = {
     log('request.created', me, d)
     return withPerms(d, me)
   }),
-  updateDraft: (id, input) => { const d = find(id); d.title = input.title; return done(withPerms(d)) },
+  updateDraft: (id, input) => { const d = find(id); d.title = input.title; d.revision = { ...d.revision, no_quote_reason: input.no_quote_reason ?? null, quote_attachment_id: input.quote_attachment_id ?? null, vendor: input.vendor ?? d.vendor }; d.revisions[d.revisions.length - 1] = d.revision; d.vendor = input.vendor ?? d.vendor; return done(withPerms(d)) },
   previewRoute: (id) => {
     const d = find(id); const requester = byId(d.requester.id)
     const r = route(requester, d.category, d.total_usd_minor)
@@ -341,6 +340,7 @@ export const mockApi: Api = {
   },
   submit: (id, meta) => once(meta, () => {
     const me = current(); const d = find(id)
+    if (!d.attachments.some((a) => a.kind === 'quote') && !d.revision.no_quote_reason && !d.revision.quote_attachment_id) throw err(422, 'quote_required', 'Attach a quote or give a reason there is none')
     const r = route(byId(d.requester.id), d.category, d.total_usd_minor)
     if (r.blockers.length) throw err(422, r.blockers[0]!.includes('Self') ? 'self_approval' : 'no_route', r.blockers[0]!)
     d.steps = r.steps; d.status = 'in_review'; d.submitted_at = iso(0); d.version += 1; d.policy_version = policies.find((p) => p.active)!.version
