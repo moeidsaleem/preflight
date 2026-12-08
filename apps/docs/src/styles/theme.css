@@ -24,7 +24,7 @@
   --sl-color-text-accent: var(--accent);
   --sl-color-text-invert: var(--on-accent);
   --sl-color-bg-accent: var(--accent);
-  --sl-content-width: 46rem;
+  --sl-content-width: 60rem;
   --sl-text-h1: 2.25rem; --sl-text-h2: 1.5rem; --sl-text-h3: 1.2rem;
 }
 :root[data-theme='dark'] {
@@ -64,3 +64,5 @@ header.header, .sidebar-pane, .right-sidebar { border-color: var(--line); }
 :root[data-theme='dark'] .mm-dark { display: block; }
 a:focus-visible, button:focus-visible, summary:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 @media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; } }
+.table-wrap:focus-visible { outline: 2px solid var(--focus); }
+.sl-markdown-content .table-wrap table { min-width: 36rem; }

@@ -99,3 +99,14 @@ export function rehypeMermaidRender() {
     }
   };
 }
+
+// Wraps every table in a scrollable container so wide tables work on a phone.
+export function rehypeWrapTables() {
+  return (tree) => {
+    visit(tree, 'element', (node, index, parent) => {
+      if (node.tagName !== 'table' || !parent || parent.properties?.className?.includes('table-wrap')) return;
+      parent.children[index] = { type: 'element', tagName: 'div', properties: { className: ['table-wrap'], tabIndex: 0, role: 'region', ariaLabel: 'Table, scrolls sideways' }, children: [node] };
+      return 'skip';
+    });
+  };
+}

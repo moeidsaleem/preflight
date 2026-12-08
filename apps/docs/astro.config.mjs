@@ -1,6 +1,6 @@
 import { defineConfig } from 'astro/config';
 import starlight from '@astrojs/starlight';
-import { remarkMermaidSource, rehypeMermaidRender } from './plugins/mermaid.mjs';
+import { remarkMermaidSource, rehypeMermaidRender, rehypeWrapTables } from './plugins/mermaid.mjs';
 
 const section = (label, items) => ({ label, items });
 
@@ -11,7 +11,7 @@ export default defineConfig({
   trailingSlash: 'always',
   markdown: {
     remarkPlugins: [remarkMermaidSource],
-    rehypePlugins: [rehypeMermaidRender],
+    rehypePlugins: [rehypeMermaidRender, rehypeWrapTables],
   },
   integrations: [
     starlight({
@@ -26,7 +26,7 @@ export default defineConfig({
       social: [{ icon: 'github', label: 'GitHub', href: 'https://github.com/moeidsaleem/preflight' }],
       sidebar: [
         section('1. Overview', [{ slug: 'overview' }, { slug: 'tour' }]),
-        section('2. Requirements', [{ slug: 'traceability' }]),
+        section('2. Requirements', [{ slug: 'traceability', label: 'Requirements traceability' }]),
         section('3. User guides', [
           { slug: 'guides/requester' }, { slug: 'guides/line-manager' }, { slug: 'guides/it-approver' },
           { slug: 'guides/coo' }, { slug: 'guides/finance' }, { slug: 'guides/admin' }, { slug: 'guides/auditor' },
@@ -37,7 +37,7 @@ export default defineConfig({
           { slug: 'architecture/security' }, { slug: 'architecture/idempotency' }, { slug: 'architecture/observability' },
         ]),
         section('5. API and MCP', [
-          { slug: 'api-reference' }, { slug: 'events-reference' }, { slug: 'mcp' },
+          { slug: 'api-reference', label: 'API reference' }, { slug: 'events-reference' }, { slug: 'mcp', label: 'MCP tools' },
         ]),
         section('6. AI', [{ slug: 'ai' }]),
         section('7. Operations', [{ slug: 'operations' }, { slug: 'runbook' }]),
