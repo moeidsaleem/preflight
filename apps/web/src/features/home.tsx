@@ -24,7 +24,7 @@ export default function Home() {
   return (
     <div>
       <section className="border-b border-line px-5 pb-8 pt-8 md:px-8 md:pb-10 md:pt-10">
-        <span className="eyebrow">Morning brief</span>
+        <span className="eyebrow">{t('ui.morningBrief')}</span>
         {brief.isLoading ? <div className="mt-4 min-h-[5.5rem] max-w-3xl space-y-2.5 md:min-h-[7.5rem]"><div className="skeleton h-8 w-full" /><div className="skeleton h-8 w-2/3" /></div> : (
           <motion.h1 key={sentence} initial={reduce ? false : { opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.3 }} className="mt-4 max-w-3xl text-[26px] leading-[1.15] tracking-[-0.03em] md:text-[34px]" data-testid="brief-sentence">
             {sentence}
@@ -32,22 +32,22 @@ export default function Home() {
         )}
         <div className="mt-6 flex flex-wrap gap-2">
           <Button asChild><Link to="/requests/new"><Plus size={16} strokeWidth={1.75} />{t('nav.new')}</Link></Button>
-          <Button asChild variant="secondary"><Link to="/inbox">Open approvals{cards.length > 0 && <span className="num rounded-[3px] bg-accent px-1.5 text-[11px] text-on-accent">{cards.length}</span>}</Link></Button>
+          <Button asChild variant="secondary"><Link to="/inbox">{t('ui.openApprovals')}{cards.length > 0 && <span className="num rounded-[3px] bg-accent px-1.5 text-[11px] text-on-accent">{cards.length}</span>}</Link></Button>
         </div>
       </section>
 
       {(
         <div className="grid grid-cols-2 divide-x divide-line border-b border-line rtl:divide-x-reverse md:grid-cols-4">
-          <Stat label="Waiting for me" value={counts ? (counts.waiting_for_me ?? 0) : <Skeleton className="h-7 w-10" />} />
-          <Stat label="My open requests" value={counts ? (counts.my_open ?? 0) : <Skeleton className="h-7 w-10" />} />
-          <Stat label="Overdue" value={counts ? (counts.overdue ?? 0) : <Skeleton className="h-7 w-10" />} className="max-md:border-t" />
-          <Stat label="Approved this week" value={counts ? <span>USD {formatUsd(counts.approved_this_week_usd_minor ?? 0, { compact: true })}</span> : <Skeleton className="h-7 w-24" />} className="max-md:border-t" />
+          <Stat label={t('ui.waitingForMe')} value={counts ? (counts.waiting_for_me ?? 0) : <Skeleton className="h-7 w-10" />} />
+          <Stat label={t('ui.myOpen')} value={counts ? (counts.my_open ?? 0) : <Skeleton className="h-7 w-10" />} />
+          <Stat label={t('ui.overdue')} value={counts ? (counts.overdue ?? 0) : <Skeleton className="h-7 w-10" />} className="max-md:border-t" />
+          <Stat label={t('ui.approvedWeek')} value={counts ? <span>USD {formatUsd(counts.approved_this_week_usd_minor ?? 0, { compact: true })}</span> : <Skeleton className="h-7 w-24" />} className="max-md:border-t" />
         </div>
       )}
 
       <div className="grid grid-cols-[minmax(0,1fr)] md:grid-cols-2 md:divide-x md:divide-line rtl:md:divide-x-reverse">
         <section aria-labelledby="waiting-h">
-          <div className="flex items-center justify-between px-5 py-4 md:px-8"><h2 id="waiting-h" className="text-[16px]">{t('home.waiting')}</h2><Link to="/inbox" className="inline-flex items-center gap-1 text-[13px]">All approvals <ArrowRight size={13} className="flip-rtl" /></Link></div>
+          <div className="flex items-center justify-between px-5 py-4 md:px-8"><h2 id="waiting-h" className="text-[16px]">{t('home.waiting')}</h2><Link to="/inbox" className="inline-flex items-center gap-1 text-[13px]">{t('ui.allApprovals')} <ArrowRight size={13} className="flip-rtl" /></Link></div>
           {waiting.isLoading ? <RowsSkeleton rows={3} /> : cards.length === 0 ? (
             <EmptyState title={t('home.allclear')} body="Nothing is waiting for you right now." />
           ) : (
@@ -70,7 +70,7 @@ export default function Home() {
           )}
         </section>
         <section aria-labelledby="mine-h" className="max-md:border-t max-md:border-line">
-          <div className="flex items-center justify-between px-5 py-4 md:px-8"><h2 id="mine-h" className="text-[16px]">{t('home.mine')}</h2><Link to="/requests" search={{ scope: 'mine' }} className="inline-flex items-center gap-1 text-[13px]">All requests <ArrowRight size={13} className="flip-rtl" /></Link></div>
+          <div className="flex items-center justify-between px-5 py-4 md:px-8"><h2 id="mine-h" className="text-[16px]">{t('home.mine')}</h2><Link to="/requests" search={{ scope: 'mine' }} className="inline-flex items-center gap-1 text-[13px]">{t('ui.allRequests')} <ArrowRight size={13} className="flip-rtl" /></Link></div>
           {mine.isLoading ? <RowsSkeleton rows={3} /> : (mine.data?.items.length ?? 0) === 0 ? (
             <EmptyState title="No requests yet" body="Raise a request before you spend. It takes about a minute." action={<Button asChild><Link to="/requests/new">{t('nav.new')}</Link></Button>} />
           ) : (

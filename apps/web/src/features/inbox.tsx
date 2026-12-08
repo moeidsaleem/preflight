@@ -70,6 +70,7 @@ function CardBody({ card, compact }: { card: ApprovalCard; compact?: boolean }) 
 }
 
 function Deck({ cards }: { cards: ApprovalCard[] }) {
+  const { t } = useI18n()
   const [i, setI] = useState(0)
   const [rejecting, setRejecting] = useState<ApprovalCard | null>(null)
   const approve = useApprove()
@@ -109,8 +110,8 @@ function Deck({ cards }: { cards: ApprovalCard[] }) {
             <div className="mt-5 flex flex-col gap-2.5">
               <SlideToApprove key={card.step.id} requiresHold={card.requires_hold} onComplete={() => { approve(card, { hold: card.requires_hold }) }} />
               <div className="grid grid-cols-2 gap-2.5">
-                <Button variant="secondary" onClick={() => setRejecting(card)} className="h-11" data-testid="reject-button">Reject</Button>
-                <Button asChild variant="secondary" className="h-11"><Link to="/requests/$id" params={{ id: card.request.id }}>Details</Link></Button>
+                <Button variant="secondary" onClick={() => setRejecting(card)} className="h-11" data-testid="reject-button">{t('ui.reject')}</Button>
+                <Button asChild variant="secondary" className="h-11"><Link to="/requests/$id" params={{ id: card.request.id }}>{t('ui.details')}</Link></Button>
               </div>
             </div>
           </motion.div>
@@ -139,7 +140,7 @@ function MasterDetail({ cards }: { cards: ApprovalCard[] }) {
         {cards.map((c) => (
           <li key={c.step.id}>
             <button onClick={() => setSel(c.step.id)} aria-current={c.step.id === current.step.id} className={cn('flex w-full flex-col gap-1.5 border-b border-line px-6 py-4 text-start transition-colors hover:bg-accent-wash', c.step.id === current.step.id && 'bg-accent-wash shadow-[inset_3px_0_0_var(--accent)] rtl:shadow-[inset_-3px_0_0_var(--accent)]')}>
-              <span className="flex items-center justify-between gap-3"><span className="truncate text-[14px] font-medium">{c.request.title}</span><Amount money={c.request.amount} size="sm" /></span>
+              <span className="flex items-center justify-between gap-3"><motion.span layoutId={`title-${c.request.id}`} layout="position" className="truncate text-[14px] font-medium">{c.request.title}</motion.span><motion.span layoutId={`amt-${c.request.id}`} layout="position"><Amount money={c.request.amount} size="sm" /></motion.span></span>
               <span className="flex items-center justify-between gap-2 text-[12.5px] text-muted"><span className="truncate">{c.request.requester.display_name} · <span className="num">{c.request.number}</span></span><RailPill rail={c.request.rail} status={c.request.status} /></span>
             </button>
           </li>
