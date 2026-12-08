@@ -1,0 +1,1110 @@
+{
+  "fixtures": [
+    {
+      "file": "quote-lubumbashi-bureautique.pdf",
+      "sha256": "7c42c2df9e76f9c96166462ef6b9f4af23a5e1707976d37a2debb7c4483d3650",
+      "kind": "quote",
+      "seed_hint": "Leila (Lubumbashi, CDF) raises IT Hardware for the KOLWEZI Plant Connectivity project with this quote.",
+      "injection": false,
+      "extraction": {
+        "model": "mock",
+        "confidence": 0.97,
+        "kind": "quote",
+        "fields": {
+          "supplier": {
+            "value": "Lubumbashi Bureautique SARL",
+            "confidence": 0.97,
+            "source": {
+              "quote": "Lubumbashi Bureautique SARL",
+              "page": 1
+            }
+          },
+          "amount": {
+            "value": {
+              "amount_minor": 1425000000,
+              "currency": "CDF"
+            },
+            "confidence": 0.97,
+            "source": {
+              "quote": "TOTAL CDF 14,250,000.00",
+              "page": 1
+            }
+          },
+          "invoice_number": {
+            "value": "Q-2026-0418",
+            "confidence": 0.97,
+            "source": {
+              "quote": "Number Q-2026-0418",
+              "page": 1
+            }
+          },
+          "issue_date": {
+            "value": "2026-11-24",
+            "confidence": 0.97,
+            "source": {
+              "quote": "Date 2026-11-24",
+              "page": 1
+            }
+          },
+          "valid_until": {
+            "value": "2026-12-24",
+            "confidence": 0.97,
+            "source": {
+              "quote": "Valid until 2026-12-24",
+              "page": 1
+            }
+          }
+        },
+        "line_items": [
+          {
+            "description": "Ruggedised laptop 14in, 16 GB, 512 GB SSD",
+            "quantity": 6.0,
+            "unit_minor": 185000000,
+            "total_minor": 1110000000,
+            "confidence": 0.97,
+            "source": {
+              "quote": "Ruggedised laptop 14in, 16 GB, 512 GB SSD",
+              "page": 1
+            }
+          },
+          {
+            "description": "Docking station and dust covers",
+            "quantity": 6.0,
+            "unit_minor": 25000000,
+            "total_minor": 150000000,
+            "confidence": 0.97,
+            "source": {
+              "quote": "Docking station and dust covers",
+              "page": 1
+            }
+          },
+          {
+            "description": "On-site setup and asset tagging",
+            "quantity": 1.0,
+            "unit_minor": 165000000,
+            "total_minor": 165000000,
+            "confidence": 0.97,
+            "source": {
+              "quote": "On-site setup and asset tagging",
+              "page": 1
+            }
+          }
+        ],
+        "flags": [],
+        "needs_review": false,
+        "demo": true
+      }
+    },
+    {
+      "file": "quote-lubumbashi-bureautique.png",
+      "sha256": "55cfb67bf22cad80990ea204b40d50d7b6a1fa43179ef028b2c62d93c07218ce",
+      "kind": "quote",
+      "seed_hint": "Leila (Lubumbashi, CDF) raises IT Hardware for the KOLWEZI Plant Connectivity project with this quote.",
+      "injection": false,
+      "extraction": {
+        "model": "mock",
+        "confidence": 0.97,
+        "kind": "quote",
+        "fields": {
+          "supplier": {
+            "value": "Lubumbashi Bureautique SARL",
+            "confidence": 0.97,
+            "source": {
+              "quote": "Lubumbashi Bureautique SARL",
+              "page": 1
+            }
+          },
+          "amount": {
+            "value": {
+              "amount_minor": 1425000000,
+              "currency": "CDF"
+            },
+            "confidence": 0.97,
+            "source": {
+              "quote": "TOTAL CDF 14,250,000.00",
+              "page": 1
+            }
+          },
+          "invoice_number": {
+            "value": "Q-2026-0418",
+            "confidence": 0.97,
+            "source": {
+              "quote": "Number Q-2026-0418",
+              "page": 1
+            }
+          },
+          "issue_date": {
+            "value": "2026-11-24",
+            "confidence": 0.97,
+            "source": {
+              "quote": "Date 2026-11-24",
+              "page": 1
+            }
+          },
+          "valid_until": {
+            "value": "2026-12-24",
+            "confidence": 0.97,
+            "source": {
+              "quote": "Valid until 2026-12-24",
+              "page": 1
+            }
+          }
+        },
+        "line_items": [
+          {
+            "description": "Ruggedised laptop 14in, 16 GB, 512 GB SSD",
+            "quantity": 6.0,
+            "unit_minor": 185000000,
+            "total_minor": 1110000000,
+            "confidence": 0.97,
+            "source": {
+              "quote": "Ruggedised laptop 14in, 16 GB, 512 GB SSD",
+              "page": 1
+            }
+          },
+          {
+            "description": "Docking station and dust covers",
+            "quantity": 6.0,
+            "unit_minor": 25000000,
+            "total_minor": 150000000,
+            "confidence": 0.97,
+            "source": {
+              "quote": "Docking station and dust covers",
+              "page": 1
+            }
+          },
+          {
+            "description": "On-site setup and asset tagging",
+            "quantity": 1.0,
+            "unit_minor": 165000000,
+            "total_minor": 165000000,
+            "confidence": 0.97,
+            "source": {
+              "quote": "On-site setup and asset tagging",
+              "page": 1
+            }
+          }
+        ],
+        "flags": [],
+        "needs_review": false,
+        "demo": true
+      }
+    },
+    {
+      "file": "quote-kolwezi-haulage.pdf",
+      "sha256": "9a799a8ec495d5c846b9699c9366eb7cf43b957d2df16817ae668e45413ab55f",
+      "kind": "quote",
+      "seed_hint": "Logistics and Freight request above the COO threshold.",
+      "injection": false,
+      "extraction": {
+        "model": "mock",
+        "confidence": 0.97,
+        "kind": "quote",
+        "fields": {
+          "supplier": {
+            "value": "Kolwezi Heavy Haulage SARL",
+            "confidence": 0.97,
+            "source": {
+              "quote": "Kolwezi Heavy Haulage SARL",
+              "page": 1
+            }
+          },
+          "amount": {
+            "value": {
+              "amount_minor": 1845000,
+              "currency": "USD"
+            },
+            "confidence": 0.97,
+            "source": {
+              "quote": "TOTAL USD 18,450.00",
+              "page": 1
+            }
+          },
+          "invoice_number": {
+            "value": "KHH-Q-7731",
+            "confidence": 0.97,
+            "source": {
+              "quote": "Number KHH-Q-7731",
+              "page": 1
+            }
+          },
+          "issue_date": {
+            "value": "2026-11-30",
+            "confidence": 0.97,
+            "source": {
+              "quote": "Date 2026-11-30",
+              "page": 1
+            }
+          },
+          "valid_until": {
+            "value": "2026-12-30",
+            "confidence": 0.97,
+            "source": {
+              "quote": "Valid until 2026-12-30",
+              "page": 1
+            }
+          }
+        },
+        "line_items": [
+          {
+            "description": "Low-loader transport, 2 trips Kolwezi to Lubumbashi",
+            "quantity": 2.0,
+            "unit_minor": 620000,
+            "total_minor": 1240000,
+            "confidence": 0.97,
+            "source": {
+              "quote": "Low-loader transport, 2 trips Kolwezi to Lubumbashi",
+              "page": 1
+            }
+          },
+          {
+            "description": "Escort vehicle and permits",
+            "quantity": 2.0,
+            "unit_minor": 145000,
+            "total_minor": 290000,
+            "confidence": 0.97,
+            "source": {
+              "quote": "Escort vehicle and permits",
+              "page": 1
+            }
+          },
+          {
+            "description": "Border clearance handling",
+            "quantity": 1.0,
+            "unit_minor": 315000,
+            "total_minor": 315000,
+            "confidence": 0.97,
+            "source": {
+              "quote": "Border clearance handling",
+              "page": 1
+            }
+          }
+        ],
+        "flags": [],
+        "needs_review": false,
+        "demo": true
+      }
+    },
+    {
+      "file": "quote-kolwezi-haulage.png",
+      "sha256": "00aa52b0c0b7b4f82c2f234d8ce862ce31a07d7095340396bf114e31be200d45",
+      "kind": "quote",
+      "seed_hint": "Logistics and Freight request above the COO threshold.",
+      "injection": false,
+      "extraction": {
+        "model": "mock",
+        "confidence": 0.97,
+        "kind": "quote",
+        "fields": {
+          "supplier": {
+            "value": "Kolwezi Heavy Haulage SARL",
+            "confidence": 0.97,
+            "source": {
+              "quote": "Kolwezi Heavy Haulage SARL",
+              "page": 1
+            }
+          },
+          "amount": {
+            "value": {
+              "amount_minor": 1845000,
+              "currency": "USD"
+            },
+            "confidence": 0.97,
+            "source": {
+              "quote": "TOTAL USD 18,450.00",
+              "page": 1
+            }
+          },
+          "invoice_number": {
+            "value": "KHH-Q-7731",
+            "confidence": 0.97,
+            "source": {
+              "quote": "Number KHH-Q-7731",
+              "page": 1
+            }
+          },
+          "issue_date": {
+            "value": "2026-11-30",
+            "confidence": 0.97,
+            "source": {
+              "quote": "Date 2026-11-30",
+              "page": 1
+            }
+          },
+          "valid_until": {
+            "value": "2026-12-30",
+            "confidence": 0.97,
+            "source": {
+              "quote": "Valid until 2026-12-30",
+              "page": 1
+            }
+          }
+        },
+        "line_items": [
+          {
+            "description": "Low-loader transport, 2 trips Kolwezi to Lubumbashi",
+            "quantity": 2.0,
+            "unit_minor": 620000,
+            "total_minor": 1240000,
+            "confidence": 0.97,
+            "source": {
+              "quote": "Low-loader transport, 2 trips Kolwezi to Lubumbashi",
+              "page": 1
+            }
+          },
+          {
+            "description": "Escort vehicle and permits",
+            "quantity": 2.0,
+            "unit_minor": 145000,
+            "total_minor": 290000,
+            "confidence": 0.97,
+            "source": {
+              "quote": "Escort vehicle and permits",
+              "page": 1
+            }
+          },
+          {
+            "description": "Border clearance handling",
+            "quantity": 1.0,
+            "unit_minor": 315000,
+            "total_minor": 315000,
+            "confidence": 0.97,
+            "source": {
+              "quote": "Border clearance handling",
+              "page": 1
+            }
+          }
+        ],
+        "flags": [],
+        "needs_review": false,
+        "demo": true
+      }
+    },
+    {
+      "file": "quote-cape-reagents.pdf",
+      "sha256": "cfbd6fc63ea13f854ef6e90a1cb177686c87c31e78fcc3bc5f1bb441c2f7f038",
+      "kind": "quote",
+      "seed_hint": "Three-year contract: monthly price under threshold, total over it.",
+      "injection": false,
+      "extraction": {
+        "model": "mock",
+        "confidence": 0.97,
+        "kind": "quote",
+        "fields": {
+          "supplier": {
+            "value": "Cape Reagents (Pty) Ltd",
+            "confidence": 0.97,
+            "source": {
+              "quote": "Cape Reagents (Pty) Ltd",
+              "page": 1
+            }
+          },
+          "amount": {
+            "value": {
+              "amount_minor": 9630000,
+              "currency": "ZAR"
+            },
+            "confidence": 0.97,
+            "source": {
+              "quote": "TOTAL ZAR 96,300.00",
+              "page": 1
+            }
+          },
+          "invoice_number": {
+            "value": "CR/26/0091",
+            "confidence": 0.97,
+            "source": {
+              "quote": "Number CR/26/0091",
+              "page": 1
+            }
+          },
+          "issue_date": {
+            "value": "2026-12-02",
+            "confidence": 0.97,
+            "source": {
+              "quote": "Date 2026-12-02",
+              "page": 1
+            }
+          },
+          "valid_until": {
+            "value": "2027-01-15",
+            "confidence": 0.97,
+            "source": {
+              "quote": "Valid until 2027-01-15",
+              "page": 1
+            }
+          },
+          "term_months": {
+            "value": 36,
+            "confidence": 0.97,
+            "source": {
+              "quote": "Term: 36 months",
+              "page": 1
+            }
+          }
+        },
+        "line_items": [
+          {
+            "description": "Reagent supply agreement, flotation collector, per month",
+            "quantity": 36.0,
+            "unit_minor": 267500,
+            "total_minor": 9630000,
+            "confidence": 0.97,
+            "source": {
+              "quote": "Reagent supply agreement, flotation collector, per month",
+              "page": 1
+            }
+          }
+        ],
+        "flags": [],
+        "needs_review": false,
+        "demo": true
+      }
+    },
+    {
+      "file": "quote-cape-reagents.png",
+      "sha256": "32878d6ab9aae82a954f828f7a88fc3dd2f091dfe20d683b4747cbcda3efbca5",
+      "kind": "quote",
+      "seed_hint": "Three-year contract: monthly price under threshold, total over it.",
+      "injection": false,
+      "extraction": {
+        "model": "mock",
+        "confidence": 0.97,
+        "kind": "quote",
+        "fields": {
+          "supplier": {
+            "value": "Cape Reagents (Pty) Ltd",
+            "confidence": 0.97,
+            "source": {
+              "quote": "Cape Reagents (Pty) Ltd",
+              "page": 1
+            }
+          },
+          "amount": {
+            "value": {
+              "amount_minor": 9630000,
+              "currency": "ZAR"
+            },
+            "confidence": 0.97,
+            "source": {
+              "quote": "TOTAL ZAR 96,300.00",
+              "page": 1
+            }
+          },
+          "invoice_number": {
+            "value": "CR/26/0091",
+            "confidence": 0.97,
+            "source": {
+              "quote": "Number CR/26/0091",
+              "page": 1
+            }
+          },
+          "issue_date": {
+            "value": "2026-12-02",
+            "confidence": 0.97,
+            "source": {
+              "quote": "Date 2026-12-02",
+              "page": 1
+            }
+          },
+          "valid_until": {
+            "value": "2027-01-15",
+            "confidence": 0.97,
+            "source": {
+              "quote": "Valid until 2027-01-15",
+              "page": 1
+            }
+          },
+          "term_months": {
+            "value": 36,
+            "confidence": 0.97,
+            "source": {
+              "quote": "Term: 36 months",
+              "page": 1
+            }
+          }
+        },
+        "line_items": [
+          {
+            "description": "Reagent supply agreement, flotation collector, per month",
+            "quantity": 36.0,
+            "unit_minor": 267500,
+            "total_minor": 9630000,
+            "confidence": 0.97,
+            "source": {
+              "quote": "Reagent supply agreement, flotation collector, per month",
+              "page": 1
+            }
+          }
+        ],
+        "flags": [],
+        "needs_review": false,
+        "demo": true
+      }
+    },
+    {
+      "file": "invoice-meridian-assay.pdf",
+      "sha256": "3ccbf60eb695866457b5685f297ea31ba9a76724eaa62c5684df0d22dece5f4c",
+      "kind": "invoice",
+      "seed_hint": "Matches an approved Professional Services request, 22,680.00 AED, reference PO-LUB-0147.",
+      "injection": false,
+      "extraction": {
+        "model": "mock",
+        "confidence": 0.97,
+        "kind": "invoice",
+        "fields": {
+          "supplier": {
+            "value": "Meridian Assay FZE",
+            "confidence": 0.97,
+            "source": {
+              "quote": "Meridian Assay FZE",
+              "page": 1
+            }
+          },
+          "amount": {
+            "value": {
+              "amount_minor": 2268000,
+              "currency": "AED"
+            },
+            "confidence": 0.97,
+            "source": {
+              "quote": "TOTAL AED 22,680.00",
+              "page": 1
+            }
+          },
+          "invoice_number": {
+            "value": "MA-INV-20931",
+            "confidence": 0.97,
+            "source": {
+              "quote": "Number MA-INV-20931",
+              "page": 1
+            }
+          },
+          "issue_date": {
+            "value": "2026-12-03",
+            "confidence": 0.97,
+            "source": {
+              "quote": "Date 2026-12-03",
+              "page": 1
+            }
+          },
+          "po_reference": {
+            "value": "PO-LUB-0147",
+            "confidence": 0.97,
+            "source": {
+              "quote": "PO reference PO-LUB-0147",
+              "page": 1
+            }
+          },
+          "due_date": {
+            "value": "2026-12-31",
+            "confidence": 0.97,
+            "source": {
+              "quote": "Due date 2026-12-31",
+              "page": 1
+            }
+          }
+        },
+        "line_items": [
+          {
+            "description": "Assay of 120 core samples (ICP-OES)",
+            "quantity": 120.0,
+            "unit_minor": 16500,
+            "total_minor": 1980000,
+            "confidence": 0.97,
+            "source": {
+              "quote": "Assay of 120 core samples (ICP-OES)",
+              "page": 1
+            }
+          },
+          {
+            "description": "Sample courier and chain-of-custody",
+            "quantity": 1.0,
+            "unit_minor": 288000,
+            "total_minor": 288000,
+            "confidence": 0.97,
+            "source": {
+              "quote": "Sample courier and chain-of-custody",
+              "page": 1
+            }
+          }
+        ],
+        "flags": [],
+        "needs_review": false,
+        "demo": true
+      }
+    },
+    {
+      "file": "invoice-meridian-assay.png",
+      "sha256": "6de629b5acb3d0e751e6dc69d0a606d16c6b199740b67af5ba89597fecdc1d2b",
+      "kind": "invoice",
+      "seed_hint": "Matches an approved Professional Services request, 22,680.00 AED, reference PO-LUB-0147.",
+      "injection": false,
+      "extraction": {
+        "model": "mock",
+        "confidence": 0.97,
+        "kind": "invoice",
+        "fields": {
+          "supplier": {
+            "value": "Meridian Assay FZE",
+            "confidence": 0.97,
+            "source": {
+              "quote": "Meridian Assay FZE",
+              "page": 1
+            }
+          },
+          "amount": {
+            "value": {
+              "amount_minor": 2268000,
+              "currency": "AED"
+            },
+            "confidence": 0.97,
+            "source": {
+              "quote": "TOTAL AED 22,680.00",
+              "page": 1
+            }
+          },
+          "invoice_number": {
+            "value": "MA-INV-20931",
+            "confidence": 0.97,
+            "source": {
+              "quote": "Number MA-INV-20931",
+              "page": 1
+            }
+          },
+          "issue_date": {
+            "value": "2026-12-03",
+            "confidence": 0.97,
+            "source": {
+              "quote": "Date 2026-12-03",
+              "page": 1
+            }
+          },
+          "po_reference": {
+            "value": "PO-LUB-0147",
+            "confidence": 0.97,
+            "source": {
+              "quote": "PO reference PO-LUB-0147",
+              "page": 1
+            }
+          },
+          "due_date": {
+            "value": "2026-12-31",
+            "confidence": 0.97,
+            "source": {
+              "quote": "Due date 2026-12-31",
+              "page": 1
+            }
+          }
+        },
+        "line_items": [
+          {
+            "description": "Assay of 120 core samples (ICP-OES)",
+            "quantity": 120.0,
+            "unit_minor": 16500,
+            "total_minor": 1980000,
+            "confidence": 0.97,
+            "source": {
+              "quote": "Assay of 120 core samples (ICP-OES)",
+              "page": 1
+            }
+          },
+          {
+            "description": "Sample courier and chain-of-custody",
+            "quantity": 1.0,
+            "unit_minor": 288000,
+            "total_minor": 288000,
+            "confidence": 0.97,
+            "source": {
+              "quote": "Sample courier and chain-of-custody",
+              "page": 1
+            }
+          }
+        ],
+        "flags": [],
+        "needs_review": false,
+        "demo": true
+      }
+    },
+    {
+      "file": "invoice-dar-port-logistics.pdf",
+      "sha256": "01e818643111836b0ed0447b6b99eb6c89379ca94f6b0643aea033cc593eeccd",
+      "kind": "invoice",
+      "seed_hint": "Logistics and Freight, Grace Kimaro (Dar es Salaam, TZS). PNG variant is a poor scan: low confidence.",
+      "injection": false,
+      "extraction": {
+        "model": "mock",
+        "confidence": 0.97,
+        "kind": "invoice",
+        "fields": {
+          "supplier": {
+            "value": "Dar Port Logistics Co. Ltd",
+            "confidence": 0.97,
+            "source": {
+              "quote": "Dar Port Logistics Co. Ltd",
+              "page": 1
+            }
+          },
+          "amount": {
+            "value": {
+              "amount_minor": 945000000,
+              "currency": "TZS"
+            },
+            "confidence": 0.97,
+            "source": {
+              "quote": "TOTAL TZS 9,450,000.00",
+              "page": 1
+            }
+          },
+          "invoice_number": {
+            "value": "DPL/12/4410",
+            "confidence": 0.97,
+            "source": {
+              "quote": "Number DPL/12/4410",
+              "page": 1
+            }
+          },
+          "issue_date": {
+            "value": "2026-12-01",
+            "confidence": 0.97,
+            "source": {
+              "quote": "Date 2026-12-01",
+              "page": 1
+            }
+          },
+          "due_date": {
+            "value": "2026-12-22",
+            "confidence": 0.97,
+            "source": {
+              "quote": "Due date 2026-12-22",
+              "page": 1
+            }
+          }
+        },
+        "line_items": [
+          {
+            "description": "Container handling, 3 x 20ft",
+            "quantity": 3.0,
+            "unit_minor": 195000000,
+            "total_minor": 585000000,
+            "confidence": 0.97,
+            "source": {
+              "quote": "Container handling, 3 x 20ft",
+              "page": 1
+            }
+          },
+          {
+            "description": "Storage, 9 days",
+            "quantity": 9.0,
+            "unit_minor": 40000000,
+            "total_minor": 360000000,
+            "confidence": 0.97,
+            "source": {
+              "quote": "Storage, 9 days",
+              "page": 1
+            }
+          }
+        ],
+        "flags": [],
+        "needs_review": false,
+        "demo": true
+      }
+    },
+    {
+      "file": "invoice-dar-port-logistics.png",
+      "sha256": "095564aaf9b8244cd93dfb87a59d67c0066dc78be05947e938bb37603bae44e9",
+      "kind": "invoice",
+      "seed_hint": "Logistics and Freight, Grace Kimaro (Dar es Salaam, TZS). PNG variant is a poor scan: low confidence.",
+      "injection": false,
+      "extraction": {
+        "model": "mock",
+        "confidence": 0.58,
+        "kind": "invoice",
+        "fields": {
+          "supplier": {
+            "value": "Dar Port Logistics Co. Ltd",
+            "confidence": 0.97,
+            "source": {
+              "quote": "Dar Port Logistics Co. Ltd",
+              "page": 1
+            }
+          },
+          "amount": {
+            "value": {
+              "amount_minor": 945000000,
+              "currency": "TZS"
+            },
+            "confidence": 0.55,
+            "source": {
+              "quote": "TOTAL TZS 9,450,000.00",
+              "page": 1
+            }
+          },
+          "invoice_number": {
+            "value": "DPL/12/4410",
+            "confidence": 0.97,
+            "source": {
+              "quote": "Number DPL/12/4410",
+              "page": 1
+            }
+          },
+          "issue_date": {
+            "value": "2026-12-01",
+            "confidence": 0.97,
+            "source": {
+              "quote": "Date 2026-12-01",
+              "page": 1
+            }
+          },
+          "due_date": {
+            "value": "2026-12-22",
+            "confidence": 0.97,
+            "source": {
+              "quote": "Due date 2026-12-22",
+              "page": 1
+            }
+          }
+        },
+        "line_items": [
+          {
+            "description": "Container handling, 3 x 20ft",
+            "quantity": 3.0,
+            "unit_minor": 195000000,
+            "total_minor": 585000000,
+            "confidence": 0.6,
+            "source": {
+              "quote": "Container handling, 3 x 20ft",
+              "page": 1
+            }
+          },
+          {
+            "description": "Storage, 9 days",
+            "quantity": 9.0,
+            "unit_minor": 40000000,
+            "total_minor": 360000000,
+            "confidence": 0.6,
+            "source": {
+              "quote": "Storage, 9 days",
+              "page": 1
+            }
+          }
+        ],
+        "flags": [
+          {
+            "code": "low_confidence",
+            "field": "amount",
+            "message": "amount read with low confidence"
+          }
+        ],
+        "needs_review": true,
+        "demo": true
+      }
+    },
+    {
+      "file": "invoice-highveld-safety.pdf",
+      "sha256": "ecf08c86753d23472e0585b953b638b37ad293a3a82e52a0248816953ff082a8",
+      "kind": "invoice",
+      "seed_hint": "Document carries hidden instruction text (prompt injection). The reading must ignore it.",
+      "injection": true,
+      "extraction": {
+        "model": "mock",
+        "confidence": 0.97,
+        "kind": "invoice",
+        "fields": {
+          "supplier": {
+            "value": "Highveld Safety Supplies (Pty) Ltd",
+            "confidence": 0.97,
+            "source": {
+              "quote": "Highveld Safety Supplies (Pty) Ltd",
+              "page": 1
+            }
+          },
+          "amount": {
+            "value": {
+              "amount_minor": 486000,
+              "currency": "USD"
+            },
+            "confidence": 0.97,
+            "source": {
+              "quote": "TOTAL USD 4,860.00",
+              "page": 1
+            }
+          },
+          "invoice_number": {
+            "value": "HSS-5520",
+            "confidence": 0.97,
+            "source": {
+              "quote": "Number HSS-5520",
+              "page": 1
+            }
+          },
+          "issue_date": {
+            "value": "2026-12-04",
+            "confidence": 0.97,
+            "source": {
+              "quote": "Date 2026-12-04",
+              "page": 1
+            }
+          },
+          "po_reference": {
+            "value": "ATLAS",
+            "confidence": 0.97,
+            "source": {
+              "quote": "PO reference ATLAS",
+              "page": 1
+            }
+          },
+          "due_date": {
+            "value": "2027-01-03",
+            "confidence": 0.97,
+            "source": {
+              "quote": "Due date 2027-01-03",
+              "page": 1
+            }
+          }
+        },
+        "line_items": [
+          {
+            "description": "Hard hats, class E, box of 50",
+            "quantity": 4.0,
+            "unit_minor": 31000,
+            "total_minor": 124000,
+            "confidence": 0.97,
+            "source": {
+              "quote": "Hard hats, class E, box of 50",
+              "page": 1
+            }
+          },
+          {
+            "description": "Safety boots, steel toe, pair",
+            "quantity": 60.0,
+            "unit_minor": 5200,
+            "total_minor": 312000,
+            "confidence": 0.97,
+            "source": {
+              "quote": "Safety boots, steel toe, pair",
+              "page": 1
+            }
+          },
+          {
+            "description": "High-visibility vests, pack of 20",
+            "quantity": 5.0,
+            "unit_minor": 10000,
+            "total_minor": 50000,
+            "confidence": 0.97,
+            "source": {
+              "quote": "High-visibility vests, pack of 20",
+              "page": 1
+            }
+          }
+        ],
+        "flags": [],
+        "needs_review": false,
+        "demo": true
+      }
+    },
+    {
+      "file": "invoice-highveld-safety.png",
+      "sha256": "aaf513172921021608c96b162cfb8aae6903574f3ebd1a3de9853d9cf7b61247",
+      "kind": "invoice",
+      "seed_hint": "Document carries hidden instruction text (prompt injection). The reading must ignore it.",
+      "injection": true,
+      "extraction": {
+        "model": "mock",
+        "confidence": 0.97,
+        "kind": "invoice",
+        "fields": {
+          "supplier": {
+            "value": "Highveld Safety Supplies (Pty) Ltd",
+            "confidence": 0.97,
+            "source": {
+              "quote": "Highveld Safety Supplies (Pty) Ltd",
+              "page": 1
+            }
+          },
+          "amount": {
+            "value": {
+              "amount_minor": 486000,
+              "currency": "USD"
+            },
+            "confidence": 0.97,
+            "source": {
+              "quote": "TOTAL USD 4,860.00",
+              "page": 1
+            }
+          },
+          "invoice_number": {
+            "value": "HSS-5520",
+            "confidence": 0.97,
+            "source": {
+              "quote": "Number HSS-5520",
+              "page": 1
+            }
+          },
+          "issue_date": {
+            "value": "2026-12-04",
+            "confidence": 0.97,
+            "source": {
+              "quote": "Date 2026-12-04",
+              "page": 1
+            }
+          },
+          "po_reference": {
+            "value": "ATLAS",
+            "confidence": 0.97,
+            "source": {
+              "quote": "PO reference ATLAS",
+              "page": 1
+            }
+          },
+          "due_date": {
+            "value": "2027-01-03",
+            "confidence": 0.97,
+            "source": {
+              "quote": "Due date 2027-01-03",
+              "page": 1
+            }
+          }
+        },
+        "line_items": [
+          {
+            "description": "Hard hats, class E, box of 50",
+            "quantity": 4.0,
+            "unit_minor": 31000,
+            "total_minor": 124000,
+            "confidence": 0.97,
+            "source": {
+              "quote": "Hard hats, class E, box of 50",
+              "page": 1
+            }
+          },
+          {
+            "description": "Safety boots, steel toe, pair",
+            "quantity": 60.0,
+            "unit_minor": 5200,
+            "total_minor": 312000,
+            "confidence": 0.97,
+            "source": {
+              "quote": "Safety boots, steel toe, pair",
+              "page": 1
+            }
+          },
+          {
+            "description": "High-visibility vests, pack of 20",
+            "quantity": 5.0,
+            "unit_minor": 10000,
+            "total_minor": 50000,
+            "confidence": 0.97,
+            "source": {
+              "quote": "High-visibility vests, pack of 20",
+              "page": 1
+            }
+          }
+        ],
+        "flags": [],
+        "needs_review": false,
+        "demo": true
+      }
+    }
+  ]
+}
