@@ -16,9 +16,9 @@ Each worker appends under its own heading at the bottom. Product decisions come 
 - **IT approver.** An IT approver role reviews every request in an IT category, any amount. The seed holder is Daniel Reyes, the Technology Lead. The call was ambiguous about whether this was Daniel or Nadia.
 - **Thresholds.** COO threshold 5,000 USD. Travel threshold 10,000 USD. Both live in a versioned policy table that Admin edits. Each request records the policy version it used. A new version never changes old requests.
 - **Total commitment.** The threshold is checked against the full value over the contract term, not the monthly price. This follows from the three-year contract that started the conversation.
-- **Split purchases.** The same requester and category, together passing the threshold inside 30 days, gets a flag. It does not block. The approver sees it.
+- **Split purchases.** The same requester and category with the same vendor or project, each piece under the threshold and together at or over it inside 30 days, gets a flag. It does not block. The approver sees it.
 - **One approval for two steps.** If the same person is due in consecutive steps, one approval covers both. The earlier approval counts.
-- **No self-approval.** Nobody approves their own request, including the COO. The person who marks a request paid cannot be its requester.
+- **No self-approval.** Nobody approves their own request, including the COO. When the named approver is the requester, the next person up the reporting line approves. With nobody above, the Head of Finance stands in. The person who marks a request paid cannot be its requester.
 - **Rejection.** A reason is always required. Preset reasons make it quick.
 - **Reminders.** An approver is reminded after 24 hours and the request escalates after 48 hours. Both are policy values.
 

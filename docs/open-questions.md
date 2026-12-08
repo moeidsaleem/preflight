@@ -14,7 +14,7 @@ Questions for Nadia and Tom that the call left open. These are the questions I a
 | 8 | **Categories.** Tom's list, which need a project or trip, which always need IT, which never need a quote? | Placeholder list. Admin can replace it. |
 | 9 | **Projects and trips.** Who creates and closes them? One request per trip, or per traveller? | Admin and owners create them. A request covers one traveller. The trip rolls them up. |
 | 10 | **IT approver.** One person or a team? A backup when they are away? | One person. Delegation covers absence. |
-| 11 | **No manager above.** Who approves the COO's own spend? | The route is refused with a clear message. An admin sets it up. |
+| 11 | **No manager above.** Who approves the COO's own spend? | The Head of Finance approves in their place, and covers the COO step too. |
 | 12 | **Notifications.** Email, Teams or both? Who is told when something is approved? | Both. The requester and Finance are told. |
 | 13 | **After approval.** Does the requester come back when the invoice arrives? What tolerance for matching? | No. Finance matches the invoice. Matching tolerates 5 percent. |
 | 14 | **Auditors.** What do they need, how long is data kept, do they get read-only access? | An auditor role with read-only access. CSV export. Nothing is deleted. |

@@ -87,7 +87,7 @@ Connect an AI assistant to the MCP server and ask "what is waiting for me?" See 
 | Categories | As Karim, edit the category list. The wizard changes at once. R10. |
 | Visibility | As Lucas, the dashboard shows only his requests. As Nadia, all. A sensitive request is hidden from others, in the API too. R8. |
 | Three-year contract | Raise an IT request of 3,000 USD a month for 36 months. It counts as 108,000 USD and reaches the COO. D1. |
-| Split purchase | Raise two requests of 3,000 USD in the same category within a month. The second carries a split flag. D2. |
+| Split purchase | Raise two requests of 3,000 USD in the same category, to the same vendor, within a month. The second carries a split flag. D2. |
 | Recurring | Mark a request as recurring with a renewal date. A reminder opens a new request before renewal. O2. |
 | SCIM | Create a joiner with the SCIM endpoint. Deprovision a manager with pending approvals: they move to the manager's manager. R16, D5. |
 | Double tap | Tap approve twice quickly, or go offline and approve. One action is recorded. |
