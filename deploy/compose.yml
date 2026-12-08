@@ -1,0 +1,219 @@
+# Preflight on Maximus. Deploy dir /opt/preflight, project name `preflight`.
+#   docker compose --env-file /opt/preflight/.env -f compose.yml up -d
+# NEVER `down -v` (named volumes hold Postgres, Keycloak realm state, Grafana, NATS, LGTM).
+# Networks are created by the server owner and are external here: atrix-web (public-facing via Caddy),
+# preflight_internal (10.97.0.0/24, everything). Postgres, NATS and LGTM publish no host ports.
+name: preflight
+
+x-logging: &logging
+  driver: json-file
+  options: { max-size: "10m", max-file: "3" }
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: preflight-postgres
+    restart: unless-stopped
+    mem_limit: 512m
+    cpus: 1.0
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-preflight}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set in /opt/preflight/.env}
+      POSTGRES_DB: ${POSTGRES_DB:-preflight}
+      KEYCLOAK_DB_PASSWORD: ${KEYCLOAK_DB_PASSWORD:?set in /opt/preflight/.env}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./postgres/init-keycloak.sh:/docker-entrypoint-initdb.d/10-keycloak.sh:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    networks: [internal]
+    logging: *logging
+
+  nats:
+    image: nats:2.10-alpine
+    container_name: preflight-nats
+    restart: unless-stopped
+    mem_limit: 128m
+    cpus: 0.5
+    command: ["-js", "-sd", "/data", "-m", "8222"]
+    volumes:
+      - natsdata:/data
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:8222/healthz >/dev/null 2>&1 || exit 1"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    networks: [internal]
+    logging: *logging
+
+  lgtm:
+    image: grafana/otel-lgtm:${LGTM_TAG:-0.8.1}
+    container_name: preflight-lgtm
+    restart: unless-stopped
+    mem_limit: 1536m
+    cpus: 1.5
+    environment:
+      # Its bundled Grafana is not exposed; reviewers use preflight-grafana.
+      ENABLE_LOGS_ALL: "false"
+    volumes:
+      - lgtmdata:/data
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:3000/api/health >/dev/null 2>&1 || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 60s
+    networks: [internal]
+    logging: *logging
+
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.0
+    container_name: preflight-keycloak
+    restart: unless-stopped
+    mem_limit: 768m
+    cpus: 1.0
+    command: ["start", "--import-realm"]
+    environment:
+      JAVA_OPTS_KC_HEAP: "-Xms256m -Xmx512m"
+      KC_DB: postgres
+      KC_DB_URL: jdbc:postgresql://postgres:5432/keycloak
+      KC_DB_USERNAME: keycloak
+      KC_DB_PASSWORD: ${KEYCLOAK_DB_PASSWORD}
+      KC_HOSTNAME: ${KC_HOSTNAME:-https://auth.preflight.atrix.dev}
+      KC_HOSTNAME_BACKCHANNEL_DYNAMIC: "true"
+      KC_PROXY_HEADERS: xforwarded
+      KC_HTTP_ENABLED: "true"
+      KC_HEALTH_ENABLED: "true"
+      KC_BOOTSTRAP_ADMIN_USERNAME: ${KEYCLOAK_ADMIN:-admin}
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:?set in /opt/preflight/.env}
+      PREFLIGHT_PUBLIC_URL: ${PUBLIC_URL:-https://preflight.atrix.dev}
+      KC_SPI_THEME_WELCOME_THEME: keycloak
+    volumes:
+      - ./keycloak/realm-preflight.json:/opt/keycloak/data/import/realm-preflight.json:ro
+      - ./keycloak/theme/preflight:/opt/keycloak/themes/preflight:ro
+    depends_on:
+      postgres: { condition: service_healthy }
+    healthcheck:
+      # Management interface (port 9000, KC 26). No curl in the image: raw TCP.
+      test:
+        - CMD-SHELL
+        - >-
+          exec 3<>/dev/tcp/127.0.0.1/9000 &&
+          printf 'GET /health/ready HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n' >&3 &&
+          grep -q '"status": "UP"' <&3
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 60s
+    networks: [atrix-web, internal]
+    logging: *logging
+
+  mailpit:
+    image: axllent/mailpit:v1.21
+    container_name: preflight-mailpit
+    restart: unless-stopped
+    mem_limit: 64m
+    cpus: 0.25
+    environment:
+      MP_MAX_MESSAGES: "5000"
+      MP_DATABASE: /data/mailpit.db
+      MP_SMTP_AUTH_ACCEPT_ANY: "1"
+      MP_SMTP_AUTH_ALLOW_INSECURE: "1"
+    volumes:
+      - mailpitdata:/data
+    healthcheck:
+      test: ["CMD", "/mailpit", "readyz"]
+      interval: 10s
+      timeout: 3s
+      retries: 10
+    networks: [atrix-web, internal]
+    logging: *logging
+
+  grafana:
+    image: grafana/grafana:11.4.0
+    container_name: preflight-grafana
+    restart: unless-stopped
+    mem_limit: 256m
+    cpus: 0.5
+    environment:
+      GF_SERVER_ROOT_URL: ${GRAFANA_ROOT_URL:-https://grafana.preflight.atrix.dev}
+      GF_SECURITY_ADMIN_USER: admin
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:?set in /opt/preflight/.env}
+      GF_AUTH_ANONYMOUS_ENABLED: "true"
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Viewer
+      GF_AUTH_DISABLE_LOGIN_FORM: "true"
+      GF_AUTH_BASIC_ENABLED: "false"
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      GF_USERS_ALLOW_ORG_CREATE: "false"
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+      GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
+      GF_SECURITY_ALLOW_EMBEDDING: "false"
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /var/lib/grafana/dashboards/preflight-overview.json
+    volumes:
+      - grafanadata:/var/lib/grafana
+      - ./grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./grafana/dashboards:/var/lib/grafana/dashboards:ro
+    depends_on:
+      lgtm: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:3000/api/health >/dev/null 2>&1 || exit 1"]
+      interval: 10s
+      timeout: 3s
+      retries: 10
+    networks: [atrix-web, internal]
+    logging: *logging
+
+  app:
+    image: ${PREFLIGHT_IMAGE:-preflight-app}:${PREFLIGHT_TAG:-latest}
+    container_name: preflight-app
+    restart: unless-stopped
+    mem_limit: 256m
+    cpus: 1.0
+    env_file: [.env]
+    environment:
+      HTTP_ADDR: ":8080"
+      DATABASE_URL: postgres://${POSTGRES_USER:-preflight}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-preflight}?sslmode=disable
+      NATS_URL: nats://nats:4222
+      # Issuer is the public URL (what tokens carry); discovery goes straight to the container.
+      OIDC_ISSUER_URL: ${KC_HOSTNAME:-https://auth.preflight.atrix.dev}/realms/preflight
+      OIDC_DISCOVERY_URL: http://preflight-keycloak:8080/realms/preflight
+      OIDC_CLIENT_ID: preflight-web
+      PUBLIC_URL: ${PUBLIC_URL:-https://preflight.atrix.dev}
+      SMTP_HOST: preflight-mailpit
+      SMTP_PORT: "1025"
+      SMTP_FROM: ${SMTP_FROM:-preflight@preflight.atrix.dev}
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://preflight-lgtm:4318
+      OTEL_EXPORTER_OTLP_PROTOCOL: http/protobuf
+      OTEL_SERVICE_NAME: preflight-app
+      OTEL_RESOURCE_ATTRIBUTES: deployment.environment=maximus
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+    depends_on:
+      postgres: { condition: service_healthy }
+      nats: { condition: service_healthy }
+      keycloak: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD", "/preflight", "healthcheck"]
+      interval: 15s
+      timeout: 3s
+      retries: 5
+      start_period: 20s
+    networks: [atrix-web, internal]
+    logging: *logging
+
+networks:
+  atrix-web:
+    external: true
+    name: atrix-web
+  internal:
+    external: true
+    name: preflight_internal
+
+volumes:
+  pgdata:
+  natsdata:
+  lgtmdata:
+  grafanadata:
+  mailpitdata:
