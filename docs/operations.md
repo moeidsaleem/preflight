@@ -21,7 +21,7 @@ Rules for the host:
 - Postgres, NATS and the LGTM container publish no ports to the host.
 - The app serves this documentation at `/docs` from `apps/docs/dist`. The docs are built with `pnpm --dir apps/docs build` and copied into the image.
 
-To deploy: pull the new image, run `docker compose up -d`, wait for `/api/v1/readyz`, and check `/api/v1/version`. Migrations run at start and are forward-only.
+To deploy a new version, follow **Upgrading** in the [runbook](runbook.md): take a backup, load the image from the handoff bundle, set `PREFLIGHT_TAG`, run `docker compose up -d app`, then check `/readyz` and `/version`. Migrations run at start and are forward-only. To roll back, set the previous tag. If a migration ran, restore the backup.
 
 ## Configuration
 
@@ -56,9 +56,9 @@ From `deploy/.env.example`.
 
 ## Backups and restore drill
 
-- A nightly `pg_dump` runs inside the Postgres container and is kept on the host.
+- A nightly `pg_dump` runs inside the Postgres container at 02:15 and is kept on the host for 14 days. Keycloak's database is dumped with it.
 - Uploaded quotes and invoices live in `STORAGE_DIR`. Back it up with the dump.
-- **Restore drill** (run it once before go-live and after major changes): start a scratch Postgres, restore the latest dump with `pg_restore`, start the app against it with a fresh `STORAGE_DIR` copy, then sign in and call `GET /audit/verify`. The chain must verify. Record the date and result in the runbook.
+- **Restore drill** (run it once before go-live and after major changes): start a scratch Postgres, restore the latest dump with `pg_restore`, start the app against it with a fresh `STORAGE_DIR` copy, then sign in as the auditor and run Verify on the Audit screen (`GET /audit/verify`). The chain must verify. Record the date and result in the runbook.
 - RPO is 24 hours with nightly dumps. Shorten it with WAL archiving if Orvane needs less.
 
 ## Microsoft Entra for production
@@ -93,12 +93,15 @@ From `deploy/.env.example`.
 
 ## Alerts and what to do
 
+Alert rules are code, in `deploy/grafana/provisioning/alerting/alerts.yml`, and show under Alerting in Grafana. The runbook has the commands for each response.
+
 | Alert | What it means | What to do |
 |---|---|---|
-| App down | `/readyz` failing | Check container logs. Check Postgres and NATS. Roll back the image if the last deploy caused it. |
-| Outbox lag high | Events are not being published | Check NATS. Check the relay log. Events are safe in Postgres. |
-| Dead letters present | A consumer failed past its retries | Open Admin, Dead letters. Fix the cause, then replay. |
-| Notification failures | Email or Teams send errors | Check SMTP and the webhook URL. Failed sends are retried. |
-| Approvals overdue | Reminders and escalations are firing | No action. Tell the approver. |
-| Error rate high | 5xx above the threshold | Open the trace in Grafana. Check the last deploy. |
-| Audit verify failed | A hash in the chain does not match | Treat as an incident. Restore from backup into a scratch database and compare. |
+| Approve p95 above 300 ms | Approvals are slow | Open a slow approve trace in Tempo. Check Postgres load and app memory. |
+| 5xx rate above 2 percent | The API is failing | Read the app logs and `/readyz`. Check disk space. Roll back if the last deploy caused it. |
+| Notification failures | Email or Teams sends are failing | Check Mailpit and `TEAMS_WEBHOOK_URL`, then replay the dead letters. |
+| Outbox lag above 2 minutes | Events are not reaching consumers | Check NATS and the relay log. Events are safe in Postgres. Restart the app. |
+| Overdue approvals piling up | Reminders and escalations are firing | Not a fault. Tell the approver or the COO. |
+| Audit verify failed | A hash in the chain does not match | Treat as an incident. Restore a backup into a scratch database and compare. |
+
+Service levels: approve p95 under 300 ms and 99 percent of notifications sent within 2 minutes. See `docs/slo.md`.

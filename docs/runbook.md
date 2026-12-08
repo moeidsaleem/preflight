@@ -26,7 +26,7 @@ docker logs --since=15m preflight-keycloak
 docker logs preflight-postgres | tail -50
 ```
 
-Application logs are also in Grafana (Explore, Loki, `{service_name="preflight-app"}`). A log line carries `trace_id`; the derived field opens the trace in Tempo. Logs are operational only. The audit trail is the `audit_log` table (hash-chained) and is verified from the Audit screen or `POST /api/v1/audit/verify`.
+Application logs are also in Grafana (Explore, Loki, `{service_name="preflight-app"}`). A log line carries `trace_id`; the derived field opens the trace in Tempo. Logs are operational only. The audit trail is the `audit_log` table (hash-chained) and is verified from the Audit screen or `GET /api/v1/audit/verify`.
 
 ## Backups
 

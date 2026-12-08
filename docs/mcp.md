@@ -94,3 +94,19 @@ go test ./internal/mcp           # schema, permission, confirmation, idempotency
 The server is wired in `cmd/api` by `mcp.New(mcp.Config{Backend, Authenticator, ...}).Handler()` mounted at `/mcp` through Fiber's net/http adaptor, with `MetadataHandler()` at `/.well-known/oauth-protected-resource`. `Backend` is implemented over the service layer; `Authenticator` wraps the API's OIDC verifier.
 
 Environment: `MCP_RESOURCE_URL` (public URL of `/mcp`, advertised in the metadata), `OIDC_ISSUER`, optional `MCP_CONFIRM_KEY` (32+ bytes; a random key per process is used when empty, so confirmation tokens do not survive a restart, which only means asking again).
+
+## Example prompts
+
+Prompts that work well once the server is connected. Each maps to one or two tools.
+
+| Prompt | Tools used |
+|---|---|
+| "What is waiting for me?" | `my_pending_approvals` |
+| "Show me PF-2026-0142 and who still has to approve it." | `get_request` |
+| "Find requests from the Technology department that are still pending." | `search_requests` |
+| "What has the finance system cost us in total?" | `spend_summary` with `group_by: project` |
+| "How much did we spend on the Mining Indaba trip?" | `spend_summary` with `group_by: trip` |
+| "Break down spend by department." | `spend_summary` with `group_by: department` |
+| "Approve the partner request." | `approve` (preview, your yes, then confirm) |
+| "Reject PF-2026-0150 because the quote has expired." | `reject` with a reason (preview, your yes, then confirm) |
+| "Show me the request from the People team about restructuring." | `search_requests` and `get_request`. A sensitive request you may not see is reported as not found. |

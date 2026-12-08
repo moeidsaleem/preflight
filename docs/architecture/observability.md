@@ -23,9 +23,11 @@ The `grafana/otel-lgtm` container runs Loki, Tempo and Prometheus with provision
 
 | Endpoint | Meaning |
 |---|---|
-| `/api/v1/livez` | The process is up. |
-| `/api/v1/readyz` | Database and bus are reachable. |
-| `/api/v1/version` | Build information. |
+| `/livez` | The process is up. |
+| `/readyz` | Database and bus are reachable. |
+| `/version` | Build information, AI mode and bus mode. |
+
+Each is served at the root and under `/api/v1`.
 
 ## Service levels
 
