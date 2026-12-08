@@ -14,6 +14,7 @@ import { Dialog } from '@/components/ui/overlay'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { toast } from '@/components/ui/toast'
 import { cn } from '@/lib/cn'
+import { newKey } from '@/lib/idempotency'
 import { useI18n } from '@/lib/i18n'
 import { formatNumber, formatUsd, fromMinor, toMinor } from '@/lib/money'
 import { useShortcuts } from '@/lib/shortcuts'
@@ -47,6 +48,7 @@ function DetailView({ d }: { d: RequestDetail }) {
   const card = useMemo<ApprovalCard | null>(() => (stepId && pendingStep ? { step: pendingStep, request: d, sentence: d.title, consequence: d.consequence, recommendation: d.recommendation ?? { verdict: 'within_policy', checks: [] }, requires_hold: d.total_usd_minor >= (me?.policy.hold_to_confirm_usd_minor ?? 500000), can_act: true } : null), [stepId, pendingStep, d, me])
   const ack = useAction(async (_: void, key) => api.acknowledge(d.id, { key, version: d.version }), { onSuccess: () => toast({ kind: 'ok', title: 'Revision acknowledged' }), onError: (e) => toast({ kind: 'error', title: 'Could not acknowledge', body: problemText(e) }) })
   const [cancel, setCancel] = useState(false)
+  const [edit, setEdit] = useState(false)
   const [invoice, setInvoice] = useState(false)
   const nav = useNavigate()
   useEffect(() => { if (stepId) void api.openApproval(stepId).then((r) => qc.setQueryData(['request', d.id], r)).catch(() => undefined) }, [stepId]) // eslint-disable-line react-hooks/exhaustive-deps
@@ -84,6 +86,12 @@ function DetailView({ d }: { d: RequestDetail }) {
         </div>
       </header>
 
+      {d.status === 'changes_requested' && (
+        <div className="flex flex-wrap items-center gap-3 border-b border-line bg-warn-wash px-5 py-3 text-warn md:px-8" role="status" data-testid="changes-banner">
+          <span className="text-[14px]">Changes requested{changeReason(d) ? `: "${changeReason(d)}"` : '.'}</span>
+          {d.permissions.can_edit && <Button size="sm" className="ms-auto" onClick={() => setEdit(true)}>Edit and resubmit</Button>}
+        </div>
+      )}
       {card && (
         <div className="border-b border-line bg-accent-wash px-5 py-4 md:px-8" role="region" aria-label="Your decision">
           <div className="flex flex-wrap items-center gap-4">
@@ -128,6 +136,7 @@ function DetailView({ d }: { d: RequestDetail }) {
           <div className="mt-6 flex flex-col gap-2 border-t border-line pt-5">
             {d.permissions.can_revise && <Button variant="secondary" onClick={() => setRevise(true)}>Revise amount or term</Button>}
             {d.permissions.can_pay && <Button onClick={() => setPay(true)} data-testid="mark-paid">Mark as paid</Button>}
+            {d.permissions.can_edit && <Button variant="secondary" onClick={() => setEdit(true)} data-testid="edit-draft">{d.status === 'changes_requested' ? 'Edit and resubmit' : 'Edit draft'}</Button>}
             {d.permissions.can_submit && <Button loading={submitDraft.isPending} onClick={() => submitDraft.run()} data-testid="submit-draft">Submit for approval</Button>}
             {d.permissions.can_record_invoice && d.status === 'approved' && <Button variant="secondary" onClick={() => setInvoice(true)} data-testid="record-invoice">Record invoice received</Button>}
             {d.permissions.can_close && <Button variant="secondary" loading={close.isPending} onClick={() => close.run()}>Close request</Button>}
@@ -142,6 +151,7 @@ function DetailView({ d }: { d: RequestDetail }) {
       <RejectSheet card={card} open={reject} onOpenChange={setReject} />
       {flow.dialog}
       <ReviseDialog d={d} open={revise} onOpenChange={setRevise} locked={locked} />
+      <EditDialog d={d} open={edit} onOpenChange={setEdit} />
       <CancelDialog d={d} open={cancel} onOpenChange={setCancel} />
       <InvoiceDialog d={d} open={invoice} onOpenChange={setInvoice} />
       <PayDialog d={d} open={pay} onOpenChange={setPay} onPaid={() => void invalidateWork(qc)} />
@@ -164,6 +174,33 @@ function Overview({ d, locked }: { d: RequestDetail; locked?: Revision }) {
       <dl className="max-w-2xl divide-y divide-line border-y border-line">
         {rows.map(([k, v]) => <div key={k} className="grid grid-cols-[9rem_1fr] gap-4 py-2.5 text-[14px]"><dt className="text-muted">{k}</dt><dd>{v}</dd></div>)}
       </dl>
+      {d.attachments.length > 0 && (
+        <div className="max-w-2xl" data-testid="attachments">
+          <h3 className="mb-2">Attachments</h3>
+          <ul className="divide-y divide-line border-y border-line">
+            {d.attachments.map((a) => {
+              const x = a.extraction
+              const f = x?.fields
+              return (
+                <li key={a.id} className="space-y-1.5 py-3 text-[14px]">
+                  <p className="flex flex-wrap items-center gap-2"><Paperclip size={14} strokeWidth={1.5} className="text-muted" /><a href={`/api/v1/attachments/${a.id}/content`} target="_blank" rel="noreferrer" className="font-medium">{a.filename}</a><Badge tone="neutral">{a.kind}</Badge><span className="num text-[12px] text-muted">{Math.max(1, Math.round(a.size_bytes / 1024))} KB</span></p>
+                  {x && f && (
+                    <p className="ps-6 text-[13px] text-ink-2">
+                      <span className="text-muted">Read by the AI{x.demo ? ' (demo reader)' : ''}, confidence {Math.round((x.confidence ?? 0) * 100)}%: </span>
+                      {f.supplier?.value ? <span>{f.supplier.value}</span> : null}
+                      {f.amount?.value ? <span className="num">, {f.amount.value.currency} {formatNumber(f.amount.value.amount_minor, f.amount.value.currency)}</span> : null}
+                      {f.invoice_number?.value ? <span className="num">, no. {f.invoice_number.value}</span> : null}
+                      {x.needs_review ? <span className="ms-2 text-warn">Needs a person to check it.</span> : null}
+                      {f.amount?.value && f.amount.value.currency === d.amount.currency && f.amount.value.amount_minor !== d.amount.amount_minor && a.kind === 'quote' ? <span className="ms-2 text-warn">Differs from the request amount.</span> : null}
+                    </p>
+                  )}
+                  {x?.flags && x.flags.length > 0 && <ul className="ps-6 text-[12.5px] text-warn">{x.flags.map((fl) => <li key={fl.code + (fl.field ?? '')}>{fl.message}</li>)}</ul>}
+                </li>
+              )
+            })}
+          </ul>
+        </div>
+      )}
       {d.recommendation && d.recommendation.checks && d.recommendation.checks.length > 0 && (
         <div className="max-w-2xl">
           <h3 className="mb-2">Policy checks</h3>
@@ -304,6 +341,36 @@ function Receipts({ id }: { id: string }) {
         ))}
       </ul>
     </div>
+  )
+}
+
+const changeReason = (d: RequestDetail): string | undefined => [...d.steps].reverse().find((s) => s.decision_reason)?.decision_reason ?? undefined
+
+function EditDialog({ d, open, onOpenChange }: { d: RequestDetail; open: boolean; onOpenChange: (o: boolean) => void }) {
+  const [title, setTitle] = useState(d.title)
+  const [desc, setDesc] = useState(d.description ?? '')
+  const [vendor, setVendor] = useState(d.vendor ?? '')
+  const [amount, setAmount] = useState(String(fromMinor(d.amount.amount_minor, d.amount.currency)))
+  const [term, setTerm] = useState(String(d.revision.term_months))
+  const why = changeReason(d)
+  const minor = toMinor(Number(amount.replace(/,/g, '')) || 0, d.amount.currency)
+  const act = useAction(async (_: void, key) => {
+    const input = { title: title.trim(), description: desc.trim(), vendor: vendor.trim() || undefined, category_id: d.category.id!, project_id: d.project?.id ?? null, amount: { amount_minor: minor, currency: d.amount.currency }, amount_is_per_month: d.revision.amount_is_per_month, term_months: Number(term) || 1, recurring: d.recurring, renewal_date: d.renewal_date ?? null, sensitive: d.sensitive, after_the_fact: d.after_the_fact, quote_attachment_id: d.revision.quote_attachment_id ?? d.attachments.find((a) => a.kind === 'quote')?.id ?? null, no_quote_reason: d.revision.no_quote_reason ?? null }
+    const updated = await api.updateDraft(d.id, input, { key, version: d.version })
+    return api.submit(d.id, { key: newKey(), version: updated.version })
+  }, { onSuccess: (r) => { toast({ kind: 'ok', title: `${r.number} resubmitted`, body: 'Your approvers have been notified.' }); onOpenChange(false) }, onError: (e) => toast({ kind: 'error', title: 'Could not resubmit', body: problemText(e) }) })
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange} title={d.status === 'changes_requested' ? 'Edit and resubmit' : 'Edit draft'} description={why ? `Changes were requested: "${why}"` : undefined} footer={<><Button variant="secondary" onClick={() => onOpenChange(false)}>Cancel</Button><Button disabled={title.trim().length < 3 || minor <= 0} loading={act.isPending} onClick={() => act.run()}>Save and submit</Button></>}>
+      <div className="space-y-4">
+        <Field label="Title" htmlFor="ed-title"><Input id="ed-title" value={title} onChange={(e) => setTitle(e.target.value)} /></Field>
+        <Field label="Supplier" htmlFor="ed-vendor"><Input id="ed-vendor" value={vendor} onChange={(e) => setVendor(e.target.value)} /></Field>
+        <div className="grid grid-cols-2 gap-3">
+          <Field label={`Amount (${d.amount.currency}${d.revision.amount_is_per_month ? ' per month' : ''})`} htmlFor="ed-amt"><Input id="ed-amt" inputMode="decimal" className="num" value={amount} onChange={(e) => setAmount(e.target.value)} /></Field>
+          <Field label="Term (months)" htmlFor="ed-term"><Input id="ed-term" inputMode="numeric" className="num" value={term} onChange={(e) => setTerm(e.target.value)} /></Field>
+        </div>
+        <Field label="What is it for?" htmlFor="ed-desc"><Textarea id="ed-desc" value={desc} onChange={(e) => setDesc(e.target.value)} /></Field>
+      </div>
+    </Dialog>
   )
 }
 

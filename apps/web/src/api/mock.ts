@@ -158,7 +158,7 @@ function build(s: Seed): void {
     steps, revisions: [rev], comments: [], attachments: [], payments: [], invoice_matches: [], timeline: [],
     consequence: null, recommendation: { verdict: 'within_policy', checks: [] }, permissions: {},
   }
-  if (!s.noQuote) d.attachments.push({ id: uid('a770', s.n), request_id: d.id, kind: 'quote', filename: `quote-${s.vendor.toLowerCase().replace(/[^a-z]/g, '-')}.pdf`, content_type: 'application/pdf', size_bytes: 184220, extraction_status: 'done', created_at: created })
+  if (!s.noQuote) d.attachments.push({ id: uid('a770', s.n), request_id: d.id, kind: 'quote', filename: `quote-${s.vendor.toLowerCase().replace(/[^a-z]/g, '-')}.pdf`, content_type: 'application/pdf', size_bytes: 184220, extraction_status: 'done', created_at: created, extraction: { model: 'claude-sonnet-5-5', confidence: 0.94, fields: { supplier: { value: s.vendor, confidence: 0.97 }, amount: { value: rev.amount, confidence: 0.95 } } } })
   log('request.submitted', requester, d, { total_usd_minor: total }, null, created)
   const live = d.steps
   const approveN = s.approvedSteps ?? (['approved', 'paid', 'invoiced', 'closed', 'revision_pending'].includes(s.status) ? live.length : 0)
