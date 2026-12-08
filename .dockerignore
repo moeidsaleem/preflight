@@ -1,0 +1,12 @@
+**/node_modules
+**/dist
+!apps/api/internal/webdist/.gitkeep
+.git
+.github
+e2e
+dist
+**/.turbo
+**/*.log
+apps/api/bin
+deploy/.env
+.env*

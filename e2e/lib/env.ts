@@ -1,0 +1,9 @@
+export const BASE_URL = (process.env.BASE_URL ?? "http://localhost:8088").replace(/\/$/, "");
+const live = BASE_URL.includes("atrix.dev");
+export const KEYCLOAK_URL = (process.env.KEYCLOAK_URL ?? (live ? "https://auth.preflight.atrix.dev" : "http://localhost:8180")).replace(/\/$/, "");
+export const MAILPIT_URL = (process.env.MAILPIT_URL ?? (live ? "https://mail.preflight.atrix.dev" : "http://localhost:8125")).replace(/\/$/, "");
+export const GRAFANA_URL = (process.env.GRAFANA_URL ?? (live ? "https://grafana.preflight.atrix.dev" : "http://localhost:3010")).replace(/\/$/, "");
+export const SCIM_TOKEN = process.env.SCIM_TOKEN ?? "dev-scim-token";
+export const PASSWORD = process.env.DEMO_PASSWORD ?? "preflight";
+export const IS_LIVE = live;
+export const SHOTS = process.env.SHOTS_DIR ?? new URL("../../docs/screenshots/e2e/", import.meta.url).pathname;
