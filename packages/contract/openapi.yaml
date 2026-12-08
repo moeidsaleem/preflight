@@ -27,6 +27,7 @@ paths:
       operationId: getMe
       summary: Current user, effective roles, active delegations, unread count
       responses:
+        default: { $ref: '#/components/responses/Problem' }
         '200': { description: ok, content: { application/json: { schema: { $ref: '#/components/schemas/Me' } } } }
         '401': { $ref: '#/components/responses/Problem' }
   /users:
@@ -38,6 +39,7 @@ paths:
         - { name: role, in: query, schema: { type: string } }
         - { name: active, in: query, schema: { type: boolean } }
       responses:
+        default: { $ref: '#/components/responses/Problem' }
         '200': { description: ok, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/User' } } } } }
   /demo/people:
     get:
@@ -46,6 +48,7 @@ paths:
       summary: Reviewer switcher. Lists seeded people with their role and the Keycloak login hint. Only when DEMO_MODE=true.
       security: []
       responses:
+        default: { $ref: '#/components/responses/Problem' }
         '200': { description: ok, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/DemoPerson' } } } } }
   /requests:
     get:
@@ -68,6 +71,7 @@ paths:
         - { name: after, in: query, schema: { type: string }, description: cursor }
         - { name: limit, in: query, schema: { type: integer, default: 50, maximum: 200 } }
       responses:
+        default: { $ref: '#/components/responses/Problem' }
         '200': { description: ok, content: { application/json: { schema: { $ref: '#/components/schemas/RequestPage' } } } }
     post:
       tags: [requests]
@@ -76,6 +80,7 @@ paths:
       parameters: [{ $ref: '#/components/parameters/IdempotencyKey' }]
       requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/RequestInput' } } } }
       responses:
+        default: { $ref: '#/components/responses/Problem' }
         '201': { description: created, content: { application/json: { schema: { $ref: '#/components/schemas/Request' } } } }
         '422': { $ref: '#/components/responses/Problem' }
   /requests/{id}:
@@ -84,6 +89,7 @@ paths:
       tags: [requests]
       operationId: getRequest
       responses:
+        default: { $ref: '#/components/responses/Problem' }
         '200': { description: ok, content: { application/json: { schema: { $ref: '#/components/schemas/RequestDetail' } } } }
         '404': { $ref: '#/components/responses/Problem' }
     patch:
@@ -93,6 +99,7 @@ paths:
       parameters: [{ $ref: '#/components/parameters/IdempotencyKey' }, { $ref: '#/components/parameters/IfMatch' }]
       requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/RequestInput' } } } }
       responses:
+        default: { $ref: '#/components/responses/Problem' }
         '200': { description: ok, content: { application/json: { schema: { $ref: '#/components/schemas/Request' } } } }
         '412': { $ref: '#/components/responses/Problem' }
   /requests/{id}/preview-route:
@@ -102,6 +109,7 @@ paths:
       operationId: previewRoute
       summary: Approval route the engine would build for the current draft, with reasons, skipped steps and policy version
       responses:
+        default: { $ref: '#/components/responses/Problem' }
         '200': { description: ok, content: { application/json: { schema: { $ref: '#/components/schemas/RoutePreview' } } } }
   /requests/{id}/submit:
     parameters: [{ $ref: '#/components/parameters/Id' }]
@@ -110,6 +118,7 @@ paths:
       operationId: submitRequest
       parameters: [{ $ref: '#/components/parameters/IdempotencyKey' }, { $ref: '#/components/parameters/IfMatch' }]
       responses:
+        default: { $ref: '#/components/responses/Problem' }
         '200': { description: ok, content: { application/json: { schema: { $ref: '#/components/schemas/RequestDetail' } } } }
         '409': { $ref: '#/components/responses/Problem' }
         '412': { $ref: '#/components/responses/Problem' }
@@ -122,6 +131,7 @@ paths:
       parameters: [{ $ref: '#/components/parameters/IdempotencyKey' }, { $ref: '#/components/parameters/IfMatch' }]
       requestBody: { content: { application/json: { schema: { $ref: '#/components/schemas/ReasonBody' } } } }
       responses:
+        default: { $ref: '#/components/responses/Problem' }
         '200': { description: ok, content: { application/json: { schema: { $ref: '#/components/schemas/RequestDetail' } } } }
   /requests/{id}/revisions:
     parameters: [{ $ref: '#/components/parameters/Id' }]
@@ -134,6 +144,7 @@ paths:
       parameters: [{ $ref: '#/components/parameters/IdempotencyKey' }, { $ref: '#/components/parameters/IfMatch' }]
       requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/RevisionInput' } } } }
       responses:
+        default: { $ref: '#/components/responses/Problem' }
         '200': { description: ok, content: { application/json: { schema: { $ref: '#/components/schemas/RequestDetail' } } } }
         '422': { $ref: '#/components/responses/Problem' }
   /requests/{id}/revisions/diff:
@@ -145,6 +156,7 @@ paths:
       tags: [requests]
       operationId: diffRevisions
       responses:
+        default: { $ref: '#/components/responses/Problem' }
         '200': { description: ok, content: { application/json: { schema: { $ref: '#/components/schemas/RevisionDiff' } } } }
   /requests/{id}/comments:
     parameters: [{ $ref: '#/components/parameters/Id' }]
@@ -154,6 +166,7 @@ paths:
       parameters: [{ $ref: '#/components/parameters/IdempotencyKey' }]
       requestBody: { required: true, content: { application/json: { schema: { type: object, required: [body], properties: { body: { type: string, minLength: 1, maxLength: 4000 } } } } } }
       responses:
+        default: { $ref: '#/components/responses/Problem' }
         '201': { description: created, content: { application/json: { schema: { $ref: '#/components/schemas/Comment' } } } }
   /requests/{id}/attachments:
     parameters: [{ $ref: '#/components/parameters/Id' }]
@@ -173,6 +186,7 @@ paths:
                 file: { type: string, format: binary }
                 kind: { type: string, enum: [quote, invoice, other] }
       responses:
+        default: { $ref: '#/components/responses/Problem' }
         '201': { description: created, content: { application/json: { schema: { $ref: '#/components/schemas/Attachment' } } } }
   /attachments/{id}:
     parameters: [{ $ref: '#/components/parameters/Id' }]
@@ -181,6 +195,7 @@ paths:
       operationId: getAttachment
       summary: Metadata and extraction result
       responses:
+        default: { $ref: '#/components/responses/Problem' }
         '200': { description: ok, content: { application/json: { schema: { $ref: '#/components/schemas/Attachment' } } } }
   /attachments/{id}/content:
     parameters: [{ $ref: '#/components/parameters/Id' }]
@@ -188,7 +203,8 @@ paths:
       tags: [requests]
       operationId: downloadAttachment
       responses:
-        '200': { description: file, content: { application/octet-stream: { schema: { type: string, format: binary } } } }
+        default: { $ref: '#/components/responses/Problem' }
+        '200': { description: file, content: { application/octet-stream: { schema: { type: string, format: binary } }, application/pdf: { schema: { type: string, format: binary } }, image/png: { schema: { type: string, format: binary } }, image/jpeg: { schema: { type: string, format: binary } }, image/webp: { schema: { type: string, format: binary } } } }
   /extract:
     post:
       tags: [requests]
@@ -201,6 +217,7 @@ paths:
           multipart/form-data:
             schema: { type: object, required: [file], properties: { file: { type: string, format: binary } } }
       responses:
+        default: { $ref: '#/components/responses/Problem' }
         '200': { description: ok, content: { application/json: { schema: { $ref: '#/components/schemas/Extraction' } } } }
         '503': { $ref: '#/components/responses/Problem' }
   /approvals:
@@ -211,6 +228,7 @@ paths:
       parameters:
         - { name: state, in: query, schema: { type: string, enum: [waiting_for_me, decided], default: waiting_for_me } }
       responses:
+        default: { $ref: '#/components/responses/Problem' }
         '200': { description: ok, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/ApprovalCard' } } } } }
   /approvals/{stepId}/approve:
     parameters: [{ name: stepId, in: path, required: true, schema: { type: string, format: uuid } }]
@@ -230,6 +248,7 @@ paths:
                 confirm_hold: { type: boolean, description: required true at or above the hold_to_confirm threshold (press and hold) }
                 link_token: { type: string, description: the single-use token from an email link; consumed by this call }
       responses:
+        default: { $ref: '#/components/responses/Problem' }
         '200': { description: ok, content: { application/json: { schema: { $ref: '#/components/schemas/RequestDetail' } } } }
         '403': { $ref: '#/components/responses/Problem' }
         '412': { $ref: '#/components/responses/Problem' }
@@ -253,6 +272,7 @@ paths:
                 link_token: { type: string }
                 on_behalf_of: { type: string, format: uuid }
       responses:
+        default: { $ref: '#/components/responses/Problem' }
         '200': { description: ok, content: { application/json: { schema: { $ref: '#/components/schemas/RequestDetail' } } } }
         '422': { $ref: '#/components/responses/Problem' }
   /action-links/{token}:
@@ -262,6 +282,7 @@ paths:
       operationId: resolveActionLink
       summary: Resolve an email deep link to the single approval card. NEVER changes state (mail scanners pre-open links). Requires SSO session.
       responses:
+        default: { $ref: '#/components/responses/Problem' }
         '200': { description: ok, content: { application/json: { schema: { $ref: '#/components/schemas/ApprovalCard' } } } }
         '410': { $ref: '#/components/responses/Problem' }
   /delegations:
@@ -269,6 +290,7 @@ paths:
       tags: [approvals]
       operationId: listDelegations
       responses:
+        default: { $ref: '#/components/responses/Problem' }
         '200': { description: ok, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/Delegation' } } } } }
     post:
       tags: [approvals]
@@ -276,6 +298,7 @@ paths:
       parameters: [{ $ref: '#/components/parameters/IdempotencyKey' }]
       requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/DelegationInput' } } } }
       responses:
+        default: { $ref: '#/components/responses/Problem' }
         '201': { description: created, content: { application/json: { schema: { $ref: '#/components/schemas/Delegation' } } } }
         '422': { $ref: '#/components/responses/Problem' }
   /delegations/{id}:
@@ -285,6 +308,7 @@ paths:
       operationId: revokeDelegation
       parameters: [{ $ref: '#/components/parameters/IdempotencyKey' }]
       responses:
+        default: { $ref: '#/components/responses/Problem' }
         '204': { description: revoked }
   /finance/queue:
     get:
@@ -294,6 +318,7 @@ paths:
       parameters:
         - { name: stage, in: query, schema: { type: string, enum: [approved, invoiced, paid, unpaid] } }
       responses:
+        default: { $ref: '#/components/responses/Problem' }
         '200': { description: ok, content: { application/json: { schema: { $ref: '#/components/schemas/FinanceQueue' } } } }
   /finance/requests/{id}/acknowledge:
     parameters: [{ $ref: '#/components/parameters/Id' }]
@@ -303,6 +328,7 @@ paths:
       summary: Finance acknowledgement for an increase within tolerance
       parameters: [{ $ref: '#/components/parameters/IdempotencyKey' }, { $ref: '#/components/parameters/IfMatch' }]
       responses:
+        default: { $ref: '#/components/responses/Problem' }
         '200': { description: ok, content: { application/json: { schema: { $ref: '#/components/schemas/RequestDetail' } } } }
   /finance/requests/{id}/pay:
     parameters: [{ $ref: '#/components/parameters/Id' }]
@@ -313,6 +339,7 @@ paths:
       parameters: [{ $ref: '#/components/parameters/IdempotencyKey' }, { $ref: '#/components/parameters/IfMatch' }]
       requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/PaymentInput' } } } }
       responses:
+        default: { $ref: '#/components/responses/Problem' }
         '200': { description: ok, content: { application/json: { schema: { $ref: '#/components/schemas/RequestDetail' } } } }
         '403': { $ref: '#/components/responses/Problem' }
   /finance/invoices:
@@ -327,6 +354,7 @@ paths:
           multipart/form-data:
             schema: { type: object, required: [file], properties: { file: { type: string, format: binary } } }
       responses:
+        default: { $ref: '#/components/responses/Problem' }
         '201': { description: created, content: { application/json: { schema: { $ref: '#/components/schemas/InvoiceUpload' } } } }
   /finance/invoices/{attachmentId}/matches/{requestId}:
     parameters:
@@ -338,6 +366,7 @@ paths:
       parameters: [{ $ref: '#/components/parameters/IdempotencyKey' }]
       requestBody: { required: true, content: { application/json: { schema: { type: object, required: [decision], properties: { decision: { type: string, enum: [confirm, reject] } } } } } }
       responses:
+        default: { $ref: '#/components/responses/Problem' }
         '200': { description: ok, content: { application/json: { schema: { $ref: '#/components/schemas/RequestDetail' } } } }
   /dashboard/summary:
     get:
@@ -349,6 +378,7 @@ paths:
         - { name: to, in: query, schema: { type: string, format: date } }
         - { name: group_by, in: query, schema: { type: string, enum: [department, project, trip, category, site] } }
       responses:
+        default: { $ref: '#/components/responses/Problem' }
         '200': { description: ok, content: { application/json: { schema: { $ref: '#/components/schemas/DashboardSummary' } } } }
   /dashboard/brief:
     get:
@@ -356,6 +386,7 @@ paths:
       operationId: morningBrief
       summary: Template-built sentence for Home plus the counts behind it
       responses:
+        default: { $ref: '#/components/responses/Problem' }
         '200': { description: ok, content: { application/json: { schema: { $ref: '#/components/schemas/Brief' } } } }
   /dashboard/map:
     get:
@@ -363,6 +394,7 @@ paths:
       operationId: spendMap
       summary: Sites, trips and projects as points and links for the Spend Map; always paired with the table rows
       responses:
+        default: { $ref: '#/components/responses/Problem' }
         '200': { description: ok, content: { application/json: { schema: { $ref: '#/components/schemas/SpendMap' } } } }
   /projects:
     get:
@@ -370,6 +402,7 @@ paths:
       operationId: listProjects
       parameters: [{ name: kind, in: query, schema: { type: string, enum: [project, trip] } }]
       responses:
+        default: { $ref: '#/components/responses/Problem' }
         '200': { description: ok, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/Project' } } } } }
     post:
       tags: [admin]
@@ -377,6 +410,7 @@ paths:
       parameters: [{ $ref: '#/components/parameters/IdempotencyKey' }]
       requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/ProjectInput' } } } }
       responses:
+        default: { $ref: '#/components/responses/Problem' }
         '201': { description: created, content: { application/json: { schema: { $ref: '#/components/schemas/Project' } } } }
   /projects/{id}:
     parameters: [{ $ref: '#/components/parameters/Id' }]
@@ -384,12 +418,14 @@ paths:
       tags: [dashboard]
       operationId: getProject
       responses:
+        default: { $ref: '#/components/responses/Problem' }
         '200': { description: ok, content: { application/json: { schema: { $ref: '#/components/schemas/ProjectDetail' } } } }
   /categories:
     get:
       tags: [requests]
       operationId: listCategories
       responses:
+        default: { $ref: '#/components/responses/Problem' }
         '200': { description: ok, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/Category' } } } } }
     put:
       tags: [admin]
@@ -398,18 +434,21 @@ paths:
       parameters: [{ $ref: '#/components/parameters/IdempotencyKey' }]
       requestBody: { required: true, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/Category' } } } } }
       responses:
+        default: { $ref: '#/components/responses/Problem' }
         '200': { description: ok, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/Category' } } } } }
   /sites:
     get:
       tags: [requests]
       operationId: listSites
       responses:
+        default: { $ref: '#/components/responses/Problem' }
         '200': { description: ok, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/Site' } } } } }
   /fx-rates:
     get:
       tags: [requests]
       operationId: listFxRates
       responses:
+        default: { $ref: '#/components/responses/Problem' }
         '200': { description: ok, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/FxRate' } } } } }
     put:
       tags: [admin]
@@ -418,12 +457,14 @@ paths:
       parameters: [{ $ref: '#/components/parameters/IdempotencyKey' }]
       requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/FxRate' } } } }
       responses:
+        default: { $ref: '#/components/responses/Problem' }
         '200': { description: ok, content: { application/json: { schema: { $ref: '#/components/schemas/FxRate' } } } }
   /admin/policies:
     get:
       tags: [admin]
       operationId: listPolicies
       responses:
+        default: { $ref: '#/components/responses/Problem' }
         '200': { description: ok, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/Policy' } } } } }
     post:
       tags: [admin]
@@ -432,6 +473,7 @@ paths:
       parameters: [{ $ref: '#/components/parameters/IdempotencyKey' }]
       requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/PolicyInput' } } } }
       responses:
+        default: { $ref: '#/components/responses/Problem' }
         '201': { description: created, content: { application/json: { schema: { $ref: '#/components/schemas/Policy' } } } }
   /admin/users/{id}:
     parameters: [{ $ref: '#/components/parameters/Id' }]
@@ -441,12 +483,14 @@ paths:
       parameters: [{ $ref: '#/components/parameters/IdempotencyKey' }]
       requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/UserPatch' } } } }
       responses:
+        default: { $ref: '#/components/responses/Problem' }
         '200': { description: ok, content: { application/json: { schema: { $ref: '#/components/schemas/User' } } } }
   /admin/delegation-allowed:
     get:
       tags: [admin]
       operationId: listDelegationAllowed
       responses:
+        default: { $ref: '#/components/responses/Problem' }
         '200': { description: ok, content: { application/json: { schema: { type: array, items: { type: object, required: [delegator_id, delegate_id], properties: { delegator_id: { type: string, format: uuid }, delegate_id: { type: string, format: uuid } } } } } } }
     put:
       tags: [admin]
@@ -454,12 +498,14 @@ paths:
       parameters: [{ $ref: '#/components/parameters/IdempotencyKey' }]
       requestBody: { required: true, content: { application/json: { schema: { type: array, items: { type: object, required: [delegator_id, delegate_id], properties: { delegator_id: { type: string, format: uuid }, delegate_id: { type: string, format: uuid } } } } } } }
       responses:
+        default: { $ref: '#/components/responses/Problem' }
         '204': { description: ok }
   /admin/notification-settings:
     get:
       tags: [admin]
       operationId: getNotificationSettings
       responses:
+        default: { $ref: '#/components/responses/Problem' }
         '200': { description: ok, content: { application/json: { schema: { $ref: '#/components/schemas/NotificationSettings' } } } }
     put:
       tags: [admin]
@@ -467,18 +513,21 @@ paths:
       parameters: [{ $ref: '#/components/parameters/IdempotencyKey' }]
       requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/NotificationSettings' } } } }
       responses:
+        default: { $ref: '#/components/responses/Problem' }
         '200': { description: ok, content: { application/json: { schema: { $ref: '#/components/schemas/NotificationSettings' } } } }
   /admin/scim-status:
     get:
       tags: [admin]
       operationId: scimStatus
       responses:
+        default: { $ref: '#/components/responses/Problem' }
         '200': { description: ok, content: { application/json: { schema: { $ref: '#/components/schemas/ScimStatus' } } } }
   /admin/dead-letters:
     get:
       tags: [admin]
       operationId: listDeadLetters
       responses:
+        default: { $ref: '#/components/responses/Problem' }
         '200': { description: ok, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/DeadLetter' } } } } }
   /admin/dead-letters/{id}/replay:
     parameters: [{ $ref: '#/components/parameters/Id' }]
@@ -487,6 +536,7 @@ paths:
       operationId: replayDeadLetter
       parameters: [{ $ref: '#/components/parameters/IdempotencyKey' }]
       responses:
+        default: { $ref: '#/components/responses/Problem' }
         '202': { description: replay queued }
   /admin/projections/rebuild:
     post:
@@ -495,12 +545,14 @@ paths:
       summary: Rebuild dashboard projections from the event log (demo of event-driven backbone)
       parameters: [{ $ref: '#/components/parameters/IdempotencyKey' }]
       responses:
+        default: { $ref: '#/components/responses/Problem' }
         '202': { description: queued }
   /notifications:
     get:
       tags: [requests]
       operationId: listNotifications
       responses:
+        default: { $ref: '#/components/responses/Problem' }
         '200': { description: ok, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/Notification' } } } } }
   /notifications/{id}/read:
     parameters: [{ $ref: '#/components/parameters/Id' }]
@@ -509,6 +561,7 @@ paths:
       operationId: markNotificationRead
       parameters: [{ $ref: '#/components/parameters/IdempotencyKey' }]
       responses:
+        default: { $ref: '#/components/responses/Problem' }
         '204': { description: ok }
   /audit:
     get:
@@ -523,12 +576,14 @@ paths:
         - { name: after, in: query, schema: { type: integer, format: int64 }, description: seq cursor }
         - { name: limit, in: query, schema: { type: integer, default: 100, maximum: 500 } }
       responses:
+        default: { $ref: '#/components/responses/Problem' }
         '200': { description: ok, content: { application/json: { schema: { $ref: '#/components/schemas/AuditPage' } } } }
   /audit/verify:
     get:
       tags: [audit]
       operationId: verifyAuditChain
       responses:
+        default: { $ref: '#/components/responses/Problem' }
         '200': { description: ok, content: { application/json: { schema: { $ref: '#/components/schemas/ChainVerification' } } } }
   /audit/export.csv:
     get:
@@ -538,6 +593,7 @@ paths:
         - { name: from, in: query, schema: { type: string, format: date-time } }
         - { name: to, in: query, schema: { type: string, format: date-time } }
       responses:
+        default: { $ref: '#/components/responses/Problem' }
         '200': { description: CSV, content: { text/csv: { schema: { type: string } } } }
   /events/stream:
     get:
@@ -545,6 +601,7 @@ paths:
       operationId: eventStream
       summary: Server-Sent Events. Event names - request.changed, approval.assigned, notification.created. Data carries ids only; clients invalidate queries.
       responses:
+        default: { $ref: '#/components/responses/Problem' }
         '200': { description: SSE, content: { text/event-stream: { schema: { type: string } } } }
   /auth/login:
     get:
@@ -556,6 +613,7 @@ paths:
         - { name: return_to, in: query, schema: { type: string } }
         - { name: login_hint, in: query, schema: { type: string } }
       responses:
+        default: { $ref: '#/components/responses/Problem' }
         '302': { description: redirect to the identity provider }
   /auth/callback:
     get:
@@ -563,6 +621,7 @@ paths:
       operationId: authCallback
       security: []
       responses:
+        default: { $ref: '#/components/responses/Problem' }
         '302': { description: sets the pf_session cookie and redirects to return_to }
   /auth/logout:
     post:
@@ -571,6 +630,7 @@ paths:
       summary: End the session. GET redirects to the identity provider logout; POST returns the URL.
       security: []
       responses:
+        default: { $ref: '#/components/responses/Problem' }
         '200': { description: ok, content: { application/json: { schema: { type: object, required: [end_session_url], properties: { end_session_url: { type: string } } } } } }
   /requests/{id}/cancel:
     parameters: [{ $ref: '#/components/parameters/Id' }]
@@ -581,6 +641,7 @@ paths:
       parameters: [{ $ref: '#/components/parameters/IdempotencyKey' }, { $ref: '#/components/parameters/IfMatch' }]
       requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/ReasonBody' } } } }
       responses:
+        default: { $ref: '#/components/responses/Problem' }
         '200': { description: ok, content: { application/json: { schema: { $ref: '#/components/schemas/RequestDetail' } } } }
         '409': { $ref: '#/components/responses/Problem' }
         '422': { $ref: '#/components/responses/Problem' }
@@ -592,6 +653,7 @@ paths:
       summary: New draft from a rejected, withdrawn, cancelled, paid or closed request of yours
       parameters: [{ $ref: '#/components/parameters/IdempotencyKey' }]
       responses:
+        default: { $ref: '#/components/responses/Problem' }
         '201': { description: created, content: { application/json: { schema: { $ref: '#/components/schemas/RequestDetail' } } } }
   /requests/{id}/close:
     parameters: [{ $ref: '#/components/parameters/Id' }]
@@ -601,6 +663,7 @@ paths:
       summary: Finance closes a paid request
       parameters: [{ $ref: '#/components/parameters/IdempotencyKey' }, { $ref: '#/components/parameters/IfMatch' }]
       responses:
+        default: { $ref: '#/components/responses/Problem' }
         '200': { description: ok, content: { application/json: { schema: { $ref: '#/components/schemas/RequestDetail' } } } }
   /requests/{id}/revisions/withdraw:
     parameters: [{ $ref: '#/components/parameters/Id' }]
@@ -610,6 +673,7 @@ paths:
       summary: Drop a pending revision; the approved amount stands
       parameters: [{ $ref: '#/components/parameters/IdempotencyKey' }, { $ref: '#/components/parameters/IfMatch' }]
       responses:
+        default: { $ref: '#/components/responses/Problem' }
         '200': { description: ok, content: { application/json: { schema: { $ref: '#/components/schemas/RequestDetail' } } } }
   /approvals/{stepId}:
     parameters: [{ name: stepId, in: path, required: true, schema: { type: string, format: uuid } }]
@@ -618,6 +682,7 @@ paths:
       operationId: getApproval
       summary: One approval card by step id (the confirm screen)
       responses:
+        default: { $ref: '#/components/responses/Problem' }
         '200': { description: ok, content: { application/json: { schema: { $ref: '#/components/schemas/ApprovalCard' } } } }
         '404': { $ref: '#/components/responses/Problem' }
   /approvals/{stepId}/open:
@@ -628,6 +693,7 @@ paths:
       summary: Read receipt for the person holding the step. The first read moves submitted to in_review.
       parameters: [{ $ref: '#/components/parameters/IdempotencyKey' }]
       responses:
+        default: { $ref: '#/components/responses/Problem' }
         '200': { description: ok, content: { application/json: { schema: { $ref: '#/components/schemas/RequestDetail' } } } }
   /delegations/candidates:
     get:
@@ -636,6 +702,7 @@ paths:
       summary: People the caller may name as cover (the allowed list). Admin may pass ?for=userId.
       parameters: [{ name: for, in: query, schema: { type: string, format: uuid } }]
       responses:
+        default: { $ref: '#/components/responses/Problem' }
         '200': { description: ok, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/UserRef' } } } } }
   /finance/requests/{id}/invoice:
     parameters: [{ $ref: '#/components/parameters/Id' }]
@@ -646,6 +713,7 @@ paths:
       parameters: [{ $ref: '#/components/parameters/IdempotencyKey' }, { $ref: '#/components/parameters/IfMatch' }]
       requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/InvoiceInput' } } } }
       responses:
+        default: { $ref: '#/components/responses/Problem' }
         '200': { description: ok, content: { application/json: { schema: { $ref: '#/components/schemas/RequestDetail' } } } }
         '409': { $ref: '#/components/responses/Problem' }
   /requests/{id}/seen:
@@ -656,6 +724,7 @@ paths:
       summary: Read receipt (platform lane)
       parameters: [{ $ref: '#/components/parameters/IdempotencyKey' }]
       responses:
+        default: { $ref: '#/components/responses/Problem' }
         '204': { description: recorded }
   /requests/{id}/receipts:
     parameters: [{ $ref: '#/components/parameters/Id' }]
@@ -664,6 +733,7 @@ paths:
       operationId: listReceipts
       summary: Who has seen this request and when (platform lane)
       responses:
+        default: { $ref: '#/components/responses/Problem' }
         '200': { description: ok, content: { application/json: { schema: { type: array, items: { type: object } } } } }
   /admin/notifications:
     get:
@@ -671,6 +741,7 @@ paths:
       operationId: adminNotifications
       summary: Every notification with delivery status (platform lane)
       responses:
+        default: { $ref: '#/components/responses/Problem' }
         '200': { description: ok, content: { application/json: { schema: { type: array, items: { type: object } } } } }
   /admin/jobs/renewals/run:
     post:
@@ -679,6 +750,7 @@ paths:
       summary: Run the renewal scan now (demo). Creates a draft request before each recurring item renews.
       parameters: [{ $ref: '#/components/parameters/IdempotencyKey' }]
       responses:
+        default: { $ref: '#/components/responses/Problem' }
         '200': { description: ok, content: { application/json: { schema: { type: object } } } }
   /admin/jobs/escalations/run:
     post:
@@ -687,6 +759,7 @@ paths:
       summary: Run the reminder and escalation sweep now (demo)
       parameters: [{ $ref: '#/components/parameters/IdempotencyKey' }]
       responses:
+        default: { $ref: '#/components/responses/Problem' }
         '200': { description: ok, content: { application/json: { schema: { type: object } } } }
   /demo/tamper-audit:
     post:
@@ -695,6 +768,7 @@ paths:
       summary: DEMO_MODE and admin only. Alters one audit row behind the application so verification visibly fails.
       parameters: [{ $ref: '#/components/parameters/IdempotencyKey' }]
       responses:
+        default: { $ref: '#/components/responses/Problem' }
         '200': { description: ok, content: { application/json: { schema: { type: object, properties: { tampered_seq: { type: integer, format: int64 } } } } } }
   /demo/untamper:
     post:
@@ -703,6 +777,7 @@ paths:
       summary: DEMO_MODE and admin only. Restores the altered row. Also served at /demo/untamper-audit.
       parameters: [{ $ref: '#/components/parameters/IdempotencyKey' }]
       responses:
+        default: { $ref: '#/components/responses/Problem' }
         '200': { description: ok, content: { application/json: { schema: { type: object, properties: { restored: { type: boolean } } } } } }
   /livez:
     get: { tags: [system], operationId: livez, security: [], responses: { '200': { description: ok } } }
@@ -714,6 +789,7 @@ paths:
       operationId: version
       security: []
       responses:
+        default: { $ref: '#/components/responses/Problem' }
         '200': { description: ok, content: { application/json: { schema: { type: object, required: [version, commit, built_at], properties: { version: { type: string }, commit: { type: string }, built_at: { type: string }, ai_enabled: { type: boolean }, bus: { type: string, enum: [nats, postgres] } } } } } }
 components:
   securitySchemes:

@@ -2041,6 +2041,7 @@ export interface operations {
                 };
             };
             401: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
         };
     };
     listUsers: {
@@ -2065,6 +2066,7 @@ export interface operations {
                     "application/json": components["schemas"]["User"][];
                 };
             };
+            default: components["responses"]["Problem"];
         };
     };
     listDemoPeople: {
@@ -2085,6 +2087,7 @@ export interface operations {
                     "application/json": components["schemas"]["DemoPerson"][];
                 };
             };
+            default: components["responses"]["Problem"];
         };
     };
     listRequests: {
@@ -2121,6 +2124,7 @@ export interface operations {
                     "application/json": components["schemas"]["RequestPage"];
                 };
             };
+            default: components["responses"]["Problem"];
         };
     };
     createRequest: {
@@ -2148,6 +2152,7 @@ export interface operations {
                 };
             };
             422: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
         };
     };
     getRequest: {
@@ -2171,6 +2176,7 @@ export interface operations {
                 };
             };
             404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
         };
     };
     updateDraft: {
@@ -2202,6 +2208,7 @@ export interface operations {
                 };
             };
             412: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
         };
     };
     previewRoute: {
@@ -2224,6 +2231,7 @@ export interface operations {
                     "application/json": components["schemas"]["RoutePreview"];
                 };
             };
+            default: components["responses"]["Problem"];
         };
     };
     submitRequest: {
@@ -2253,6 +2261,7 @@ export interface operations {
             409: components["responses"]["Problem"];
             412: components["responses"]["Problem"];
             422: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
         };
     };
     withdrawRequest: {
@@ -2283,6 +2292,7 @@ export interface operations {
                     "application/json": components["schemas"]["RequestDetail"];
                 };
             };
+            default: components["responses"]["Problem"];
         };
     };
     reviseRequest: {
@@ -2314,6 +2324,7 @@ export interface operations {
                 };
             };
             422: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
         };
     };
     diffRevisions: {
@@ -2339,6 +2350,7 @@ export interface operations {
                     "application/json": components["schemas"]["RevisionDiff"];
                 };
             };
+            default: components["responses"]["Problem"];
         };
     };
     addComment: {
@@ -2369,6 +2381,7 @@ export interface operations {
                     "application/json": components["schemas"]["Comment"];
                 };
             };
+            default: components["responses"]["Problem"];
         };
     };
     uploadAttachment: {
@@ -2402,6 +2415,7 @@ export interface operations {
                     "application/json": components["schemas"]["Attachment"];
                 };
             };
+            default: components["responses"]["Problem"];
         };
     };
     getAttachment: {
@@ -2424,6 +2438,7 @@ export interface operations {
                     "application/json": components["schemas"]["Attachment"];
                 };
             };
+            default: components["responses"]["Problem"];
         };
     };
     downloadAttachment: {
@@ -2444,8 +2459,13 @@ export interface operations {
                 };
                 content: {
                     "application/octet-stream": string;
+                    "application/pdf": string;
+                    "image/png": string;
+                    "image/jpeg": string;
+                    "image/webp": string;
                 };
             };
+            default: components["responses"]["Problem"];
         };
     };
     extractQuote: {
@@ -2476,6 +2496,7 @@ export interface operations {
                 };
             };
             503: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
         };
     };
     listApprovals: {
@@ -2498,6 +2519,7 @@ export interface operations {
                     "application/json": components["schemas"]["ApprovalCard"][];
                 };
             };
+            default: components["responses"]["Problem"];
         };
     };
     approveStep: {
@@ -2540,6 +2562,7 @@ export interface operations {
             };
             403: components["responses"]["Problem"];
             412: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
         };
     };
     rejectStep: {
@@ -2581,6 +2604,7 @@ export interface operations {
                 };
             };
             422: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
         };
     };
     resolveActionLink: {
@@ -2604,6 +2628,7 @@ export interface operations {
                 };
             };
             410: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
         };
     };
     listDelegations: {
@@ -2624,6 +2649,7 @@ export interface operations {
                     "application/json": components["schemas"]["Delegation"][];
                 };
             };
+            default: components["responses"]["Problem"];
         };
     };
     createDelegation: {
@@ -2651,6 +2677,7 @@ export interface operations {
                 };
             };
             422: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
         };
     };
     revokeDelegation: {
@@ -2673,6 +2700,7 @@ export interface operations {
                 };
                 content?: never;
             };
+            default: components["responses"]["Problem"];
         };
     };
     financeQueue: {
@@ -2695,6 +2723,7 @@ export interface operations {
                     "application/json": components["schemas"]["FinanceQueue"];
                 };
             };
+            default: components["responses"]["Problem"];
         };
     };
     acknowledgeRevision: {
@@ -2721,6 +2750,7 @@ export interface operations {
                     "application/json": components["schemas"]["RequestDetail"];
                 };
             };
+            default: components["responses"]["Problem"];
         };
     };
     markPaid: {
@@ -2752,6 +2782,7 @@ export interface operations {
                 };
             };
             403: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
         };
     };
     uploadInvoice: {
@@ -2781,6 +2812,7 @@ export interface operations {
                     "application/json": components["schemas"]["InvoiceUpload"];
                 };
             };
+            default: components["responses"]["Problem"];
         };
     };
     decideInvoiceMatch: {
@@ -2813,6 +2845,7 @@ export interface operations {
                     "application/json": components["schemas"]["RequestDetail"];
                 };
             };
+            default: components["responses"]["Problem"];
         };
     };
     dashboardSummary: {
@@ -2837,6 +2870,7 @@ export interface operations {
                     "application/json": components["schemas"]["DashboardSummary"];
                 };
             };
+            default: components["responses"]["Problem"];
         };
     };
     morningBrief: {
@@ -2857,6 +2891,7 @@ export interface operations {
                     "application/json": components["schemas"]["Brief"];
                 };
             };
+            default: components["responses"]["Problem"];
         };
     };
     spendMap: {
@@ -2877,6 +2912,7 @@ export interface operations {
                     "application/json": components["schemas"]["SpendMap"];
                 };
             };
+            default: components["responses"]["Problem"];
         };
     };
     listProjects: {
@@ -2899,6 +2935,7 @@ export interface operations {
                     "application/json": components["schemas"]["Project"][];
                 };
             };
+            default: components["responses"]["Problem"];
         };
     };
     createProject: {
@@ -2925,6 +2962,7 @@ export interface operations {
                     "application/json": components["schemas"]["Project"];
                 };
             };
+            default: components["responses"]["Problem"];
         };
     };
     getProject: {
@@ -2947,6 +2985,7 @@ export interface operations {
                     "application/json": components["schemas"]["ProjectDetail"];
                 };
             };
+            default: components["responses"]["Problem"];
         };
     };
     listCategories: {
@@ -2967,6 +3006,7 @@ export interface operations {
                     "application/json": components["schemas"]["Category"][];
                 };
             };
+            default: components["responses"]["Problem"];
         };
     };
     replaceCategories: {
@@ -2993,6 +3033,7 @@ export interface operations {
                     "application/json": components["schemas"]["Category"][];
                 };
             };
+            default: components["responses"]["Problem"];
         };
     };
     listSites: {
@@ -3013,6 +3054,7 @@ export interface operations {
                     "application/json": components["schemas"]["Site"][];
                 };
             };
+            default: components["responses"]["Problem"];
         };
     };
     listFxRates: {
@@ -3033,6 +3075,7 @@ export interface operations {
                     "application/json": components["schemas"]["FxRate"][];
                 };
             };
+            default: components["responses"]["Problem"];
         };
     };
     putFxRate: {
@@ -3059,6 +3102,7 @@ export interface operations {
                     "application/json": components["schemas"]["FxRate"];
                 };
             };
+            default: components["responses"]["Problem"];
         };
     };
     listPolicies: {
@@ -3079,6 +3123,7 @@ export interface operations {
                     "application/json": components["schemas"]["Policy"][];
                 };
             };
+            default: components["responses"]["Problem"];
         };
     };
     createPolicyVersion: {
@@ -3105,6 +3150,7 @@ export interface operations {
                     "application/json": components["schemas"]["Policy"];
                 };
             };
+            default: components["responses"]["Problem"];
         };
     };
     updateUser: {
@@ -3133,6 +3179,7 @@ export interface operations {
                     "application/json": components["schemas"]["User"];
                 };
             };
+            default: components["responses"]["Problem"];
         };
     };
     listDelegationAllowed: {
@@ -3158,6 +3205,7 @@ export interface operations {
                     }[];
                 };
             };
+            default: components["responses"]["Problem"];
         };
     };
     replaceDelegationAllowed: {
@@ -3187,6 +3235,7 @@ export interface operations {
                 };
                 content?: never;
             };
+            default: components["responses"]["Problem"];
         };
     };
     getNotificationSettings: {
@@ -3207,6 +3256,7 @@ export interface operations {
                     "application/json": components["schemas"]["NotificationSettings"];
                 };
             };
+            default: components["responses"]["Problem"];
         };
     };
     putNotificationSettings: {
@@ -3233,6 +3283,7 @@ export interface operations {
                     "application/json": components["schemas"]["NotificationSettings"];
                 };
             };
+            default: components["responses"]["Problem"];
         };
     };
     scimStatus: {
@@ -3253,6 +3304,7 @@ export interface operations {
                     "application/json": components["schemas"]["ScimStatus"];
                 };
             };
+            default: components["responses"]["Problem"];
         };
     };
     listDeadLetters: {
@@ -3273,6 +3325,7 @@ export interface operations {
                     "application/json": components["schemas"]["DeadLetter"][];
                 };
             };
+            default: components["responses"]["Problem"];
         };
     };
     replayDeadLetter: {
@@ -3295,6 +3348,7 @@ export interface operations {
                 };
                 content?: never;
             };
+            default: components["responses"]["Problem"];
         };
     };
     rebuildProjections: {
@@ -3315,6 +3369,7 @@ export interface operations {
                 };
                 content?: never;
             };
+            default: components["responses"]["Problem"];
         };
     };
     listNotifications: {
@@ -3335,6 +3390,7 @@ export interface operations {
                     "application/json": components["schemas"]["Notification"][];
                 };
             };
+            default: components["responses"]["Problem"];
         };
     };
     markNotificationRead: {
@@ -3357,6 +3413,7 @@ export interface operations {
                 };
                 content?: never;
             };
+            default: components["responses"]["Problem"];
         };
     };
     searchAudit: {
@@ -3386,6 +3443,7 @@ export interface operations {
                     "application/json": components["schemas"]["AuditPage"];
                 };
             };
+            default: components["responses"]["Problem"];
         };
     };
     verifyAuditChain: {
@@ -3406,6 +3464,7 @@ export interface operations {
                     "application/json": components["schemas"]["ChainVerification"];
                 };
             };
+            default: components["responses"]["Problem"];
         };
     };
     exportAuditCsv: {
@@ -3429,6 +3488,7 @@ export interface operations {
                     "text/csv": string;
                 };
             };
+            default: components["responses"]["Problem"];
         };
     };
     eventStream: {
@@ -3449,6 +3509,7 @@ export interface operations {
                     "text/event-stream": string;
                 };
             };
+            default: components["responses"]["Problem"];
         };
     };
     authLogin: {
@@ -3470,6 +3531,7 @@ export interface operations {
                 };
                 content?: never;
             };
+            default: components["responses"]["Problem"];
         };
     };
     authCallback: {
@@ -3488,6 +3550,7 @@ export interface operations {
                 };
                 content?: never;
             };
+            default: components["responses"]["Problem"];
         };
     };
     authLogout: {
@@ -3510,6 +3573,7 @@ export interface operations {
                     };
                 };
             };
+            default: components["responses"]["Problem"];
         };
     };
     cancelRequest: {
@@ -3542,6 +3606,7 @@ export interface operations {
             };
             409: components["responses"]["Problem"];
             422: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
         };
     };
     cloneRequest: {
@@ -3566,6 +3631,7 @@ export interface operations {
                     "application/json": components["schemas"]["RequestDetail"];
                 };
             };
+            default: components["responses"]["Problem"];
         };
     };
     closeRequest: {
@@ -3592,6 +3658,7 @@ export interface operations {
                     "application/json": components["schemas"]["RequestDetail"];
                 };
             };
+            default: components["responses"]["Problem"];
         };
     };
     withdrawRevision: {
@@ -3618,6 +3685,7 @@ export interface operations {
                     "application/json": components["schemas"]["RequestDetail"];
                 };
             };
+            default: components["responses"]["Problem"];
         };
     };
     getApproval: {
@@ -3641,6 +3709,7 @@ export interface operations {
                 };
             };
             404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
         };
     };
     openApprovalStep: {
@@ -3665,6 +3734,7 @@ export interface operations {
                     "application/json": components["schemas"]["RequestDetail"];
                 };
             };
+            default: components["responses"]["Problem"];
         };
     };
     delegationCandidates: {
@@ -3687,6 +3757,7 @@ export interface operations {
                     "application/json": components["schemas"]["UserRef"][];
                 };
             };
+            default: components["responses"]["Problem"];
         };
     };
     recordInvoice: {
@@ -3718,6 +3789,7 @@ export interface operations {
                 };
             };
             409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
         };
     };
     markSeen: {
@@ -3740,6 +3812,7 @@ export interface operations {
                 };
                 content?: never;
             };
+            default: components["responses"]["Problem"];
         };
     };
     listReceipts: {
@@ -3762,6 +3835,7 @@ export interface operations {
                     "application/json": Record<string, never>[];
                 };
             };
+            default: components["responses"]["Problem"];
         };
     };
     adminNotifications: {
@@ -3782,6 +3856,7 @@ export interface operations {
                     "application/json": Record<string, never>[];
                 };
             };
+            default: components["responses"]["Problem"];
         };
     };
     runRenewals: {
@@ -3804,6 +3879,7 @@ export interface operations {
                     "application/json": Record<string, never>;
                 };
             };
+            default: components["responses"]["Problem"];
         };
     };
     runEscalations: {
@@ -3826,6 +3902,7 @@ export interface operations {
                     "application/json": Record<string, never>;
                 };
             };
+            default: components["responses"]["Problem"];
         };
     };
     demoTamperAudit: {
@@ -3851,6 +3928,7 @@ export interface operations {
                     };
                 };
             };
+            default: components["responses"]["Problem"];
         };
     };
     demoUntamperAudit: {
@@ -3875,6 +3953,7 @@ export interface operations {
                     };
                 };
             };
+            default: components["responses"]["Problem"];
         };
     };
     livez: {
@@ -3945,6 +4024,7 @@ export interface operations {
                     };
                 };
             };
+            default: components["responses"]["Problem"];
         };
     };
 }

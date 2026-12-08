@@ -116,6 +116,7 @@ func (e *env) do(user, method, path string, body any, hdr map[string]string) res
 	require.NoError(e.t, err)
 	defer res.Body.Close()
 	raw, _ := io.ReadAll(res.Body)
+	e.checkContract(req, res, raw)
 	return resp{Status: res.StatusCode, Header: res.Header, Raw: raw}
 }
 
