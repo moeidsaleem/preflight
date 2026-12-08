@@ -7,6 +7,7 @@ import { useIsMobile } from '@/lib/media'
 import { api } from '@/api'
 import { useMe } from '@/api/hooks'
 import { CommandPalette } from '@/components/command'
+import { NotificationBell } from '@/components/notifications'
 import { Avatar } from '@/components/ui/data'
 import { Wordmark } from '@/components/ui/logo'
 import { Sheet } from '@/components/ui/overlay'
@@ -139,6 +140,7 @@ export function AppShell() {
           </button>
           <div className="ms-auto flex items-center gap-1">
             <button className="grid size-10 place-items-center rounded-sm text-ink-2 hover:bg-accent-wash md:hidden" aria-label="Search" onClick={() => window.dispatchEvent(new Event('pf:palette'))}><Search size={18} strokeWidth={1.5} /></button>
+            <NotificationBell />
             <Popover.Root open={langOpen} onOpenChange={setLangOpen}>
               <Popover.Trigger className="grid size-10 place-items-center rounded-sm text-ink-2 hover:bg-accent-wash md:size-9" aria-label="Language" data-testid="lang-toggle"><Languages size={17} strokeWidth={1.5} /></Popover.Trigger>
               <Popover.Portal><Popover.Content align="end" sideOffset={6} className="z-50 w-40 rounded-md border border-line-strong bg-surface p-1 shadow-[var(--shadow-float)]" role="listbox" aria-label="Language">
@@ -154,6 +156,11 @@ export function AppShell() {
         {!online && (
           <div role="status" className="flex items-center gap-2 border-b border-line bg-warn-wash px-4 py-2 text-[13px] text-warn md:px-8" data-testid="offline-banner">
             <WifiOff size={15} strokeWidth={1.5} /> Offline. {queued > 0 ? <><span className="num rounded-[3px] bg-warn px-1.5 text-[12px] text-bg" data-testid="queued-count">{queued}</span> decision{queued === 1 ? '' : 's'} queued, sent when you are back online.</> : 'Decisions you make are queued and sent when you are back online.'}
+          </div>
+        )}
+        {(me?.delegations_in?.length ?? 0) > 0 && (
+          <div className="flex flex-wrap items-center gap-2 border-b border-line bg-accent-wash px-4 py-2 text-[13px] text-accent md:px-8" role="status" data-testid="covering-banner">
+            You are covering for {me!.delegations_in.map((d) => d.delegator.display_name).join(', ')}. Your decisions on their steps show as "on behalf of" in the audit trail.
           </div>
         )}
         <main id="main" className="min-w-0 flex-1 pb-24 md:pb-0" tabIndex={-1}>

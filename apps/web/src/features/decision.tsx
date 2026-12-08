@@ -135,7 +135,7 @@ export function SlideToApprove({ onComplete, requiresHold, label, disabled, busy
   const text = done ? (busyText ?? 'Approved') : requiresHold ? (holding > 0 ? 'Keep holding' : t('slide.hold')) : (label ?? t('slide.label'))
   return (
     <div ref={track} className={cn('relative h-14 overflow-hidden rounded-sm border bg-surface-2', disabled ? 'opacity-50' : 'border-line-strong')} data-testid="slide-track" data-direction={rtl ? 'rtl' : 'ltr'}>
-      <motion.div className={cn('absolute inset-y-0 bg-accent-wash', rtl ? 'end-0' : 'start-0')} style={{ width: fill }} aria-hidden />
+      <motion.div className="absolute inset-y-0 start-0 bg-accent-wash" style={{ width: fill }} aria-hidden />
       <span className="pointer-events-none absolute inset-0 grid place-items-center text-[14px] font-medium text-ink-2" aria-hidden>{text}</span>
       <motion.div
         role="slider"
@@ -148,7 +148,7 @@ export function SlideToApprove({ onComplete, requiresHold, label, disabled, busy
         aria-valuenow={Math.round(progress * 100)}
         aria-valuetext={done ? 'Approved' : `${Math.round(progress * 100)} percent`}
         aria-disabled={disabled}
-        className={cn('absolute top-0.5 grid h-[52px] w-12 cursor-grab touch-none place-items-center rounded-[3px] bg-accent text-on-accent active:cursor-grabbing', rtl ? 'end-0.5' : 'start-0.5')}
+        className={cn('absolute start-0.5 top-0.5 grid h-[52px] w-12 cursor-grab touch-none place-items-center rounded-[3px] bg-accent text-on-accent active:cursor-grabbing')}
         style={{ x }}
         drag={disabled || done ? false : 'x'}
         dragConstraints={rtl ? { left: -max, right: 0 } : { left: 0, right: max }}

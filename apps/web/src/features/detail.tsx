@@ -273,13 +273,15 @@ function ReviseDialog({ d, open, onOpenChange, locked }: { d: RequestDetail; ope
 
 function PayDialog({ d, open, onOpenChange, onPaid }: { d: RequestDetail; open: boolean; onOpenChange: (o: boolean) => void; onPaid: () => void }) {
   const [ref, setRef] = useState('')
-  const act = useAction(async (_: void, key) => api.pay(d.id, { invoice_ref: ref.trim(), paid_amount: d.amount }, { key, version: d.version }), {
+  const [paid, setPaid] = useState(String(fromMinor(d.amount.amount_minor, d.amount.currency)))
+  const paidMinor = toMinor(Number(paid.replace(/,/g, '')) || 0, d.amount.currency)
+  const act = useAction(async (_: void, key) => api.pay(d.id, { invoice_ref: ref.trim(), paid_amount: { amount_minor: paidMinor, currency: d.amount.currency } }, { key, version: d.version }), {
     onSuccess: () => { toast({ kind: 'ok', title: `Payment recorded for ${d.number}` }); onOpenChange(false); onPaid() }, onError: (e) => toast({ kind: 'error', title: 'Could not record payment', body: problemText(e) }),
   })
   return (
-    <Dialog open={open} onOpenChange={onOpenChange} title="Mark as paid" description="Record the supplier invoice reference. The payer cannot be the requester." footer={<><Button variant="secondary" onClick={() => onOpenChange(false)}>Cancel</Button><Button disabled={!ref.trim()} loading={act.isPending} onClick={() => act.run()} data-testid="mark-paid-confirm">Record payment</Button></>}>
+    <Dialog open={open} onOpenChange={onOpenChange} title="Mark as paid" description="Record the supplier invoice reference. The payer cannot be the requester." footer={<><Button variant="secondary" onClick={() => onOpenChange(false)}>Cancel</Button><Button disabled={!ref.trim() || paidMinor <= 0} loading={act.isPending} onClick={() => act.run()} data-testid="mark-paid-confirm">Record payment</Button></>}>
       <Field label="Invoice reference" htmlFor="pay-ref"><Input id="pay-ref" data-testid="invoice-ref" value={ref} onChange={(e) => setRef(e.target.value)} placeholder="For example INV-2026-0412" autoFocus /></Field>
-      <p className="mt-3 text-[13px] text-muted">Paying <span className="num">{d.amount.currency} {formatNumber(d.amount.amount_minor, d.amount.currency)}</span> to {d.vendor}.</p>
+      <Field label={`Amount paid (${d.amount.currency})`} htmlFor="pay-amt" className="mt-3" hint={paidMinor !== d.amount.amount_minor ? `Differs from the approved ${d.amount.currency} ${formatNumber(d.amount.amount_minor, d.amount.currency)}. The difference is recorded.` : `Approved amount, paid to ${d.vendor}.`}><Input id="pay-amt" inputMode="decimal" className="num" value={paid} onChange={(e) => setPaid(e.target.value)} /></Field>
     </Dialog>
   )
 }

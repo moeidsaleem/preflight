@@ -1,5 +1,6 @@
 import { api, ApiError } from '@/api'
 import type { QueryClient } from '@tanstack/react-query'
+import { toast } from '@/components/ui/toast'
 
 export type QueuedAction =
   | { kind: 'approve'; stepId: string; key: string; version: number; revisionHash?: string; label: string; confirmHold?: boolean; sendAt: number }
@@ -45,7 +46,8 @@ export async function flushQueue(qc: QueryClient): Promise<number> {
         sent++
       } catch (e) {
         if (isNetworkError(e)) break
-        // A definite server answer (stale, forbidden, already decided): drop it, the inbox refresh shows the truth.
+        // A definite server answer (stale, forbidden, already decided): drop it and say so; the refresh shows the truth.
+        if (e instanceof ApiError) toast({ kind: 'error', title: `${a.label} was not recorded`, body: e.type === 'stale_revision' ? 'It changed after you opened it. Review the new version and decide again.' : e.detail, duration: 8000 })
       }
       write(readQueue().filter((x) => x.key !== a.key))
     }
