@@ -929,7 +929,17 @@ components:
       required: [confidence, fields]
       properties:
         model: { type: string }
+        kind: { type: string, enum: [quote, invoice, other] }
         confidence: { type: number, minimum: 0, maximum: 1 }
+        needs_review: { type: boolean, description: a person must check the prefill before relying on it }
+        demo: { type: boolean, description: produced by the mock extractor, not a model }
+        file_sha256: { type: string }
+        flags:
+          type: array
+          items:
+            type: object
+            required: [code, message]
+            properties: { code: { type: string }, field: { type: string }, message: { type: string } }
         fields:
           type: object
           properties:
@@ -938,6 +948,8 @@ components:
             invoice_number: { $ref: '#/components/schemas/ExtractedString' }
             issue_date: { $ref: '#/components/schemas/ExtractedString' }
             due_date: { $ref: '#/components/schemas/ExtractedString' }
+            po_reference: { $ref: '#/components/schemas/ExtractedString' }
+            valid_until: { $ref: '#/components/schemas/ExtractedString' }
             term_months: { type: object, properties: { value: { type: integer }, confidence: { type: number } } }
         line_items:
           type: array
