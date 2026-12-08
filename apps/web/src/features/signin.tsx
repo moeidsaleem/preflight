@@ -10,7 +10,7 @@ const lines = ['Request before you spend.', 'Approve from your phone.', 'Every d
 export default function SignIn() {
   const { t, lang, setLang } = useI18n()
   return (
-    <div className="grid min-h-dvh bg-bg md:grid-cols-2">
+    <main className="grid min-h-dvh bg-bg md:grid-cols-2">
       <section className="relative flex flex-col justify-between border-line px-6 py-6 md:border-e md:px-12 md:py-10">
         <div className="flex items-center justify-between">
           <Wordmark />
@@ -41,7 +41,7 @@ export default function SignIn() {
         </div>
         <RailArt />
       </section>
-    </div>
+    </main>
   )
 }
 

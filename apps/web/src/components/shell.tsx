@@ -1,6 +1,6 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { Link, Outlet, useNavigate, useRouterState } from '@tanstack/react-router'
-import { BarChart3, CircleDollarSign, FolderKanban, History, Inbox, Home, Languages, LayoutGrid, ListChecks, Menu, Moon, Plus, Search, Settings2, Shield, Sun, UserRoundCog, WifiOff, LogOut } from 'lucide-react'
+import { BarChart3, CircleDollarSign, CircleUserRound, FolderKanban, History, Inbox, Home, Languages, LayoutGrid, ListChecks, Menu, Moon, Plus, Search, Settings2, Shield, Sun, UserRoundCog, WifiOff, LogOut } from 'lucide-react'
 import * as Popover from '@radix-ui/react-popover'
 import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
 import { useIsMobile } from '@/lib/media'
@@ -158,6 +158,7 @@ export function AppShell() {
               </Popover.Content></Popover.Portal>
             </Popover.Root>
             <button className="grid size-10 place-items-center rounded-sm text-ink-2 hover:bg-accent-wash md:size-9" aria-label={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'} data-testid="theme-toggle" onClick={toggle}>{theme === 'dark' ? <Sun size={17} strokeWidth={1.5} /> : <Moon size={17} strokeWidth={1.5} />}</button>
+            {mobile && <button className="ms-0.5 grid size-10 place-items-center rounded-sm hover:bg-accent-wash" aria-label={`Account menu, ${me?.user.display_name ?? ''}`} data-testid="user-menu" onClick={() => setMenu(true)}><CircleUserRound size={22} strokeWidth={1.5} /></button>}
             <button className="ms-1 hidden h-9 items-center gap-2 rounded-sm px-2 text-[13px] text-ink-2 hover:bg-accent-wash md:flex" data-testid={mobile ? undefined : 'signout'} onClick={() => api.signOut()}><LogOut size={15} strokeWidth={1.5} />{t('nav.signout')}</button>
           </div>
         </header>
@@ -195,7 +196,7 @@ export function AppShell() {
         <div className="flex flex-col gap-0.5">
           {[...main.slice(4), ...more].map((n) => link(n, 'h-11'))}
           <button className="flex h-11 items-center gap-3 rounded-sm px-3 text-[14px] text-ink-2 hover:bg-accent-wash" data-testid={mobile ? 'signout' : undefined} onClick={() => api.signOut()}><LogOut size={17} strokeWidth={1.5} />{t('nav.signout')}</button>
-          <div className="mt-2 flex items-center gap-3 border-t border-line px-3 pt-3 text-[13px] text-muted" data-testid={mobile ? 'user-menu' : undefined}><LayoutGrid size={14} />Signed in as {me?.user.display_name}</div>
+          <div className="mt-2 flex items-center gap-3 border-t border-line px-3 pt-3 text-[13px] text-muted"><LayoutGrid size={14} />Signed in as {me?.user.display_name}</div>
         </div>
       </Sheet>
       <CommandPalette helpOpen={help} setHelpOpen={setHelp} />
