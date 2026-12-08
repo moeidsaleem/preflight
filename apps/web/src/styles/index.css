@@ -1,8 +1,6 @@
 @import 'tailwindcss';
 @import '@preflight/tokens/tokens.css';
 
-/* Stable URL so index.html can preload the one font the first paint needs. Same face as the tokens package. */
-@font-face { font-family: 'Switzer'; src: url('/fonts/Switzer-Variable.woff2') format('woff2'); font-weight: 100 900; font-display: swap; }
 
 @theme inline {
   --color-bg: var(--bg);
