@@ -75,6 +75,11 @@ export function AppShell() {
     if (navigator.onLine && readQueue().length) up()
     return () => { window.removeEventListener('online', up); window.removeEventListener('offline', down) }
   }, [qc])
+  useEffect(() => {
+    // Anything still queued (undo window not over yet when the connection came back, or a send that failed) goes out on a short tick.
+    const id = window.setInterval(() => { if (navigator.onLine && readQueue().length) void flushQueue(qc).then((n) => { if (n) toast({ kind: 'ok', title: `${n} queued ${n === 1 ? 'decision' : 'decisions'} sent` }) }) }, 2000)
+    return () => window.clearInterval(id)
+  }, [qc])
   useEffect(() => { setMenu(false) }, [path])
   const first = useRef(true)
   useEffect(() => {

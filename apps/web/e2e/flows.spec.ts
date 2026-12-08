@@ -175,7 +175,7 @@ test.describe('4, 7, 10. deciding', () => {
     const hold = page.getByTestId('hold-button')
     await hold.hover(); await page.mouse.down(); await page.waitForTimeout(1100); await page.mouse.up()
     await expect(page.getByTestId('queued-count')).toHaveText('1')
-    await context.setOffline(false)
+    await context.setOffline(false)  // back online inside the undo window: the queue still goes out once the window closes
     await expect(page.getByTestId('offline-banner')).toHaveCount(0)
     await expect.poll(async () => page.evaluate(() => JSON.parse(localStorage.getItem('pf-offline-queue') ?? '[]').length), { timeout: 15000 }).toBe(0)
   })
