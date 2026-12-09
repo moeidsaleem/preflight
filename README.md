@@ -1,9 +1,32 @@
 # Preflight
 
-Spend approvals for Orvane Group: request before you spend, approve on your phone, audit in January.
-Go (Fiber v3) API + React web in one binary, Postgres, NATS JetStream outbox, OIDC (Keycloak demo, Entra in production), SCIM, MCP server, AI quote and invoice reading.
+Spend approvals for Orvane Group (a fictional commodities company, ~120 people, Dubai HQ and sites across Central and East Africa): request before you spend, approve on your phone, audit in January. Go (Fiber v3) API and React web in one binary, Postgres, NATS JetStream outbox, OIDC single sign-on, SCIM, an MCP server and AI quote and invoice reading.
 
-Status: under construction. See `docs/BUILD.md`, `docs/inputs/`, `packages/contract/`.
+## Try it
+
+| What | Link |
+|---|---|
+| App (reviewer demo environment) | https://preflight.atrix.dev |
+| Documentation | https://preflight.atrix.dev/docs |
+| Reviewer demo guide (a 10-minute tour, people and what to try as each) | [docs/demo.md](docs/demo.md) |
+| Demo inbox (every email Preflight sends; credentials in the demo guide) | https://mail.preflight.atrix.dev |
+| Grafana (read-only dashboards: RED, approval times, queue lag) | https://grafana.preflight.atrix.dev |
+| One-page note: what was built, assumed, left out and why, what next | [docs/note.md](docs/note.md) |
+| Requirements traceability | [docs/traceability.md](docs/traceability.md) |
+
+**Signing in.** Preflight has no password of its own. Open the app, pick a person in the switcher and you land on the company sign-in (Keycloak here, standing in for Microsoft Entra). Every demo password is `preflight`.
+
+| Role | Sign in as | Try |
+|---|---|---|
+| Requester | `leila.haddad` | raise an IT request with a quote; watch the Approval Rail |
+| Line manager | `amara.okafor` | approve on a phone-size screen with slide-to-approve |
+| IT approver | `daniel.reyes` | reviews every IT request, any amount |
+| COO | `nadia.frost` | approves large commitments; delegation to Omar while away |
+| Finance | `tom.becker` | approved, invoiced and paid pipeline; mark paid with invoice reference |
+| Admin | `karim.saleh` | policy versions and thresholds, categories, users, SCIM, dead letters |
+| Auditor | `elena.petrova` | search the audit log, verify the hash chain, export CSV |
+
+The full list of about 120 people is in [docs/demo-users.csv](docs/demo-users.csv). All data is invented.
 
 ## Run it
 
