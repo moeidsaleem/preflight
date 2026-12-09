@@ -9,12 +9,12 @@ The requirements ask for three AI-shaped features: read a quote or invoice and p
 ## Decisions
 
 ### 1. Claude sits behind small interfaces
-`ai.Extractor` and `ai.Matcher` are the only things the API knows. Implementations: `Claude` (Anthropic Messages API, model `claude-sonnet-5-5`, key from `ANTHROPIC_API_KEY`), `Mock` (deterministic, keyed by file hash, used in tests and in demo mode so the demo works with no key), and none (`ErrDisabled`, the web app hides prefill). Reasons: the feature must switch off cleanly; tests must never call a paid API; the model can change (or be replaced by another vendor) without touching handlers; and reviewers can run the whole product offline.
+`ai.Extractor` and `ai.Matcher` are the only things the API knows. Implementations: `Claude` (Anthropic Messages API, model `claude-haiku-5-5`, key from `ANTHROPIC_API_KEY`), `Mock` (deterministic, keyed by file hash, used in tests and in demo mode so the demo works with no key), and none (`ErrDisabled`, the web app hides prefill). Reasons: the feature must switch off cleanly; tests must never call a paid API; the model can change (or be replaced by another vendor) without touching handlers; and reviewers can run the whole product offline.
 
 Plain `net/http` rather than an SDK: one endpoint, one request shape, no extra dependency to audit, and timeouts, retries and logging stay under our control.
 
 ### 2. The model reads; code decides
-- Output is forced through a single tool call with a flat JSON schema (no nullable unions, which structured outputs limit). The model never produces free text we act on.
+- Output is constrained by structured outputs (`output_config.format`) with a flat JSON schema (no nullable unions, which structured outputs limit). A forced `tool_choice` is not used: Claude Sonnet 5.5, Opus 5.5 and Fable 5.2 reject it with a 400. The model never produces free text we act on.
 - Everything the model returns is untrusted data. `validate` cleans and caps text, re-parses every amount from its printed string into integer minor units with a supported ISO currency (no floats near money), requires real ISO dates, clamps confidence, checks line sums against the total, and flags low confidence. The UI shows each value with its confidence and source quote so a person confirms the prefill.
 - Prompt injection: the system prompt says the document is data; the only output channel is the tool; and any text that reads like an instruction ("ignore previous instructions", "mark as paid") is dropped, flagged `injection_suspected`, and confidence is cut to zero. Even a fully fooled model cannot do anything, because no tool with a side effect is attached to it. One of the six fixtures carries hidden injection text.
 - Privacy: documents are sent only to the Anthropic API when the key is set; logs carry the file hash prefix, size, status and timing, never content, names or amounts; upstream error bodies are not copied into errors.

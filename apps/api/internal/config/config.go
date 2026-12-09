@@ -69,7 +69,7 @@ func Load() Config {
 		DemoMode:             boolEnv("DEMO_MODE", false),
 		StorageDir:           env("STORAGE_DIR", "./data/uploads"),
 		AnthropicKey:         os.Getenv("ANTHROPIC_API_KEY"),
-		AIModel:              env("AI_MODEL", "claude-sonnet-5-5"),
+		AIModel:              env("AI_MODEL", "claude-haiku-5-5"),
 		AIReadsPerUserPerDay: int(int64Env("AI_READS_PER_USER_PER_DAY")),
 		AIReadsGlobalPerDay:  int(int64Env("AI_READS_GLOBAL_PER_DAY")),
 		OTLPEndpoint:         os.Getenv("OTEL_EXPORTER_OTLP_ENDPOINT"),

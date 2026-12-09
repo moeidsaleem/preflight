@@ -28,7 +28,7 @@ func NewService(ex Extractor, m Matcher, log *slog.Logger) *Service {
 	return &Service{ex: ex, m: m, log: log}
 }
 
-// NewServiceFromEnv: ANTHROPIC_API_KEY set -> live Claude (AI_MODEL, default claude-sonnet-5-5);
+// NewServiceFromEnv: ANTHROPIC_API_KEY set -> live Claude (AI_MODEL, default claude-haiku-5-5);
 // no key and demoMode -> deterministic Mock (results carry demo=true); otherwise disabled.
 func NewServiceFromEnv(getenv func(string) string, demoMode bool, log *slog.Logger) *Service {
 	if getenv == nil {

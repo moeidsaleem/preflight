@@ -102,7 +102,7 @@ Each worker appends under its own heading at the bottom. Product decisions come 
 
 ## ai
 
-- **Model and transport.** Quote and invoice reading uses `claude-sonnet-5-5` through the Messages API with plain `net/http` and a forced tool call (flat JSON schema). The model id can be overridden with `AI_MODEL`.
+- **Model and transport.** Quote and invoice reading uses `claude-haiku-5-5` through the Messages API with plain `net/http` and structured output (`output_config.format`, flat JSON schema; no forced `tool_choice`). The model id can be overridden with `AI_MODEL`.
 - **Feature switch.** `ANTHROPIC_API_KEY` set means live reading. No key and `DEMO_MODE=true` means a deterministic sample reading (`demo: true`, the UI says so) so the demo works offline. No key and not demo means the feature is off (`503` on `/extract`, prefill hidden).
 - **Nothing the model says is trusted.** Amounts are re-parsed into integer minor units, dates must be real, text that reads like an instruction is dropped and flagged, and a person confirms the prefill. Documents are limited to 10 MB and the type is taken from the bytes.
 - **Matching tolerance.** An invoice within 5 percent of the approved amount in the same currency scores as an amount match (separate from the revision tolerance, which is policy). A different currency is never compared without the locked rate, so it only ever reaches "review".
