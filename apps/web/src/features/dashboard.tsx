@@ -57,7 +57,7 @@ export default function Dashboard() {
             {isLoading ? <Skeleton className="h-40" /> : (data?.breakdown.length ?? 0) === 0 ? <EmptyState title="No spend in this view" /> : (
               <ul className="space-y-3">
                 {data!.breakdown.slice(0, 8).map((r) => (
-                  <li key={r.key}><div className="mb-1 flex justify-between text-[13px]"><span className="truncate">{r.label}</span><span className="num text-muted">USD {formatUsd(r.total_usd_minor)}</span></div><div className="h-2 rounded-[1px] bg-line"><div className="h-full rounded-[1px] bg-accent transition-[width] duration-300" style={{ width: `${(r.total_usd_minor / maxRow) * 100}%` }} /></div></li>
+                  <li key={r.key}><div className="mb-1 flex justify-between text-[13px]"><span className="truncate">{r.label}</span><span className="num text-muted">USD {formatUsd(r.total_usd_minor)}</span></div><div className="h-2 rounded-[1px] bg-line"><div className="h-full rounded-[1px] bg-accent transition-[width] duration-200" style={{ width: `${(r.total_usd_minor / maxRow) * 100}%` }} /></div></li>
                 ))}
               </ul>
             )}
