@@ -20,9 +20,10 @@ import (
 var pdfBytes = []byte("%PDF-1.4\n1 0 obj<<>>endobj\ntrailer<<>>\n%%EOF")
 
 func toolReply(input any) string {
+	j, _ := json.Marshal(input)
 	b, _ := json.Marshal(map[string]any{
-		"stop_reason": "tool_use",
-		"content":     []any{map[string]any{"type": "text", "text": "ok"}, map[string]any{"type": "tool_use", "name": toolName, "input": input}},
+		"stop_reason": "end_turn",
+		"content":     []any{map[string]any{"type": "text", "text": string(j)}},
 	})
 	return string(b)
 }
@@ -99,12 +100,20 @@ func TestClaudeSuccessAndRequestShape(t *testing.T) {
 	if err := json.Unmarshal(s.last, &req); err != nil {
 		t.Fatal(err)
 	}
-	if req["model"] != "claude-sonnet-5-5" || !strings.Contains(req["system"].(string), "untrusted DATA") {
+	if req["model"] != "claude-haiku-5-5" || !strings.Contains(req["system"].(string), "untrusted DATA") {
 		t.Fatalf("request %v", req["model"])
 	}
-	tc := req["tool_choice"].(map[string]any)
-	if tc["type"] != "tool" || tc["name"] != toolName {
-		t.Fatalf("tool_choice %v", tc)
+	if _, ok := req["tool_choice"]; ok {
+		t.Fatalf("tool_choice must not be sent (rejected by sonnet-5-5, opus-5-5, fable-5-2): %v", req["tool_choice"])
+	}
+	if _, ok := req["tools"]; ok {
+		t.Fatalf("no tools expected, got %v", req["tools"])
+	}
+	oc, _ := req["output_config"].(map[string]any)
+	f, _ := oc["format"].(map[string]any)
+	sch, _ := f["schema"].(map[string]any)
+	if f["type"] != "json_schema" || sch["type"] != "object" || sch["additionalProperties"] != false || len(sch["required"].([]any)) == 0 {
+		t.Fatalf("output_config.format %v", f)
 	}
 	blk := req["messages"].([]any)[0].(map[string]any)["content"].([]any)[0].(map[string]any)
 	if blk["type"] != "document" || blk["source"].(map[string]any)["media_type"] != "application/pdf" {
@@ -132,8 +141,8 @@ func TestClaudeImageBlock(t *testing.T) {
 func TestClaudeMalformedOutput(t *testing.T) {
 	for name, body := range map[string]string{
 		"input is a string": toolReply("not an object"),
-		"no tool block":     `{"stop_reason":"end_turn","content":[{"type":"text","text":"I cannot"}]}`,
-		"refusal":           `{"stop_reason":"refusal","content":[]}`,
+		"no json in text":   `{"stop_reason":"end_turn","content":[{"type":"text","text":"I cannot"}]}`,
+		"truncated":         `{"stop_reason":"max_tokens","content":[{"type":"text","text":"{\"kind\":\"inv"}]}`,
 		"not json at all":   `<html>bad gateway</html>`,
 		"wrong field types": toolReply(map[string]any{"supplier": "flat string", "lines": "x"}),
 	} {
@@ -143,10 +152,40 @@ func TestClaudeMalformedOutput(t *testing.T) {
 			if !errors.Is(err, ErrBadOutput) {
 				t.Fatalf("want ErrBadOutput, got %v", err)
 			}
-			if s.calls.Load() != 1 {
-				t.Fatalf("bad output must not be retried, calls=%d", s.calls.Load())
+			if s.calls.Load() != 2 {
+				t.Fatalf("invalid output gets exactly one retry, calls=%d", s.calls.Load())
 			}
 		})
+	}
+}
+
+func TestClaudeRefusalNotRetried(t *testing.T) {
+	s := newSrv(t, reply(200, `{"stop_reason":"refusal","content":[]}`))
+	_, err := client(s, nil).Extract(context.Background(), pdfBytes, "", "")
+	if !errors.Is(err, ErrBadOutput) || s.calls.Load() != 1 {
+		t.Fatalf("err=%v calls=%d", err, s.calls.Load())
+	}
+}
+
+func TestClaudeInvalidThenValidRetriesOnce(t *testing.T) {
+	s := newSrv(t, func(n int, w http.ResponseWriter) {
+		if n == 1 {
+			reply(200, `{"stop_reason":"end_turn","content":[{"type":"text","text":"sorry"}]}`)(n, w)
+			return
+		}
+		reply(200, toolReply(goodInput()))(n, w)
+	})
+	if _, err := client(s, nil).Extract(context.Background(), pdfBytes, "", ""); err != nil {
+		t.Fatal(err)
+	}
+	if s.calls.Load() != 2 {
+		t.Fatalf("calls=%d", s.calls.Load())
+	}
+}
+
+func TestDefaultModel(t *testing.T) {
+	if DefaultModel != "claude-haiku-5-5" {
+		t.Fatalf("DefaultModel %q", DefaultModel)
 	}
 }
 

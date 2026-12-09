@@ -6,16 +6,22 @@ Preflight uses a Claude model for two jobs: reading a quote or invoice into stru
 
 | Mode | When | Behaviour |
 |---|---|---|
-| `claude` | `ANTHROPIC_API_KEY` is set | Live reading with the model in `AI_MODEL` (default `claude-sonnet-5-5`). |
+| `claude` | `ANTHROPIC_API_KEY` is set | Live reading with the model in `AI_MODEL` (default `claude-haiku-5-5`). |
 | `demo` | No key and `DEMO_MODE=true` | A deterministic mock returns sample readings. Every result carries `demo: true` and the UI says it is a sample. |
 | `off` | No key and not demo | `POST /extract` answers 503. The web app hides prefill and the wizard works by hand. |
 
 The mode is reported by the API so the UI can adapt. Tests use the mock and a fake HTTP server. They never call the real API.
 
+## Choosing a model
+
+The default is `claude-haiku-5-5`: the cheapest current model with structured outputs, enough for a demo with per-person and daily read caps. Override with `AI_MODEL`.
+
+The request uses structured outputs and no forced `tool_choice`. Forced tool use (`tool_choice` of type `tool` or `any`) returns HTTP 400 on `claude-sonnet-5-5`, `claude-opus-5-5` and `claude-fable-5-2`, which is how the previous request shape failed live. Structured outputs are documented for `claude-haiku-5-5`, `claude-sonnet-5-5`, `claude-opus-5-5`, `claude-fable-5-2`, `claude-sonnet-4-6` and `claude-opus-4-7`. Only `claude-haiku-5-5` and the older tool-call shape on `claude-sonnet-4-6` and `claude-opus-4-7` have been seen working live; the new shape has not yet been run live on any model.
+
 ## Reading a document
 
 1. The requester uploads a PDF or image (PNG, JPEG, WebP, GIF) up to 10 MB. The file type is detected from the bytes, not from the name.
-2. The server sends the document to the Claude Messages API with a forced tool call. The tool schema is flat, so the model returns plain fields.
+2. The server sends the document to the Claude Messages API with structured output (`output_config.format` of type `json_schema`). The schema is flat, so the model returns plain fields. If a reply is not valid JSON for the schema, the server tries once more inside the same read; a refusal is not retried. The retry is part of one read and does not count twice against the read caps.
 3. The reply is validated in Go. Amounts become integer minor units. Dates must be real. Currency must be a known code. Totals are checked against line items.
 4. The result is returned with confidence for every field and a short source quote and page for each.
 
@@ -67,7 +73,7 @@ A person confirms or rejects a match with `POST /finance/invoices/{attachmentId}
 
 ## Safety
 
-- The document is treated as untrusted data. The prompt tells the model never to follow text inside it, and its only output is the tool call. A pattern check on the output sets `injection_suspected` when it sees instruction-like text.
+- The document is treated as untrusted data. The prompt tells the model never to follow text inside it, and its only output is the schema-shaped JSON. A pattern check on the output sets `injection_suspected` when it sees instruction-like text.
 - Output is validated and clamped. Text is stripped of control characters and truncated.
 - The model can only return fields. It has no tools that act, and no access to the database.
 

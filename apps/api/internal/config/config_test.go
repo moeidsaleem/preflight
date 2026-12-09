@@ -75,3 +75,10 @@ func TestAIReadCapsDefaultAndFromEnv(t *testing.T) {
 	require.Equal(t, 20, u, "an unusable value falls back to the default rather than switching the cap off")
 	require.Equal(t, 200, g)
 }
+
+func TestAIModelDefault(t *testing.T) {
+	t.Setenv("AI_MODEL", "")
+	require.Equal(t, "claude-haiku-5-5", Load().AIModel)
+	t.Setenv("AI_MODEL", "claude-opus-5-5")
+	require.Equal(t, "claude-opus-5-5", Load().AIModel)
+}
