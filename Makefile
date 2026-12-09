@@ -10,7 +10,10 @@ TAG   ?= dev
 GOTC ?= go1.26.11
 GOLANGCI ?= github.com/golangci/golangci-lint/v2/cmd/golangci-lint@latest
 
-.PHONY: docs help dev infra down logs reset seed realm dashboards gen test test-api test-web e2e e2e-mobile build image lint vet vuln sbom lighthouse handoff compose-check
+.PHONY: docs help dev infra down logs reset seed realm dashboards gen test test-api test-web e2e e2e-mobile build image lint vet vuln sbom lighthouse handoff compose-check infra-check
+
+infra-check: ## guards for the deploy hardening (caddy block, brute force, mailpit auth, SHA-only tags, frozen lockfiles)
+	node --test scripts/infra-check.test.mjs
 
 help: ## list targets
 	@grep -E '^[a-z0-9-]+:.*##' $(MAKEFILE_LIST) | sed 's/:.*## /\t/' | column -t -s $$'\t'
@@ -60,7 +63,7 @@ e2e-mobile: ## Playwright, 390px project only
 	BASE_URL=$(BASE_URL) pnpm --filter @preflight/e2e test --project=mobile
 
 docs: ## build the docs site (Astro/Starlight) into apps/docs/dist (the image builds its own copy)
-	cd apps/docs && pnpm install --frozen-lockfile=false --ignore-workspace && pnpm build
+	cd apps/docs && pnpm install --frozen-lockfile --ignore-workspace && pnpm build
 
 build: docs ## docs, web, the Go binary, then the container image
 	pnpm -r --if-present run build
@@ -78,7 +81,7 @@ vet:
 	cd apps/api && go vet ./...
 
 vuln: ## govulncheck
-	cd apps/api && GOTOOLCHAIN=$(GOTC) go run golang.org/x/vuln/cmd/govulncheck@latest ./...
+	cd apps/api && GOTOOLCHAIN=$(GOTC) go run golang.org/x/vuln/cmd/govulncheck@v1.1.4 ./...
 
 sbom: ## SPDX SBOM of the image into dist/sbom/ (syft, via container)
 	mkdir -p dist/sbom

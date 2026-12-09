@@ -14,11 +14,14 @@ preflight.atrix.dev {
 }
 
 auth.preflight.atrix.dev {
+	# The admin console and master realm are never public; reach them through an SSH tunnel to preflight-keycloak:8080.
+	@admin path /admin /admin/* /realms/master /realms/master/*
+	respond @admin 404
 	reverse_proxy preflight-keycloak:8080   # KC_PROXY_HEADERS=xforwarded; Caddy sets X-Forwarded-*
 }
 
 mail.preflight.atrix.dev {
-	reverse_proxy preflight-mailpit:8025    # Mailpit UI + websocket for live inbox
+	reverse_proxy preflight-mailpit:8025    # Mailpit UI + websocket; basic auth is enforced by Mailpit itself (MP_UI_AUTH)
 }
 
 grafana.preflight.atrix.dev {

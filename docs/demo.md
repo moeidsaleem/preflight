@@ -5,7 +5,7 @@ A 10-minute script that shows every requirement. Each step says who to sign in a
 ## Before you start
 
 - App: https://preflight.atrix.dev
-- Email inbox (Mailpit, every email lands here): https://mail.preflight.atrix.dev
+- Email inbox (Mailpit, every email lands here): https://mail.preflight.atrix.dev. It asks for a login (basic auth); the reviewer credentials are `MAILPIT_BASIC_AUTH` from the deployment `.env`, handed over with the link.
 - Grafana, read-only: https://grafana.preflight.atrix.dev
 - Docs: https://preflight.atrix.dev/docs
 - All demo passwords are `preflight`. The sign-in page has a person switcher, so you do not need to type anything. The full list is in [Demo users](DEMO-USERS.md).

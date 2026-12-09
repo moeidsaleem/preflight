@@ -49,8 +49,8 @@ From `deploy/.env.example`.
 | `TEAMS_WEBHOOK_URL` |  | Teams incoming-webhook URL; empty = payload is only shown in the demo UI |
 | `ANTHROPIC_API_KEY` |  | AI quote/invoice reading; empty = feature switches off cleanly |
 | `AI_MODEL` | `claude-sonnet-5-5` |  |
-| `PREFLIGHT_IMAGE` | `preflight-app` | --- Image selection (scripts/deploy.sh sets these) --- |
-| `PREFLIGHT_TAG` | `latest` |  |
+| `PREFLIGHT_IMAGE` | `preflight-app` | --- Image selection --- |
+| `PREFLIGHT_TAG` |  | REQUIRED, no default: the commit SHA printed by scripts/deploy.sh (images are never tagged latest) |
 | `LGTM_TAG` | `0.8.1` |  |
 <!-- env-table:end -->
 

@@ -122,6 +122,8 @@ services:
       MP_DATABASE: /data/mailpit.db
       MP_SMTP_AUTH_ACCEPT_ANY: "1"
       MP_SMTP_AUTH_ALLOW_INSECURE: "1"
+      # Basic auth on the web UI and API only; SMTP (1025) stays open to the internal network.
+      MP_UI_AUTH: ${MAILPIT_BASIC_AUTH:?set user:password in /opt/preflight/.env}
     volumes:
       - mailpitdata:/data
     healthcheck:
@@ -167,7 +169,7 @@ services:
     logging: *logging
 
   app:
-    image: ${PREFLIGHT_IMAGE:-preflight-app}:${PREFLIGHT_TAG:-latest}
+    image: ${PREFLIGHT_IMAGE:-preflight-app}:${PREFLIGHT_TAG:?set to the commit SHA of the loaded image}
     container_name: preflight-app
     restart: unless-stopped
     mem_limit: 256m

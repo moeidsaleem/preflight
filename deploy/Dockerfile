@@ -14,7 +14,7 @@ ARG PNPM_VERSION
 WORKDIR /src
 RUN corepack enable && corepack prepare pnpm@${PNPM_VERSION} --activate
 COPY apps/docs/package.json apps/docs/pnpm-lock.yaml* apps/docs/
-RUN --mount=type=cache,target=/root/.local/share/pnpm/store cd apps/docs && pnpm install --frozen-lockfile=false --ignore-workspace
+RUN --mount=type=cache,target=/root/.local/share/pnpm/store cd apps/docs && pnpm install --frozen-lockfile --ignore-workspace
 COPY docs docs
 COPY packages packages
 COPY apps/docs apps/docs
@@ -31,7 +31,7 @@ RUN --mount=type=bind,source=apps,target=/mnt/apps \
     --mount=type=cache,target=/root/.local/share/pnpm/store \
     mkdir -p apps/web; \
     if [ -f /mnt/apps/web/package.json ]; then \
-      cp -r /mnt/apps/web/. apps/web/ && pnpm install --frozen-lockfile=false --filter "@preflight/web..." && pnpm --filter "@preflight/web" build; \
+      cp -r /mnt/apps/web/. apps/web/ && pnpm install --frozen-lockfile --filter "@preflight/web..." && pnpm --filter "@preflight/web" build; \
     else mkdir -p apps/web/dist; fi
 
 # ---------- api ----------
@@ -45,7 +45,7 @@ ARG WEB_EMBED_DIR=apps/api/internal/webdist/dist
 WORKDIR /src
 ENV CGO_ENABLED=0 GOFLAGS=-trimpath GOOS=${TARGETOS} GOARCH=${TARGETARCH}
 COPY apps/api/go.mod apps/api/go.sum* apps/api/
-RUN --mount=type=cache,target=/go/pkg/mod cd apps/api && go mod download
+RUN --mount=type=cache,target=/go/pkg/mod cd apps/api && go mod download && go mod verify
 COPY apps/api apps/api
 COPY --from=js /src/apps/web/dist ${WEB_EMBED_DIR}
 RUN --mount=type=cache,target=/go/pkg/mod --mount=type=cache,target=/root/.cache/go-build \
