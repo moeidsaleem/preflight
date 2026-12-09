@@ -1460,13 +1460,27 @@ export interface components {
             kind?: "original" | "edit" | "decrease" | "within_tolerance" | "above_tolerance";
             /** @enum {string} */
             status?: "current" | "pending_ack" | "pending_approval" | "superseded" | "rejected" | "withdrawn";
-            /** @description change against the approved total in basis points */
+            /** @description change in basis points against the last revision the approval steps approved (tolerance is cumulative) */
             delta_bps?: number | null;
             /** @description an increase within tolerance waits for Finance */
             ack_required?: boolean;
             /** Format: date-time */
             ack_at?: string | null;
             ack_by?: components["schemas"]["UserRef"] | null;
+            /** @description Exchange rate on the day this revision was approved. fx_rate stays the rate locked at submission, and routing and totals use it. */
+            approval_fx_rate?: string | null;
+            /**
+             * Format: int64
+             * @description amount at approval_fx_rate
+             */
+            approval_amount_usd_minor?: number | null;
+            /**
+             * Format: int64
+             * @description total commitment at approval_fx_rate
+             */
+            approval_total_usd_minor?: number | null;
+            /** Format: date-time */
+            approval_fx_at?: string | null;
         };
         RevisionDiff: {
             from: components["schemas"]["Revision"];
@@ -1750,6 +1764,9 @@ export interface components {
             paid_amount: components["schemas"]["Money"];
             /** Format: date-time */
             paid_at?: string;
+            /** @description Required, with variance_reason, to pay more than the approved total plus the policy tolerance (422 paid_exceeds_approved otherwise). */
+            acknowledge_variance?: boolean;
+            variance_reason?: string;
         };
         InvoiceMatch: {
             /** Format: uuid */
@@ -4026,6 +4043,9 @@ export interface operations {
                         commit: string;
                         built_at: string;
                         ai_enabled?: boolean;
+                        /** @description Present when DEMO_MODE is on: Reviewer demo environment */
+                        environment?: string;
+                        demo_mode?: boolean;
                         /** @enum {string} */
                         bus?: "nats" | "postgres";
                     };
