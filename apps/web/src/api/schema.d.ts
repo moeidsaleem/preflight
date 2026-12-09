@@ -1134,40 +1134,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/demo/tamper-audit": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** DEMO_MODE and admin only. Alters one audit row behind the application so verification visibly fails. */
-        post: operations["demoTamperAudit"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/demo/untamper": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** DEMO_MODE and admin only. Restores the altered row. Also served at /demo/untamper-audit. */
-        post: operations["demoUntamperAudit"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/livez": {
         parameters: {
             query?: never;
@@ -1997,6 +1963,10 @@ export interface components {
             /** Format: int64 */
             first_bad_seq?: number | null;
             head_hash: string;
+            /** Format: int64. Sequence number of the newest entry */
+            head_seq?: number;
+            /** @description 1 = unkeyed SHA-256 (rows from before the key), 2 = HMAC-SHA256 under AUDIT_HMAC_KEY */
+            chain_version?: number;
         };
     };
     responses: {
@@ -3824,55 +3794,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": Record<string, never>;
-                };
-            };
-        };
-    };
-    demoTamperAudit: {
-        parameters: {
-            query?: never;
-            header: {
-                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
-            };
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description ok */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** Format: int64 */
-                        tampered_seq?: number;
-                    };
-                };
-            };
-        };
-    };
-    demoUntamperAudit: {
-        parameters: {
-            query?: never;
-            header: {
-                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
-            };
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description ok */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        restored?: boolean;
-                    };
                 };
             };
         };

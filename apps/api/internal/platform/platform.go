@@ -145,8 +145,8 @@ func Start(ctx context.Context, d Deps) (*Platform, error) {
 	} else {
 		p.Bus, p.Mode = bus.NewInline(bopt), "postgres"
 	}
-	p.Dead = &deadletter.Service{Store: dl, Bus: p.Bus}
 	p.Visibility = &visibility.Checker{Pool: d.Pool}
+	p.Dead = &deadletter.Service{Store: dl, Bus: p.Bus, Audit: d.Audit, Auth: d.Auth, Vis: p.Visibility}
 	p.Receipts = &notify.Receipts{Pool: d.Pool}
 
 	// notifier
@@ -200,7 +200,7 @@ func Start(ctx context.Context, d Deps) (*Platform, error) {
 	// routes
 	if d.API != nil {
 		p.Dead.Routes(d.API, d.Admin)
-		(&notify.HTTP{N: p.Notifier, Receipts: p.Receipts, Vis: p.Visibility, Auth: d.Auth, Admin: d.Admin}).Routes(d.API)
+		(&notify.HTTP{N: p.Notifier, Receipts: p.Receipts, Vis: p.Visibility, Auth: d.Auth, Admin: d.Admin, Audit: d.Audit}).Routes(d.API)
 		projections.Routes(d.API, d.Pool, d.Admin)
 		p.Hub.Routes(d.API)
 		p.SCIM.StatusRoute(d.API, d.Admin)

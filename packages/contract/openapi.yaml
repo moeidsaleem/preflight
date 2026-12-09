@@ -627,7 +627,7 @@ paths:
     post:
       tags: [auth]
       operationId: authLogout
-      summary: End the session. GET redirects to the identity provider logout; POST returns the URL.
+      summary: End the session and return the identity provider logout URL. POST only; a GET is refused so another site cannot sign anyone out.
       security: []
       responses:
         default: { $ref: '#/components/responses/Problem' }
@@ -761,24 +761,6 @@ paths:
       responses:
         default: { $ref: '#/components/responses/Problem' }
         '200': { description: ok, content: { application/json: { schema: { type: object } } } }
-  /demo/tamper-audit:
-    post:
-      tags: [audit]
-      operationId: demoTamperAudit
-      summary: DEMO_MODE and admin only. Alters one audit row behind the application so verification visibly fails.
-      parameters: [{ $ref: '#/components/parameters/IdempotencyKey' }]
-      responses:
-        default: { $ref: '#/components/responses/Problem' }
-        '200': { description: ok, content: { application/json: { schema: { type: object, properties: { tampered_seq: { type: integer, format: int64 } } } } } }
-  /demo/untamper:
-    post:
-      tags: [audit]
-      operationId: demoUntamperAudit
-      summary: DEMO_MODE and admin only. Restores the altered row. Also served at /demo/untamper-audit.
-      parameters: [{ $ref: '#/components/parameters/IdempotencyKey' }]
-      responses:
-        default: { $ref: '#/components/responses/Problem' }
-        '200': { description: ok, content: { application/json: { schema: { type: object, properties: { restored: { type: boolean } } } } } }
   /livez:
     get: { tags: [system], operationId: livez, security: [], responses: { '200': { description: ok } } }
   /readyz:
@@ -1486,3 +1468,5 @@ components:
         checked: { type: integer, format: int64 }
         first_bad_seq: { type: [integer, 'null'], format: int64 }
         head_hash: { type: string }
+        head_seq: { type: integer, format: int64, description: Sequence number of the newest entry }
+        chain_version: { type: integer, description: '1 = unkeyed SHA-256 (rows from before the key), 2 = HMAC-SHA256 under AUDIT_HMAC_KEY' }

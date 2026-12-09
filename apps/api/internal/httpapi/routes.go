@@ -16,11 +16,11 @@ func (s *Server) Routes(root fiber.Router) fiber.Router {
 
 	root.Get("/auth/login", s.login)
 	root.Get("/auth/callback", s.callback)
-	root.All("/auth/logout", s.logout)
+	root.Post("/auth/logout", s.logout)
 	api := root.Group("/api/v1")
 	api.Get("/auth/login", s.login)
 	api.Get("/auth/callback", s.callback)
-	api.All("/auth/logout", s.logout)
+	api.Post("/auth/logout", s.logout)
 	api.Get("/demo/people", s.demoPeople)
 
 	p := root.Group("/api/v1", s.require, s.idempotent)
@@ -88,9 +88,6 @@ func (s *Server) Routes(root fiber.Router) fiber.Router {
 	p.Patch("/admin/users/:id", admin, s.patchUser)
 	p.Get("/admin/delegation-allowed", admin, s.listAllowed)
 	p.Put("/admin/delegation-allowed", admin, s.replaceAllowed)
-	p.Post("/demo/tamper-audit", admin, s.demoTamper)
-	p.Post("/demo/untamper-audit", admin, s.demoUntamper)
-	p.Post("/demo/untamper", admin, s.demoUntamper)
 	return p
 }
 

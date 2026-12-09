@@ -96,7 +96,7 @@ handoff: ## build image + bundle for the server owner into dist/handoff/
 	bash scripts/deploy.sh
 
 compose-check: ## validate both compose files
-	@printf 'POSTGRES_PASSWORD=x\nKEYCLOAK_ADMIN_PASSWORD=x\nGRAFANA_ADMIN_PASSWORD=x\nSESSION_SECRET=x\nSCIM_TOKEN=x\n' > $${TMPDIR:-/tmp}/pf-check.env
+	@printf 'POSTGRES_PASSWORD=x\nAPP_DB_PASSWORD=x\nKEYCLOAK_DB_PASSWORD=x\nAUDIT_HMAC_KEY=x\nKEYCLOAK_ADMIN_PASSWORD=x\nGRAFANA_ADMIN_PASSWORD=x\nSESSION_SECRET=x\nSCIM_TOKEN=x\nMAILPIT_BASIC_AUTH=a:b\nPREFLIGHT_TAG=x\n' > $${TMPDIR:-/tmp}/pf-check.env
 	docker compose -f deploy/compose.yml --env-file $${TMPDIR:-/tmp}/pf-check.env config -q && echo "prod compose ok"
 	$(DEV) --profile app config -q && echo "dev compose ok"
 	@rm -f $${TMPDIR:-/tmp}/pf-check.env

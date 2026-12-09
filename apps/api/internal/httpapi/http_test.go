@@ -272,7 +272,7 @@ func TestSensitiveRequestsAreHiddenInTheAPI(t *testing.T) {
 	require.EqualValues(t, 1, r["totals"].(map[string]any)["request_count"])
 }
 
-func TestAuditVerifyAndTamperDemo(t *testing.T) {
+func TestAuditVerifyDetectsEditsAndTheDemoEndpointsAreGone(t *testing.T) {
 	e := newEnv(t)
 	d := e.newRequest("lucas.mbeki", nil)
 	step := pendingStep(t, d)
@@ -281,11 +281,25 @@ func TestAuditVerifyAndTamperDemo(t *testing.T) {
 	v := e.do("elena.petrova", "GET", "/api/v1/audit/verify", nil, nil).JSON(t)
 	require.Equal(t, true, v["ok"])
 	require.GreaterOrEqual(t, v["checked"].(float64), float64(3))
-	require.Equal(t, 200, e.do("karim.saleh", "POST", "/api/v1/demo/tamper-audit", map[string]any{}, nil).Status)
+	for _, path := range []string{"/api/v1/demo/tamper-audit", "/api/v1/demo/untamper-audit", "/api/v1/demo/untamper"} {
+		require.Equal(t, 404, e.do("karim.saleh", "POST", path, map[string]any{}, nil).Status, path+": no live tamper endpoint")
+	}
+	// the only way to change a row is with the owner login and the trigger off (scripts/audit-tamper-demo.sh does the same locally)
+	ctx := context.Background()
+	_, err := e.srv.Pool.Exec(ctx, `ALTER TABLE audit_log DISABLE TRIGGER audit_log_no_update`)
+	require.NoError(t, err)
+	var seq int64
+	var original string
+	require.NoError(t, e.srv.Pool.QueryRow(ctx, `SELECT seq, summary FROM audit_log ORDER BY seq DESC OFFSET 1 LIMIT 1`).Scan(&seq, &original))
+	_, err = e.srv.Pool.Exec(ctx, `UPDATE audit_log SET summary = summary || ' (edited by hand)' WHERE seq = $1`, seq)
+	require.NoError(t, err)
 	v = e.do("elena.petrova", "GET", "/api/v1/audit/verify", nil, nil).JSON(t)
 	require.Equal(t, false, v["ok"], "a changed row is noticed")
-	require.NotNil(t, v["first_bad_seq"])
-	require.Equal(t, 200, e.do("karim.saleh", "POST", "/api/v1/demo/untamper", map[string]any{}, nil).Status)
+	require.EqualValues(t, seq, v["first_bad_seq"])
+	_, err = e.srv.Pool.Exec(ctx, `UPDATE audit_log SET summary = $2 WHERE seq = $1`, seq, original)
+	require.NoError(t, err)
+	_, err = e.srv.Pool.Exec(ctx, `ALTER TABLE audit_log ENABLE TRIGGER audit_log_no_update`)
+	require.NoError(t, err)
 	v = e.do("elena.petrova", "GET", "/api/v1/audit/verify", nil, nil).JSON(t)
 	require.Equal(t, true, v["ok"])
 	csv := e.do("elena.petrova", "GET", "/api/v1/audit/export.csv", nil, nil)

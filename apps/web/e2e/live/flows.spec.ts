@@ -198,7 +198,7 @@ test('finance marks an approved request paid with an invoice reference', async (
   await tom.close()
 })
 
-test('admin edits the category list; audit tamper is caught and restored', async ({ browser }) => {
+test('admin edits the category list; categories', async ({ browser }) => {
   const admin = await browser.newContext({ storageState: stateFile('karim.saleh'), viewport: { width: 1440, height: 900 } })
   const page = await admin.newPage()
   await page.goto('/admin?tab=categories')
@@ -208,14 +208,6 @@ test('admin edits the category list; audit tamper is caught and restored', async
   await page.getByRole('button', { name: 'Add category' }).click()
   await page.getByRole('button', { name: 'Save categories' }).click()
   await expect(page.getByText('Categories saved')).toBeVisible({ timeout: 15_000 })
-  await page.goto('/audit')
-  await expect(page.getByTestId('tamper-tools')).toBeVisible({ timeout: 15_000 })
-  await page.getByTestId('audit-tamper').click()
-  await page.getByTestId('audit-verify').click()
-  await expect(page.getByTestId('chain-status')).toHaveAttribute('data-ok', 'false', { timeout: 15_000 })
-  await page.getByTestId('audit-untamper').click()
-  await page.getByTestId('audit-verify').click()
-  await expect(page.getByTestId('chain-status')).toHaveAttribute('data-ok', 'true', { timeout: 15_000 })
   await admin.close()
 })
 

@@ -58,13 +58,39 @@ docker run --rm -v preflight_storage:/data -v /opt/preflight/backups:/out alpine
 
 Run the drill once before go-live and note the date at the bottom of this file.
 
-## Keycloak schema
+## Database roles
 
-Keycloak stores its tables in the `keycloak` schema of the `preflight` database, so every dump and restore covers both. The init file creates the schema on the first start of an empty Postgres volume. On an existing volume create it by hand:
+Three database logins, so a stolen application credential cannot rewrite history:
+
+| Login | Used by | Can do |
+|---|---|---|
+| `preflight` (owner, `POSTGRES_USER`) | migrations only, via `MIGRATE_DATABASE_URL`; also backups and admin work | everything |
+| `preflight_app` | the app (`DATABASE_URL`) | read and write the tables; on `audit_log` only INSERT and SELECT (UPDATE, DELETE and TRUNCATE are revoked, and the append-only trigger stays) |
+| `keycloak` | Keycloak (`KC_DB_USERNAME`) | owns the `keycloak` schema; no privileges on the app's tables |
+
+`postgres/10-roles.sh` creates the roles and the `keycloak` schema on the first start of an empty volume. The grants on the app's tables come from migration `00401`, which the app applies as the owner at start.
+
+On the existing volume (first deploy of this change), once, with `APP_DB_PASSWORD` and `KEYCLOAK_DB_PASSWORD` already in `.env`:
 
 ```bash
-docker exec preflight-postgres psql -U preflight -d preflight -c "CREATE SCHEMA IF NOT EXISTS keycloak"
+$COMPOSE up -d postgres        # recreates the container with the two new variables and the script mounted
+docker exec preflight-postgres sh /docker-entrypoint-initdb.d/10-roles.sh   # idempotent
+$COMPOSE up -d keycloak app    # keycloak now logs in as `keycloak`, the app migrates as the owner and runs as `preflight_app`
 ```
+
+Check: `docker exec preflight-postgres psql -U preflight_app -d preflight -c "UPDATE audit_log SET summary = summary WHERE false"` must answer `permission denied for table audit_log`.
+
+The realm file is only imported when the realm does not exist yet, so on the running Keycloak the password grant on `preflight-mcp` (now off in `realm-preflight.json`) has to be switched off by hand once: Clients, `preflight-mcp`, Capability config, untick "Direct access grants", Save.
+
+Keycloak data stays in the same database (`keycloak` schema), so one dump still covers both.
+
+## Audit chain key and anchors
+
+New audit rows are chained with HMAC-SHA256 under `AUDIT_HMAC_KEY` (`chain_version` 2). Rows from before the key existed stay version 1 (plain SHA-256); the first keyed row covers the last legacy hash, so the old rows cannot be rewritten without the key either. The app refuses to start without the key unless `DEMO_MODE` is on.
+
+- Keep `AUDIT_HMAC_KEY` outside the database and outside database backups. Losing it makes the keyed rows unverifiable; changing it makes verification fail at the first keyed row. There is no rotation procedure other than a new chain version, so treat it as permanent.
+- The app writes an anchor (head hash and sequence) to its log at start and every 24 hours: `{"msg":"audit anchor","seq":...,"head_hash":"..."}`. It is also the gauge `preflight_audit_anchor_seq{head_hash}` in Grafana (Preflight overview, "Audit anchor"). Copy the anchor somewhere the database administrator cannot write (the Loki log is one such place). Someone with the owner password and the key can still forge a chain; an anchor older than the forgery is what exposes it.
+- Tamper detection can be shown on a local stack with `scripts/audit-tamper-demo.sh`. It needs the owner credential and refuses to run against anything but the local dev stack.
 
 ## Rotating secrets
 
@@ -74,7 +100,9 @@ Edit `/opt/preflight/.env`, then recreate only the affected containers (`$COMPOS
 |---|---|
 | `SESSION_SECRET` | Signs the session cookie and email tokens. Rotating signs everyone out and invalidates unread email links. `openssl rand -hex 32`, `$COMPOSE up -d app`. |
 | `SCIM_TOKEN` | Update the bearer in the identity provider at the same time. `openssl rand -hex 24`. |
-| `POSTGRES_PASSWORD` | `ALTER ROLE preflight PASSWORD '...'` inside Postgres first, then change `.env`, then `up -d app keycloak`. |
+| `POSTGRES_PASSWORD` | `ALTER ROLE preflight PASSWORD '...'` inside Postgres first, then change `.env`, then `up -d app` (the app uses it for migrations). |
+| `APP_DB_PASSWORD`, `KEYCLOAK_DB_PASSWORD` | Change `.env`, re-run `docker exec preflight-postgres sh /docker-entrypoint-initdb.d/10-roles.sh` (it sets the new password; the container needs `$COMPOSE up -d postgres` first so it sees the new value), then `up -d app keycloak`. |
+| `AUDIT_HMAC_KEY` | Do not rotate. See "Audit chain key and anchors". |
 | `KEYCLOAK_ADMIN_PASSWORD` | Used only for the first bootstrap; change it in the admin console, then update `.env`. |
 | `GRAFANA_ADMIN_PASSWORD` | `up -d grafana`. The login form is disabled; the password is only for provisioning. |
 | `ANTHROPIC_API_KEY` | Empty value switches AI prefill and invoice matching off cleanly. `up -d app`. |

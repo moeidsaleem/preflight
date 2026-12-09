@@ -336,6 +336,122 @@
           "legendFormat": ""
         }
       ]
+    },
+    {
+      "id": 30,
+      "title": "Audit chain verifies (1 = yes)",
+      "type": "stat",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "pf-prom"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 28,
+        "w": 6,
+        "h": 4
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "color": {
+            "mode": "palette-classic"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ]
+        },
+        "colorMode": "none",
+        "graphMode": "area"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "max(preflight_audit_chain_ok)",
+          "legendFormat": ""
+        }
+      ],
+      "description": "Full recomputation of the keyed hash chain, every 15 minutes."
+    },
+    {
+      "id": 31,
+      "title": "Audit anchor: entries at last anchor",
+      "type": "stat",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "pf-prom"
+      },
+      "gridPos": {
+        "x": 6,
+        "y": 28,
+        "w": 6,
+        "h": 4
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "color": {
+            "mode": "palette-classic"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ]
+        },
+        "colorMode": "none",
+        "graphMode": "area"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "max(preflight_audit_anchor_seq)",
+          "legendFormat": ""
+        }
+      ],
+      "description": "Head sequence number published once a day."
+    },
+    {
+      "id": 32,
+      "title": "Audit anchors (head hash, daily)",
+      "type": "table",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "pf-prom"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 28,
+        "w": 12,
+        "h": 4
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "color": {
+            "mode": "palette-classic"
+          }
+        },
+        "overrides": []
+      },
+      "options": {},
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "max by (head_hash) (preflight_audit_anchor_seq)",
+          "instant": true,
+          "format": "table"
+        }
+      ],
+      "description": "Head hash and sequence of the audit chain, written daily to the log and here. Compare with the chain after any suspected tampering."
     }
   ]
 }

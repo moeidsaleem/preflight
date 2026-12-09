@@ -795,18 +795,3 @@ func (s *Server) patchUser(c fiber.Ctx) error {
 	}
 	return c.JSON(out)
 }
-
-func (s *Server) demoTamper(c fiber.Ctx) error {
-	seq, err := s.App.DemoTamper(c.Context(), me(c))
-	if err != nil {
-		return err
-	}
-	return c.JSON(fiber.Map{"tampered_seq": seq, "note": "Run the verification: it now fails at this entry."})
-}
-
-func (s *Server) demoUntamper(c fiber.Ctx) error {
-	if err := s.App.DemoUntamper(c.Context(), me(c)); err != nil {
-		return err
-	}
-	return c.JSON(fiber.Map{"restored": true})
-}

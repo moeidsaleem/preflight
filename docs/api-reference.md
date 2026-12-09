@@ -123,8 +123,6 @@ The approver then lists their steps with `GET /approvals` and decides with `POST
 | `GET` | `/api/v1/admin/notifications` | admin | `adminNotifications` | Every notification with delivery status (platform lane) |
 | `POST` | `/api/v1/admin/jobs/renewals/run` | admin | `runRenewals` | Run the renewal scan now (demo) |
 | `POST` | `/api/v1/admin/jobs/escalations/run` | admin | `runEscalations` | Run the reminder and escalation sweep now (demo) |
-| `POST` | `/api/v1/demo/tamper-audit` | audit | `demoTamperAudit` | DEMO_MODE and admin only |
-| `POST` | `/api/v1/demo/untamper` | audit | `demoUntamperAudit` | DEMO_MODE and admin only |
 | `GET` | `/api/v1/livez` | system | `livez` |  |
 | `GET` | `/api/v1/readyz` | system | `readyz` |  |
 | `GET` | `/api/v1/version` | system | `version` |  |

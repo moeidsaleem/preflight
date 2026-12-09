@@ -3,8 +3,7 @@ import { Link } from '@tanstack/react-router'
 import { Download, ShieldCheck, ShieldX } from 'lucide-react'
 import { useState } from 'react'
 import { api } from '@/api'
-import { problemText, useAction, useMe } from '@/api/hooks'
-import { toast } from '@/components/ui/toast'
+import { useAction } from '@/api/hooks'
 import type { AuditEntry, ChainVerification } from '@/api/types'
 import { Button } from '@/components/ui/button'
 import { DataTable, EmptyState, PageHeader, RowsSkeleton, type Column } from '@/components/ui/data'
@@ -33,9 +32,6 @@ export default function Audit() {
   const [action, setAction] = useState('')
   const { data, isLoading } = useQuery({ queryKey: ['audit', 'search', action], queryFn: () => api.audit({ action: action || undefined, limit: 200 }) })
   const [result, setResult] = useState<ChainVerification | null>(null)
-  const { data: me } = useMe()
-  const tamper = useAction<void, { tampered_seq?: number }>(async (_, key) => api.tamperAudit({ key }), { onSuccess: (r) => { toast({ kind: 'error', title: `Demo: audit row ${r.tampered_seq ?? ''} was altered behind the application`, body: 'Run verify to see it caught.', duration: 8000 }); setResult(null) }, onError: (e) => toast({ kind: 'error', title: 'Demo tool unavailable', body: problemText(e) }), invalidate: false })
-  const untamper = useAction<void, { restored?: boolean }>(async (_, key) => api.untamperAudit({ key }), { onSuccess: () => { toast({ kind: 'ok', title: 'Demo: audit row restored' }); setResult(null) }, onError: (e) => toast({ kind: 'error', title: 'Demo tool unavailable', body: problemText(e) }), invalidate: false })
   const verify = useAction<void, ChainVerification>(async () => api.verifyAudit(), { onSuccess: (r) => setResult(r), invalidate: false })
   const rows = (data?.items ?? []).filter((e) => !q || JSON.stringify(e).toLowerCase().includes(q.toLowerCase()))
   const cols: Column<AuditEntry>[] = [
@@ -57,13 +53,6 @@ export default function Audit() {
         <div role="status" className={cn('flex items-center gap-3 border-b border-line px-5 py-3 text-[14px] md:px-8', result.ok ? 'bg-ok-wash text-ok' : 'bg-bad-wash text-bad')} data-testid="chain-status" data-ok={result.ok}>
           {result.ok ? <ShieldCheck size={18} /> : <ShieldX size={18} />}
           {result.ok ? <span>Chain intact. <span className="num">{result.checked}</span> entries checked, head <span className="num">{result.head_hash.slice(0, 12)}</span>.</span> : <span>Chain broken at entry <span className="num">{result.first_bad_seq}</span>. Entries after it cannot be trusted.</span>}
-        </div>
-      )}
-      {me?.roles.includes('admin') && (
-        <div className="flex flex-wrap items-center gap-3 border-b border-line bg-warn-wash px-5 py-2.5 text-[13px] text-warn md:px-8" data-testid="tamper-tools">
-          <span>Demo tools: show that tampering is caught.</span>
-          <Button size="sm" variant="secondary" loading={tamper.isPending} onClick={() => tamper.run()} data-testid="audit-tamper">Alter one audit row</Button>
-          <Button size="sm" variant="ghost" loading={untamper.isPending} onClick={() => untamper.run()} data-testid="audit-untamper">Restore it</Button>
         </div>
       )}
       <div className="flex flex-wrap gap-3 border-b border-line px-5 py-3 md:px-8">

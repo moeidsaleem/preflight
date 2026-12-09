@@ -30,6 +30,10 @@ export async function signIn(page: Page, handle: string): Promise<void> {
 }
 
 export async function signOut(page: Page): Promise<void> {
-  await page.goto(`${BASE_URL}/auth/logout`);
+  const end = await page.evaluate(async () => {
+    const r = await fetch("/auth/logout", { method: "POST", credentials: "include" });
+    return ((await r.json()) as { end_session_url: string }).end_session_url;
+  });
+  await page.goto(end);
   await page.waitForLoadState("load");
 }

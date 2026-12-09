@@ -3,6 +3,7 @@ package app
 import (
 	"bytes"
 	"context"
+	"crypto/hmac"
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
@@ -66,15 +67,53 @@ func canonicalJSON(raw []byte) ([]byte, error) {
 	return bytes.TrimRight(buf.Bytes(), "\n"), nil
 }
 
-func chainHash(prev string, row canonicalRow) (string, error) {
+// Chain versions. 1 is the original unkeyed SHA-256 chain; rows written before AUDIT_HMAC_KEY existed stay on it.
+// 2 is HMAC-SHA256 under AUDIT_HMAC_KEY. The first version 2 row covers the last version 1 hash through its prev_hash,
+// so the legacy rows cannot be rewritten without the key either (the head they end in is bound by a keyed MAC).
+const (
+	chainLegacy = 1
+	chainHMAC   = 2
+)
+
+func rowBytes(prev string, row canonicalRow) ([]byte, error) {
 	var buf bytes.Buffer
 	enc := json.NewEncoder(&buf)
 	enc.SetEscapeHTML(false)
 	if err := enc.Encode(row); err != nil {
+		return nil, err
+	}
+	return []byte(prev + "\n" + buf.String()), nil
+}
+
+func chainHash(prev string, row canonicalRow) (string, error) {
+	b, err := rowBytes(prev, row)
+	if err != nil {
 		return "", err
 	}
-	sum := sha256.Sum256([]byte(prev + "\n" + buf.String()))
+	sum := sha256.Sum256(b)
 	return hex.EncodeToString(sum[:]), nil
+}
+
+func chainMAC(key []byte, prev string, row canonicalRow) (string, error) {
+	b, err := rowBytes(prev, row)
+	if err != nil {
+		return "", err
+	}
+	m := hmac.New(sha256.New, key)
+	m.Write([]byte("preflight-audit-v2\n"))
+	m.Write(b)
+	return hex.EncodeToString(m.Sum(nil)), nil
+}
+
+func (a *App) auditKey() []byte { return []byte(a.Cfg.AuditHMACKey) }
+
+// chainVersion is what new rows are written with: keyed when a key is configured (the binary refuses to start
+// without one outside demo and dev), unkeyed only in tests that build an App with no key.
+func (a *App) chainVersion() int {
+	if a.Cfg.AuditHMACKey != "" {
+		return chainHMAC
+	}
+	return chainLegacy
 }
 
 // Audit appends to the hash chain. An advisory lock keeps the chain strictly ordered across concurrent commands.
@@ -105,14 +144,20 @@ func (a *App) Audit(ctx context.Context, tx pgx.Tx, in AuditInput) error {
 	}
 	row := canonicalRow{ID: id, TS: tsString(now), ActorID: in.ActorID, ActorRole: in.ActorRole, OnBehalfOf: in.OnBehalfOfID,
 		Action: in.Action, EntityType: in.EntityType, EntityID: in.EntityID, RequestID: in.RequestID, Summary: in.Summary, Data: data}
-	h, err := chainHash(prev, row)
+	ver := a.chainVersion()
+	var h string
+	if ver == chainHMAC {
+		h, err = chainMAC(a.auditKey(), prev, row)
+	} else {
+		h, err = chainHash(prev, row)
+	}
 	if err != nil {
 		return err
 	}
 	_, err = tx.Exec(ctx, `
-INSERT INTO audit_log (id, ts, actor_id, actor_role, on_behalf_of, action, entity_type, entity_id, request_id, data, trace_id, prev_hash, hash, summary, actor_label)
-VALUES ($1,$2,NULLIF($3,'')::uuid,NULLIF($4,''),NULLIF($5,'')::uuid,$6,$7,NULLIF($8,'')::uuid,NULLIF($9,'')::uuid,$10::jsonb,NULL,$11,$12,$13,$14)`,
-		id, now.UTC().Truncate(time.Microsecond), in.ActorID, in.ActorRole, in.OnBehalfOfID, in.Action, in.EntityType, in.EntityID, in.RequestID, string(data), prev, h, in.Summary, label)
+INSERT INTO audit_log (id, ts, actor_id, actor_role, on_behalf_of, action, entity_type, entity_id, request_id, data, trace_id, prev_hash, hash, summary, actor_label, chain_version)
+VALUES ($1,$2,NULLIF($3,'')::uuid,NULLIF($4,''),NULLIF($5,'')::uuid,$6,$7,NULLIF($8,'')::uuid,NULLIF($9,'')::uuid,$10::jsonb,NULL,$11,$12,$13,$14,$15)`,
+		id, now.UTC().Truncate(time.Microsecond), in.ActorID, in.ActorRole, in.OnBehalfOfID, in.Action, in.EntityType, in.EntityID, in.RequestID, string(data), prev, h, in.Summary, label, ver)
 	return err
 }
 
@@ -121,14 +166,17 @@ type Verification struct {
 	Checked     int64  `json:"checked"`
 	FirstBadSeq *int64 `json:"first_bad_seq"`
 	HeadHash    string `json:"head_hash"`
-	Message     string `json:"message,omitempty"`
+	HeadSeq     int64  `json:"head_seq"`
+	// ChainVersion is the version of the newest row: 1 unkeyed, 2 keyed (HMAC).
+	ChainVersion int    `json:"chain_version"`
+	Message      string `json:"message,omitempty"`
 }
 
 // VerifyAudit recomputes the whole chain from the first row.
 func (a *App) VerifyAudit(ctx context.Context) (Verification, error) {
 	rows, err := a.Q(ctx).Query(ctx, `
 SELECT seq, id::text, ts, COALESCE(actor_id::text,''), COALESCE(actor_role,''), COALESCE(on_behalf_of::text,''), action, entity_type,
-       COALESCE(entity_id::text,''), COALESCE(request_id::text,''), summary, data::text, prev_hash, hash
+       COALESCE(entity_id::text,''), COALESCE(request_id::text,''), summary, data::text, prev_hash, hash, chain_version
 FROM audit_log ORDER BY seq`)
 	if err != nil {
 		return Verification{}, err
@@ -136,12 +184,14 @@ FROM audit_log ORDER BY seq`)
 	defer rows.Close()
 	v := Verification{OK: true, HeadHash: genesisHash}
 	prev := genesisHash
+	lastVer := chainLegacy
 	for rows.Next() {
 		var seq int64
 		var ts time.Time
 		var r canonicalRow
 		var data, prevHash, hash string
-		if err := rows.Scan(&seq, &r.ID, &ts, &r.ActorID, &r.ActorRole, &r.OnBehalfOf, &r.Action, &r.EntityType, &r.EntityID, &r.RequestID, &r.Summary, &data, &prevHash, &hash); err != nil {
+		var ver int
+		if err := rows.Scan(&seq, &r.ID, &ts, &r.ActorID, &r.ActorRole, &r.OnBehalfOf, &r.Action, &r.EntityType, &r.EntityID, &r.RequestID, &r.Summary, &data, &prevHash, &hash, &ver); err != nil {
 			return v, err
 		}
 		v.Checked++
@@ -151,17 +201,31 @@ FROM audit_log ORDER BY seq`)
 		}
 		r.TS = tsString(ts)
 		r.Data = cj
-		want, err := chainHash(prev, r)
+		var want string
+		switch ver {
+		case chainLegacy:
+			want, err = chainHash(prev, r)
+		case chainHMAC:
+			if a.Cfg.AuditHMACKey == "" {
+				return a.bad(v, seq, "entries are keyed but AUDIT_HMAC_KEY is not set"), nil
+			}
+			want, err = chainMAC(a.auditKey(), prev, r)
+		default:
+			return a.bad(v, seq, fmt.Sprintf("entry %d has an unknown chain version", seq)), nil
+		}
 		switch {
 		case err != nil:
 			return v, err
+		case ver < lastVer:
+			return a.bad(v, seq, fmt.Sprintf("entry %d goes back to an older chain version", seq)), nil
 		case prevHash != prev:
 			return a.bad(v, seq, fmt.Sprintf("entry %d does not follow the one before it", seq)), nil
 		case want != hash:
 			return a.bad(v, seq, fmt.Sprintf("entry %d was altered after it was written", seq)), nil
 		}
 		prev = hash
-		v.HeadHash = hash
+		lastVer = ver
+		v.HeadHash, v.HeadSeq, v.ChainVersion = hash, seq, ver
 	}
 	return v, rows.Err()
 }

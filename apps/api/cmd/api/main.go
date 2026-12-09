@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"database/sql"
+	"encoding/json"
 	"log/slog"
 	"os"
 	"os/signal"
@@ -26,6 +27,7 @@ import (
 	"github.com/moeidsaleem/preflight/apps/api/internal/httpapi"
 	"github.com/moeidsaleem/preflight/apps/api/internal/mcp"
 	"github.com/moeidsaleem/preflight/apps/api/internal/platform"
+	"github.com/moeidsaleem/preflight/apps/api/internal/platform/jobs"
 	"github.com/moeidsaleem/preflight/apps/api/internal/seed"
 	"github.com/moeidsaleem/preflight/apps/api/internal/webdist"
 )
@@ -34,10 +36,25 @@ func main() {
 	log := slog.New(slog.NewJSONHandler(os.Stdout, nil))
 	slog.SetDefault(log)
 	cfg := config.Load()
+	fatal, warn := cfg.Check()
+	for _, w := range warn {
+		log.Warn("INSECURE CONFIGURATION: " + w)
+	}
+	if len(fatal) > 0 {
+		for _, f := range fatal {
+			log.Error("refusing to start", "reason", f)
+		}
+		os.Exit(1)
+	}
+	cfg.FillAuditKey()
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
 	defer stop()
 
-	if err := migrate(cfg.DatabaseURL); err != nil {
+	migrateURL := cfg.MigrateDatabaseURL
+	if migrateURL == "" {
+		migrateURL = cfg.DatabaseURL
+	}
+	if err := migrate(ctx, migrateURL); err != nil {
 		log.Error("migrate", "err", err)
 		os.Exit(1)
 	}
@@ -67,6 +84,18 @@ func main() {
 			os.Exit(1)
 		}
 		log.Info("seed finished", "skipped", res.Skipped, "people", res.People, "requests", res.Requests, "chain_ok", res.Verified)
+		return
+	}
+	if len(os.Args) > 1 && os.Args[1] == "audit-verify" { // preflight audit-verify: exit 1 when the audit chain does not verify
+		v, err := app.New(pool, cfg, nil).VerifyAudit(ctx)
+		if err != nil {
+			log.Error("audit verify", "err", err)
+			os.Exit(2)
+		}
+		_ = json.NewEncoder(os.Stdout).Encode(v)
+		if !v.OK {
+			os.Exit(1)
+		}
 		return
 	}
 	if cfg.SeedOnStart {
@@ -130,7 +159,7 @@ func main() {
 		mcpURL = strings.TrimRight(cfg.PublicURL, "/") + "/mcp"
 	}
 	mb := &httpapi.MCPBackend{S: srv}
-	mcp.Mount(f, mcp.New(mcp.Config{Backend: mb, Authenticator: mb, Signer: mcp.NewSigner([]byte(cfg.SessionSecret)), Logger: log, Version: cfg.Version, ResourceURL: mcpURL, Issuer: cfg.OIDCIssuer}))
+	mcp.Mount(f, mcp.New(mcp.Config{Backend: mb, Authenticator: mb, Signer: mcp.NewSigner(config.DeriveKey(cfg.SessionSecret, "mcp-confirm")), Logger: log, Version: cfg.Version, ResourceURL: mcpURL, Issuer: cfg.OIDCIssuer}))
 	srv.Extras(ctx, f)
 	srv.WatchAuditChain(ctx, 15*time.Minute)
 	httpapi.MountDocs(f, os.Getenv("DOCS_DIR"))
@@ -147,7 +176,9 @@ func main() {
 	}
 }
 
-func migrate(dsn string) error {
+// migrate runs as the owner credential (MIGRATE_DATABASE_URL), which the running app never holds: schema changes,
+// River's tables and the grants to the application role all happen here.
+func migrate(ctx context.Context, dsn string) error {
 	sqlDB, err := sql.Open("pgx", dsn)
 	if err != nil {
 		return err
@@ -158,5 +189,13 @@ func migrate(dsn string) error {
 	if err := goose.SetDialect("postgres"); err != nil {
 		return err
 	}
-	return goose.Up(sqlDB, "migrations")
+	if err := goose.Up(sqlDB, "migrations"); err != nil {
+		return err
+	}
+	pool, err := pgxpool.New(ctx, dsn)
+	if err != nil {
+		return err
+	}
+	defer pool.Close()
+	return jobs.Migrate(ctx, pool)
 }

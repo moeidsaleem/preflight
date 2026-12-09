@@ -8,6 +8,8 @@ import (
 	"go.opentelemetry.io/otel"
 	"go.opentelemetry.io/otel/attribute"
 	"go.opentelemetry.io/otel/metric"
+
+	"github.com/moeidsaleem/preflight/apps/api/internal/app"
 )
 
 type httpMetrics struct {
@@ -16,7 +18,32 @@ type httpMetrics struct {
 
 var chainOK atomic.Int64 // 1 = last verification passed, 0 = failed, -1 = not yet verified
 
+// auditAnchor is the newest published head of the audit chain: written to the log and exposed as a gauge once a day,
+// so a copy of the head exists outside the database (Loki, Prometheus) from which a later rewrite can be exposed.
+type auditAnchor struct {
+	Seq  int64
+	Hash string
+	At   time.Time
+}
+
+const anchorEvery = 24 * time.Hour
+
+var lastAnchor atomic.Pointer[auditAnchor]
+
 func init() { chainOK.Store(-1) }
+
+// anchorIfDue records v as the anchor when none exists or the last one is a day old. It reports whether it did.
+func (s *Server) anchorIfDue(v app.Verification, now time.Time) bool {
+	if !v.OK || v.HeadSeq == 0 {
+		return false
+	}
+	if last := lastAnchor.Load(); last != nil && now.Sub(last.At) < anchorEvery {
+		return false
+	}
+	lastAnchor.Store(&auditAnchor{Seq: v.HeadSeq, Hash: v.HeadHash, At: now})
+	s.Log.Info("audit anchor", "seq", v.HeadSeq, "head_hash", v.HeadHash, "chain_version", v.ChainVersion, "entries", v.Checked)
+	return true
+}
 
 // initMetrics registers RED instruments (semconv names, see docs/slo.md) and the audit-chain gauge.
 func (s *Server) initMetrics() error {
@@ -31,6 +58,26 @@ func (s *Server) initMetrics() error {
 		metric.WithInt64Callback(func(_ context.Context, o metric.Int64Observer) error {
 			if v := chainOK.Load(); v >= 0 {
 				o.Observe(v)
+			}
+			return nil
+		}))
+	if err != nil {
+		return err
+	}
+	_, err = m.Int64ObservableGauge("preflight.audit.anchor_seq", metric.WithDescription("Sequence number of the last published audit anchor; the head hash is the head_hash attribute"),
+		metric.WithInt64Callback(func(_ context.Context, o metric.Int64Observer) error {
+			if a := lastAnchor.Load(); a != nil {
+				o.Observe(a.Seq, metric.WithAttributes(attribute.String("head_hash", a.Hash)))
+			}
+			return nil
+		}))
+	if err != nil {
+		return err
+	}
+	_, err = m.Int64ObservableGauge("preflight.audit.anchor_timestamp", metric.WithUnit("s"), metric.WithDescription("Unix time of the last published audit anchor"),
+		metric.WithInt64Callback(func(_ context.Context, o metric.Int64Observer) error {
+			if a := lastAnchor.Load(); a != nil {
+				o.Observe(a.At.Unix())
 			}
 			return nil
 		}))
@@ -54,6 +101,7 @@ func (s *Server) WatchAuditChain(ctx context.Context, every time.Duration) {
 			s.Log.Warn("audit chain check failed to run", "err", err)
 		case v.OK:
 			chainOK.Store(1)
+			s.anchorIfDue(v, time.Now())
 		default:
 			chainOK.Store(0)
 			s.Log.Error("audit chain does not verify", "first_bad_seq", v.FirstBadSeq, "message", v.Message)

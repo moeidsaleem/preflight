@@ -12,6 +12,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/moeidsaleem/preflight/apps/api/internal/platform/cloudevent"
+	"github.com/moeidsaleem/preflight/apps/api/internal/platform/ports"
 )
 
 var ErrNotFound = errors.New("dead letter not found")
@@ -27,6 +28,7 @@ type Record struct {
 	ReplayedAt  *time.Time      `json:"replayed_at"`
 	ReplayError *string         `json:"last_replay_error,omitempty"`
 	Event       json.RawMessage `json:"event,omitempty"`
+	Redacted    bool            `json:"redacted,omitempty"` // the event concerns a request the viewer cannot see
 }
 
 type Store struct{ pool *pgxpool.Pool }
@@ -130,6 +132,16 @@ type Deliverer interface {
 type Service struct {
 	Store *Store
 	Bus   Deliverer
+	// Audit and Auth let the admin routes write an audit row for a replay; both nil means replays are not audited (unit tests).
+	Audit ports.Auditor
+	Auth  ports.Auth
+	// Vis decides whether the viewer may see the request an event is about; the admin list and detail blank what they may not.
+	Vis Visibility
+}
+
+// Visibility is the request visibility rule (platform/visibility.Checker).
+type Visibility interface {
+	CanSee(ctx context.Context, userID, requestID string) (bool, error)
 }
 
 // Replay re-delivers the stored event to the consumer that failed. On success the record is closed;

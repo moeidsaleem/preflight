@@ -153,8 +153,6 @@ export const httpApi = {
   adminNotifications: () => get<AdminNotification[]>('/admin/notifications'),
   runRenewals: (meta?: Meta) => call<Record<string, unknown>>('POST', '/admin/jobs/renewals/run', { meta }),
   runEscalations: (meta?: Meta) => call<Record<string, unknown>>('POST', '/admin/jobs/escalations/run', { meta }),
-  tamperAudit: (meta?: Meta) => call<{ tampered_seq?: number }>('POST', '/demo/tamper-audit', { meta }),
-  untamperAudit: (meta?: Meta) => call<{ restored?: boolean }>('POST', '/demo/untamper', { meta }),
   notificationSettings: () => get<T.NotificationSettings>('/admin/notification-settings'),
   putNotificationSettings: (s: T.NotificationSettings, meta?: Meta) => call<T.NotificationSettings>('PUT', '/admin/notification-settings', { body: s, meta }),
   scimStatus: () => get<T.ScimStatus>('/admin/scim-status'),
@@ -178,8 +176,15 @@ export const httpApi = {
     const s = q.toString()
     window.location.href = `/auth/login${s ? `?${s}` : ''}`
   },
-  signOut: () => {
-    window.location.href = '/auth/logout'
+  signOut: async () => {
+    // POST only: a link or an image on another site cannot sign anyone out
+    try {
+      const res = await fetch('/auth/logout', { method: 'POST', credentials: 'include', headers: { Accept: 'application/json' } })
+      const { end_session_url } = (await res.json()) as { end_session_url?: string }
+      window.location.href = end_session_url ?? '/'
+    } catch {
+      window.location.href = '/'
+    }
   },
 }
 

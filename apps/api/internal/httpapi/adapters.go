@@ -18,7 +18,10 @@ func (s *Server) PlatformAudit() ports.AuditFunc {
 		if e.RequestID != "" {
 			_ = tx.QueryRow(ctx, `SELECT number FROM requests WHERE id=$1`, e.RequestID).Scan(&number)
 		}
-		summary, _ := e.Data["summary"].(string)
+		summary := e.Summary
+		if summary == "" {
+			summary, _ = e.Data["summary"].(string)
+		}
 		if summary == "" {
 			summary = strings.ToUpper(e.Action[:1]) + strings.ReplaceAll(strings.ReplaceAll(e.Action[1:], ".", " "), "_", " ")
 			if number != "" {

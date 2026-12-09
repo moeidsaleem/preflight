@@ -1,6 +1,7 @@
 package notify
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"strings"
@@ -20,6 +21,7 @@ type HTTP struct {
 	Vis      *visibility.Checker
 	Auth     ports.Auth
 	Admin    fiber.Handler // enforces the admin role
+	Audit    ports.Auditor // nil: settings changes are not audited (tests only)
 }
 
 func (h *HTTP) actor(c fiber.Ctx) (ports.Actor, error) {
@@ -68,6 +70,7 @@ FROM notifications WHERE recipient_id = $1 AND channel = 'inapp' ORDER BY create
 			}
 			out = append(out, o)
 		}
+		h.redactHidden(c.Context(), a.ID, out)
 		return c.JSON(out)
 	})
 	r.Post("/notifications/:id/read", func(c fiber.Ctx) error {
@@ -119,6 +122,11 @@ FROM notifications n JOIN users u ON u.id = n.recipient_id`
 			}
 			out = append(out, o)
 		}
+		a, err := h.actor(c)
+		if err != nil {
+			return err
+		}
+		h.redactHidden(c.Context(), a.ID, out)
 		return c.JSON(out)
 	})
 	r.Get("/admin/notification-settings", h.Admin, func(c fiber.Ctx) error {
@@ -140,12 +148,37 @@ FROM notifications n JOIN users u ON u.id = n.recipient_id`
 		if in.TeamsWebhookURL != nil && *in.TeamsWebhookURL != "" && !strings.HasPrefix(*in.TeamsWebhookURL, "https://") {
 			return fiber.NewError(fiber.StatusUnprocessableEntity, "teams_webhook_url must be an https URL")
 		}
-		_, err := h.N.Pool.Exec(c.Context(), `
+		a, err := h.actor(c)
+		if err != nil {
+			return err
+		}
+		tx, err := h.N.Pool.Begin(c.Context())
+		if err != nil {
+			return err
+		}
+		defer func() { _ = tx.Rollback(c.Context()) }()
+		if _, err := tx.Exec(c.Context(), `
 UPDATE notification_settings SET
   teams_webhook_url = CASE WHEN $1::boolean THEN NULLIF($2,'') ELSE teams_webhook_url END,
   email_from = COALESCE($3, email_from), smtp_enabled = COALESCE($4, smtp_enabled) WHERE id = 1`,
-			in.TeamsWebhookURL != nil, deref(in.TeamsWebhookURL), in.EmailFrom, in.SMTPEnabled)
-		if err != nil {
+			in.TeamsWebhookURL != nil, deref(in.TeamsWebhookURL), in.EmailFrom, in.SMTPEnabled); err != nil {
+			return err
+		}
+		if h.Audit != nil {
+			// The webhook URL carries a secret: the audit row records that it changed and whether one is set, never the value.
+			data := map[string]any{"teams_webhook_changed": in.TeamsWebhookURL != nil, "email_from_changed": in.EmailFrom != nil, "smtp_enabled_changed": in.SMTPEnabled != nil}
+			if in.TeamsWebhookURL != nil {
+				data["teams_webhook_set"] = *in.TeamsWebhookURL != ""
+			}
+			if in.SMTPEnabled != nil {
+				data["smtp_enabled"] = *in.SMTPEnabled
+			}
+			if err := h.Audit.Append(c.Context(), tx, ports.AuditEntry{ActorID: a.ID, ActorRole: "admin", Action: "settings.notifications_changed", EntityType: "notification_settings",
+				Summary: "Notification settings changed" + teamsNote(in.TeamsWebhookURL), Data: data}); err != nil {
+				return err
+			}
+		}
+		if err := tx.Commit(c.Context()); err != nil {
 			return err
 		}
 		s, err := h.readSettings(c)
@@ -184,6 +217,32 @@ UPDATE notification_settings SET
 	})
 }
 
+// HiddenSubject replaces the subject of a notification about a request the viewer may not see.
+const HiddenSubject = "Notification about a request you cannot see"
+
+// redactHidden applies the same visibility rule the request itself has: where the viewer cannot see the request,
+// the subject, body, error and stored Teams card are blanked, so a sensitive request leaks nothing through this list.
+// It fails closed: if the rule cannot be evaluated the row is redacted.
+func (h *HTTP) redactHidden(ctx context.Context, viewerID string, rows []notificationOut) {
+	seen := map[string]bool{}
+	for i := range rows {
+		if rows[i].RequestID == nil {
+			continue
+		}
+		rid := *rows[i].RequestID
+		ok, known := seen[rid]
+		if !known {
+			var err error
+			ok, err = h.Vis.CanSee(ctx, viewerID, rid)
+			ok = ok && err == nil
+			seen[rid] = ok
+		}
+		if !ok {
+			rows[i].Subject, rows[i].Body, rows[i].Payload, rows[i].Error = HiddenSubject, "", nil, nil
+		}
+	}
+}
+
 func (h *HTTP) mayView(c fiber.Ctx, a ports.Actor, requestID string) error {
 	ok, err := h.Vis.CanSee(c.Context(), a.ID, requestID)
 	if err != nil {
@@ -208,6 +267,16 @@ func (h *HTTP) readSettings(c fiber.Ctx) (fiber.Map, error) {
 		_ = json.Unmarshal(last, &lp)
 	}
 	return fiber.Map{"teams_webhook_url": url, "email_from": from, "smtp_enabled": smtp, "last_teams_payload": lp}, nil
+}
+
+func teamsNote(u *string) string {
+	switch {
+	case u == nil:
+		return ""
+	case *u == "":
+		return " (Teams webhook removed)"
+	}
+	return " (Teams webhook replaced)"
 }
 
 func deref(s *string) string {

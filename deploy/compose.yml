@@ -20,9 +20,12 @@ services:
       POSTGRES_USER: ${POSTGRES_USER:-preflight}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set in /opt/preflight/.env}
       POSTGRES_DB: ${POSTGRES_DB:-preflight}
+      # least-privilege roles, created by postgres/10-roles.sh
+      APP_DB_PASSWORD: ${APP_DB_PASSWORD:?set in /opt/preflight/.env}
+      KEYCLOAK_DB_PASSWORD: ${KEYCLOAK_DB_PASSWORD:?set in /opt/preflight/.env}
     volumes:
       - pgdata:/var/lib/postgresql/data
-      - ./postgres/init-keycloak.sql:/docker-entrypoint-initdb.d/10-keycloak.sql:ro
+      - ./postgres/10-roles.sh:/docker-entrypoint-initdb.d/10-roles.sh:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
       interval: 5s
@@ -80,8 +83,8 @@ services:
       KC_DB: postgres
       KC_DB_URL: jdbc:postgresql://postgres:5432/${POSTGRES_DB:-preflight}
       KC_DB_SCHEMA: keycloak
-      KC_DB_USERNAME: ${POSTGRES_USER:-preflight}
-      KC_DB_PASSWORD: ${POSTGRES_PASSWORD}
+      KC_DB_USERNAME: keycloak
+      KC_DB_PASSWORD: ${KEYCLOAK_DB_PASSWORD:?set in /opt/preflight/.env}
       KC_HOSTNAME: ${KC_HOSTNAME:-https://auth.preflight.atrix.dev}
       KC_HOSTNAME_BACKCHANNEL_DYNAMIC: "true"
       KC_PROXY_HEADERS: xforwarded
@@ -178,7 +181,9 @@ services:
       ADDR: ":8080"
       DEMO_MODE: ${DEMO_MODE:-true}
       SEED_ON_START: ${SEED_ON_START:-true}
-      DATABASE_URL: postgres://${POSTGRES_USER:-preflight}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-preflight}?sslmode=disable
+      # the app runs as preflight_app (INSERT and SELECT only on audit_log); migrations run as the owner
+      DATABASE_URL: postgres://preflight_app:${APP_DB_PASSWORD:?set in /opt/preflight/.env}@postgres:5432/${POSTGRES_DB:-preflight}?sslmode=disable
+      MIGRATE_DATABASE_URL: postgres://${POSTGRES_USER:-preflight}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-preflight}?sslmode=disable
       NATS_URL: nats://nats:4222
       PUBLIC_URL: ${PUBLIC_URL:-https://preflight.atrix.dev}
       # Issuer is the public URL (what tokens carry); back-channel goes container to container.
@@ -187,6 +192,7 @@ services:
       OIDC_CLIENT_ID: preflight-web
       MCP_RESOURCE_URL: ${PUBLIC_URL:-https://preflight.atrix.dev}/mcp
       SESSION_SECRET: ${SESSION_SECRET:?set in /opt/preflight/.env}
+      AUDIT_HMAC_KEY: ${AUDIT_HMAC_KEY:?set in /opt/preflight/.env}
       SCIM_TOKEN: ${SCIM_TOKEN:?set in /opt/preflight/.env}
       SMTP_ADDR: preflight-mailpit:1025
       TEAMS_WEBHOOK_URL: ${TEAMS_WEBHOOK_URL:-}

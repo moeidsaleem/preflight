@@ -82,6 +82,9 @@ write("preflight-overview", dash("pf-overview", "Preflight: overview", [
   panel("Recent traces (click to email: open a trace, follow the outbox and notifier spans)", { datasource: TEMPO, queryType: "traceqlSearch", filters: [{ id: "svc", tag: "service.name", operator: "=", scope: "resource", value: ["preflight-api"], valueType: "string" }], limit: 20, tableType: "traces" }, { x: 12, y: 4, type: "table", ds: TEMPO }),
   panel("Application logs", { expr: `{service_name="preflight-api"}`, datasource: LOKI, queryType: "range" }, { x: 0, y: 12, w: 24, h: 10, type: "logs", ds: LOKI }),
   panel("Firing alerts", "", { x: 0, y: 22, w: 24, h: 6, type: "alertlist", ds: undefined, options: { alertInstanceLabelFilter: "", showInstances: true, stateFilter: { firing: true, pending: true } } }),
+  stat("Audit chain verifies (1 = yes)", `max(preflight_audit_chain_ok)`, { x: 0, y: 28, w: 6, description: "Full recomputation of the keyed hash chain, every 15 minutes." }),
+  stat("Audit anchor: entries at last anchor", `max(preflight_audit_anchor_seq)`, { x: 6, y: 28, w: 6, description: "Head sequence number published once a day." }),
+  panel("Audit anchors (head hash, daily)", { expr: `max by (head_hash) (preflight_audit_anchor_seq)`, instant: true, format: "table" }, { x: 12, y: 28, w: 12, h: 4, type: "table", description: "Head hash and sequence of the audit chain, written daily to the log and here. Compare with the chain after any suspected tampering." }),
 ], ["overview"]));
 
 // 4. Runtime / queue health

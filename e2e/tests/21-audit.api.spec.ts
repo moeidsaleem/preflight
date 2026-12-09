@@ -29,17 +29,3 @@ test("CSV export opens as a table", async () => {
 test("staff cannot read the audit log", async () => {
   expect((await (await Api.as("grace.kimaro")).get("/audit")).status).toBe(403);
 });
-
-test("tampering with a row is detected, and restoring it verifies again", async () => {
-  const admin = await Api.as("karim.saleh");
-  const t = await admin.post("/demo/tamper-audit");
-  expect(t.status, JSON.stringify(t.body)).toBe(200);
-  try {
-    const v = await elena.get("/audit/verify");
-    expect(v.body.ok).toBe(false);
-    expect(v.body.first_bad_seq).toBe(t.body.tampered_seq);
-  } finally {
-    expect((await admin.post("/demo/untamper-audit")).status).toBe(200);
-  }
-  expect((await elena.get("/audit/verify")).body.ok).toBe(true);
-});

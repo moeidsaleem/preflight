@@ -547,14 +547,12 @@ export const mockApi: Api = {
   adminNotifications: () => done([{ id: 'n1', channel: 'email', kind: 'approval.assigned', subject: 'Starlink backhaul waits for you', status: 'sent', recipient_name: 'Nadia Frost', request_number: 'PF-2601', created_at: iso(-50), sent_at: iso(-50) }, { id: 'n2', channel: 'teams', kind: 'approval.assigned', subject: 'Starlink backhaul waits for you', status: 'sent', recipient_name: 'Nadia Frost', request_number: 'PF-2601', created_at: iso(-50), sent_at: iso(-50) }, { id: 'n3', channel: 'email', kind: 'reminder', subject: 'Reminder: Reprocessing study lab fees', status: 'failed', recipient_name: 'Nadia Frost', request_number: 'PF-2605', error: 'smtp: connection refused', created_at: iso(-3) }]),
   runRenewals: () => done({ created: 1, request: 'PF-2613' }),
   runEscalations: () => done({ reminders: 2, escalated: 1 }),
-  tamperAudit: () => { tampered = true; return done({ tampered_seq: 7 }) },
-  untamperAudit: () => { tampered = false; return done({ restored: true }) },
   signIn: (hint) => {
     const u = Object.values(U).find((x) => x.email === hint) ?? U.nadia!
     try { localStorage.setItem('pf-mock-user', u.email) } catch { /* ignore */ }
     window.location.href = '/'
   },
-  signOut: () => {
+  signOut: async () => {
     try { localStorage.removeItem('pf-mock-user') } catch { /* ignore */ }
     window.location.href = '/sign-in'
   },
