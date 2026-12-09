@@ -1,4 +1,4 @@
-// Package config reads every environment variable the API uses (see docs/BUILD.md).
+// Package config reads every environment variable the API uses (see deploy/.env.example).
 package config
 
 import (

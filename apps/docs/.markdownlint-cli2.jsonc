@@ -16,5 +16,5 @@
     "MD060": false
   },
   "globs": ["../../docs/**/*.md"],
-  "ignores": ["../../docs/inputs/**", "../../docs/design-*.md", "../../docs/BUILD.md"]
+  "ignores": ["../../docs/design-*.md"]
 }

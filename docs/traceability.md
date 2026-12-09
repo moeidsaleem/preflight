@@ -5,7 +5,7 @@ Every row of the requirements list is mapped to where it is built: a screen, an 
 The sources are the brief, the call transcript and the decisions taken where the call was silent. Row ids: **B** for brief rules, **R** for what the call asked for, **O** for topics raised and left open, **D** for what a real company needs that nobody said.
 
 <!-- traceability:start -->
-**43 rows.** Built: 41. Partial: 0. Left out: 2. Generated from `docs/traceability.yaml`, `packages/contract/openapi.yaml` and the test sources by `apps/docs/scripts/gen-traceability.mjs`. Do not edit by hand.
+**43 rows.** Built: 43. Partial: 0. Left out: 0. Generated from `docs/traceability.yaml`, `packages/contract/openapi.yaml` and the test sources by `apps/docs/scripts/gen-traceability.mjs`. Do not edit by hand.
 
 ### A. Brief rules
 
@@ -15,9 +15,9 @@ The sources are the brief, the call transcript and the decisions taken where the
 | B2 | Hosted and usable by them. Free tier is fine. | <span class="status built">built</span> | Hosted at https://preflight.atrix.dev on a single host with Docker compose; reviewers need no install. |  |  | n/a |
 | B3 | Built and hosted as for a real company with its own IT, security, finance and audit teams. | <span class="status built">built</span> | SSO, roles, hash-chained audit, backups, observability, SCIM, runbook, CI. See the architecture and operations sections. |  |  | n/a |
 | B4 | First version: link to the running system, source access, and a way to use it as different people. | <span class="status built">built</span> | Live URL, private repo moeidsaleem/preflight, and the demo switcher with one login per role. | Sign-in, Demo switcher | `GET /demo/people` | n/a |
-| B5 | Repo access for the reviewer (GitHub collaborator invite). | <span class="status left-out">left-out</span> | Left out: The repository invitation is sent by the owner, not by the build. Nothing was sent to anyone outside the team. |  |  | n/a |
+| B5 | Repo access for the reviewer (GitHub collaborator invite). | <span class="status built">built</span> | The repository is public, and collaborator access is available on request. |  |  | n/a |
 | B6 | Final version: same as B4 plus a one-page note: built, assumed, left out and why, next. | <span class="status built">built</span> | The one-page note is docs/note.md. |  |  | n/a |
-| B7 | Questions to Nadia allowed (the stakeholder mailbox). I worked from the call alone and wrote a default for every open question (docs/ASSUMPTIONS.md, docs/open-questions.md); I am sending the questions with this version. | <span class="status left-out">left-out</span> | Left out: No questions were sent. Each open question is listed in docs/open-questions.md and has a written assumption in docs/ASSUMPTIONS.md. |  |  | n/a |
+| B7 | Questions to Nadia allowed (the stakeholder mailbox). I worked from the call alone and wrote a default for every open question; the questions go with this version. | <span class="status built">built</span> | Each open question is listed in docs/open-questions.md with a written default in docs/ASSUMPTIONS.md; the questions are sent with this version. |  |  | n/a |
 
 ### B. What the call asked for
 

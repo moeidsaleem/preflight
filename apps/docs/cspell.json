@@ -2,7 +2,7 @@
   "version": "0.2",
   "language": "en,en-GB",
   "files": ["../../docs/**/*.md"],
-  "ignorePaths": ["../../docs/inputs/**", "../../docs/design-*.md", "../../docs/BUILD.md", "../../docs/SEED.md", "../../docs/traceability.md"],
+  "ignorePaths": ["../../docs/design-*.md", "../../docs/SEED.md", "../../docs/traceability.md"],
   "ignoreRegExpList": ["/`[^`]*`/g", "/```[\\s\\S]*?```/g", "/https?:\\/\\/\\S+/g", "/\\(\\S+\\.(md|png|yaml)[^)]*\\)/g"],
   "words": ["Kabila","libopenapi","Bureautique","SARL","HMAC","moeidsaleem","WCAG","PKCE","upserts","upsert","HRIS","Preflight","Orvane","Keycloak","Mailpit","Entra","SCIM","OIDC","NATS","JetStream","Fiber","goose","sqlc","oapi","codegen","pgx","XState","TanStack","Playwright","Lighthouse","Grafana","Loki","Tempo","Prometheus","LGTM","OTLP","Caddy","Scalar","Starlight","Lubumbashi","Kolwezi","Kinshasa","Nairobi","Johannesburg","Dar","Salaam","Auremin","Nadia","Tom","Daniel","Priya","Omar","Sofia","Karim","Elena","Fatima","Amara","Joseph","Lucas","Grace","Hassan","Mia","Petrova","Okafor","Haddad","Kimaro","Mbeki","Idris","Mwangi","Marin","Saleh","Reyes","Becker","Frost","Nair","Fontaine","Zaabi","CDF","TZS","KES","ZAR","AED","USD","PWA","RTL","SSE","mcp","MCP","CloudEvents","AsyncAPI","OpenAPI","Mermaid","ERD","ADR","ADRs","RPO","pg_dump","pgcrypto","uuid","UUIDv7","sha256","SHA","traceparent","outbox","idempotent","idempotency","deprovision","deprovisioning","deprovisioned","provisioning","tokenised","unprovisioned","govulncheck","testcontainers","Zod","Radix","Tailwind","Vitest","Vite","pnpm","Turborepo","Dockerfile","Atrix","Moeid","DXB","LUB","KWZ","NBO","JNB","KIN","DAR","Sätteri","Pagefind","Astro","Anthropic","Claude","Dubai","Kolwezi"]
 }
