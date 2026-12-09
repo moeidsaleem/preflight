@@ -10,7 +10,7 @@ const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const read = (p) => readFileSync(resolve(root, p), "utf8");
 
 const compose = (drop = []) => {
-  const env = { ...process.env, POSTGRES_PASSWORD: "x", KEYCLOAK_ADMIN_PASSWORD: "x", GRAFANA_ADMIN_PASSWORD: "x", SESSION_SECRET: "x", SCIM_TOKEN: "x", MAILPIT_BASIC_AUTH: "u:p", PREFLIGHT_TAG: "abc1234" };
+  const env = { ...process.env, POSTGRES_PASSWORD: "x", KEYCLOAK_ADMIN_PASSWORD: "x", GRAFANA_ADMIN_PASSWORD: "x", SESSION_SECRET: "x", SCIM_TOKEN: "x", APP_DB_PASSWORD: "x", KEYCLOAK_DB_PASSWORD: "x", AUDIT_HMAC_KEY: "x", MAILPIT_BASIC_AUTH: "u:p", PREFLIGHT_TAG: "abc1234" };
   for (const k of drop) delete env[k];
   return execFileSync("docker", ["compose", "-f", "deploy/compose.yml", "config"], { cwd: root, env, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] });
 };

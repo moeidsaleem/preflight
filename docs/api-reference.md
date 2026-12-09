@@ -46,7 +46,7 @@ The approver then lists their steps with `GET /approvals` and decides with `POST
 ## Operations
 
 <!-- api-table:start -->
-78 operations in OpenAPI 3.1.0, version 1.0.0.
+76 operations in OpenAPI 3.1.0, version 1.0.0.
 
 | Method | Path | Tag | Operation | Summary |
 |---|---|---|---|---|
@@ -109,7 +109,7 @@ The approver then lists their steps with `GET /approvals` and decides with `POST
 | `GET` | `/api/v1/events/stream` | system | `eventStream` | Server-Sent Events |
 | `GET` | `/api/v1/auth/login` | auth | `authLogin` | Start the OIDC code flow (PKCE) |
 | `GET` | `/api/v1/auth/callback` | auth | `authCallback` |  |
-| `POST` | `/api/v1/auth/logout` | auth | `authLogout` | End the session |
+| `POST` | `/api/v1/auth/logout` | auth | `authLogout` | End the session and return the identity provider logout URL |
 | `POST` | `/api/v1/requests/{id}/cancel` | requests | `cancelRequest` | Cancel an approved request before it is invoiced |
 | `POST` | `/api/v1/requests/{id}/clone` | requests | `cloneRequest` | New draft from a rejected, withdrawn, cancelled, paid or closed request of yours |
 | `POST` | `/api/v1/requests/{id}/close` | finance | `closeRequest` | Finance closes a paid request |

@@ -481,6 +481,7 @@ erDiagram
 | `trace_id` | `text` | nullable |
 | `prev_hash` | `text` |  |
 | `hash` | `text` |  |
+| `chain_version` | `smallint` |  |
 
 #### outbox
 

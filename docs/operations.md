@@ -35,16 +35,20 @@ From `deploy/.env.example`.
 | `POSTGRES_USER` | `preflight` | --- Postgres --- |
 | `POSTGRES_DB` | `preflight` |  |
 | `POSTGRES_PASSWORD` |  |  |
+| `APP_DB_PASSWORD` |  | The app connects as preflight_app and Keycloak as keycloak: separate passwords (openssl rand -hex 24) |
+| `KEYCLOAK_DB_PASSWORD` |  |  |
 | `PUBLIC_URL` | `https://preflight.atrix.dev` | --- Public URLs --- |
 | `KC_HOSTNAME` | `https://auth.preflight.atrix.dev` |  |
 | `GRAFANA_ROOT_URL` | `https://grafana.preflight.atrix.dev` |  |
 | `KEYCLOAK_ADMIN` | `admin` | --- Keycloak / Grafana admin --- |
 | `KEYCLOAK_ADMIN_PASSWORD` |  |  |
 | `GRAFANA_ADMIN_PASSWORD` |  |  |
+| `MAILPIT_BASIC_AUTH` | `reviewer:preflight-inbox` | Mailpit inbox login, user:password. Demo-only value, also printed in docs/demo.md for reviewers. |
 | `DEMO_MODE` | `true` | --- App --- |
 | `SEED_ON_START` | `true` | Seeds the Orvane demo organisation (120 people, 58 requests) once, when the users table is empty |
 | `LOG_LEVEL` | `info` |  |
 | `SESSION_SECRET` |  | Signs the pf_session cookie and single-use email tokens (openssl rand -hex 32) |
+| `AUDIT_HMAC_KEY` |  | Losing it means the keyed part of the chain can no longer be verified; changing it breaks verification from the first keyed row. |
 | `SCIM_TOKEN` |  | SCIM 2.0 bearer token (openssl rand -hex 24) |
 | `TEAMS_WEBHOOK_URL` |  | Teams incoming-webhook URL; empty = payload is only shown in the demo UI |
 | `ANTHROPIC_API_KEY` |  | AI quote/invoice reading; empty = feature switches off cleanly |
