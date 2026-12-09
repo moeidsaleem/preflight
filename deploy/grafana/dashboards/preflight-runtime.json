@@ -22,7 +22,7 @@
   },
   "panels": [
     {
-      "id": 30,
+      "id": 33,
       "title": "Go goroutines / heap",
       "type": "timeseries",
       "datasource": {
@@ -59,7 +59,7 @@
       ]
     },
     {
-      "id": 31,
+      "id": 34,
       "title": "DB pool in use",
       "type": "timeseries",
       "datasource": {
@@ -91,7 +91,7 @@
       ]
     },
     {
-      "id": 32,
+      "id": 35,
       "title": "DB query p95",
       "type": "timeseries",
       "datasource": {
@@ -123,7 +123,7 @@
       ]
     },
     {
-      "id": 33,
+      "id": 36,
       "title": "Outbox events published / s",
       "type": "timeseries",
       "datasource": {
@@ -155,7 +155,7 @@
       ]
     },
     {
-      "id": 34,
+      "id": 37,
       "title": "Dead letters",
       "type": "timeseries",
       "datasource": {
@@ -187,7 +187,7 @@
       ]
     },
     {
-      "id": 35,
+      "id": 38,
       "title": "River jobs by state",
       "type": "timeseries",
       "datasource": {

@@ -17,7 +17,7 @@ ENV_FILE="$DEPLOY_DIR/.env"
 IMAGE_TAR="$(ls "$BUNDLE"/preflight-app-*.tar.gz | head -n1)"
 TAG="$(basename "$IMAGE_TAR" .tar.gz)"; TAG="${TAG#preflight-app-}"
 say() { printf '\n== %s\n' "$*"; }
-getenv() { grep -E "^$1=" "$ENV_FILE" | tail -n1 | cut -d= -f2-; }
+getenv() { grep -E "^$1=" "$ENV_FILE" | tail -n1 | cut -d= -f2- || true; }
 setenv() { # setenv KEY VALUE: replace or append
   if grep -qE "^$1=" "$ENV_FILE"; then sed -i.bak -E "s|^$1=.*|$1=$2|" "$ENV_FILE" && rm -f "$ENV_FILE.bak"; else printf '%s=%s\n' "$1" "$2" >> "$ENV_FILE"; fi
 }
@@ -81,10 +81,10 @@ done
 
 say "8/8 checks"
 docker exec preflight-app wget -qO- http://127.0.0.1:8080/version; echo
-if docker exec preflight-postgres psql -U preflight_app -d "$PGDB" -c "UPDATE audit_log SET summary = summary WHERE false" 2>&1 | grep -q 'permission denied'; then
-  echo "ok: the app role cannot UPDATE audit_log"; else echo "FAIL: preflight_app can update audit_log" >&2; exit 1; fi
-docker exec preflight-keycloak sh -c 'wget -qS --post-data="grant_type=password&client_id=preflight-mcp&username=x&password=x" -O- http://localhost:8080/realms/preflight/protocol/openid-connect/token 2>&1 | head -1' || true
-echo
+OUT="$(docker exec preflight-postgres psql -U preflight_app -d "$PGDB" -c "UPDATE audit_log SET summary = summary WHERE false" 2>&1 || true)"
+case "$OUT" in *"permission denied"*) echo "ok: the app role cannot UPDATE audit_log";; *) echo "FAIL: preflight_app can update audit_log: $OUT" >&2; exit 1;; esac
+OUT="$(docker exec preflight-app wget -qS --post-data="grant_type=password&client_id=preflight-mcp&username=x&password=x" -O- http://preflight-keycloak:8080/realms/preflight/protocol/openid-connect/token 2>&1 || true)"
+case "$OUT" in *unauthorized_client*|*"400 Bad"*) echo "ok: the password grant is refused";; *) echo "FAIL: password grant not refused: $OUT" >&2; exit 1;; esac
 echo "Done. Postgres was not recreated: it picks up the new compose.yml on its next restart (data volume untouched)."
 echo "Still to do by hand: Caddy snippet (auth host blocks /admin, mail host unchanged), then sign in and press Verify on the Audit screen."
 echo "Rollback of the app only: set PREFLIGHT_TAG to the previous tag, $COMPOSE up -d --no-deps app. Database rollback: restore $DUMP (docs/runbook.md, Restore)."
