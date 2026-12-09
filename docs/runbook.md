@@ -121,12 +121,31 @@ To rebuild dashboards from the event log: Admin, Projections, Rebuild (`POST /ap
 
 ## Upgrading
 
-1. Receive the handoff bundle (`dist/handoff/`): image tarball, `compose.yml`, `.env.example`, `keycloak/`, `grafana/`, `postgres/`.
-2. Take a backup (above).
-3. `gunzip -c preflight-app-<tag>.tar.gz | docker load`, set `PREFLIGHT_TAG=<tag>` in `.env`.
-4. `$COMPOSE up -d app`. Migrations run at start and are forward-only; the app exits if one fails, leaving the previous schema intact because each migration is one transaction.
-5. Check `/readyz` and `/version` (commit matches), sign in, run the smoke e2e: `BASE_URL=https://preflight.atrix.dev make e2e`.
-6. Roll back by setting the previous `PREFLIGHT_TAG`, `up -d app`. If a migration ran, restore the backup taken in step 2 instead.
+Every release arrives as a handoff bundle (`dist/handoff/`): image tarball, `compose.yml`, `.env.example`, `keycloak/`, `grafana/`, `postgres/`, `caddy/`, `upgrade-live.sh`.
+
+**Upgrading an existing install, including the first release with database roles, the audit key and Mailpit login** (downtime: about a minute for sign-in while Keycloak restarts, a few seconds for the app; Postgres stays up and no volume is touched):
+
+```bash
+cd <unpacked bundle>
+DEPLOY_DIR=/opt/preflight ./upgrade-live.sh
+```
+
+What the script does, in order, and stops at the first failure (a re-run is safe):
+
+1. `pg_dump -Fc` into `/opt/preflight/backups/pre-upgrade-<date>.dump`, verified with `pg_restore -l`.
+2. Copies `compose.yml`, `keycloak/`, `grafana/`, `postgres/`, `caddy/`; loads the image; saves the old `.env` as `.env.pre-upgrade`.
+3. Adds the new `.env` values if missing (`APP_DB_PASSWORD`, `KEYCLOAK_DB_PASSWORD`, `AUDIT_HMAC_KEY`, `MAILPIT_BASIC_AUTH`) and sets `PREFLIGHT_TAG`. Keep `AUDIT_HMAC_KEY` somewhere outside the database; it cannot be rotated.
+4. Runs `postgres/10-roles.sh` inside the running Postgres (creates `preflight_app` and `keycloak`, hands the `keycloak` schema to its own role).
+5. Recreates only Keycloak, now logging in as `keycloak`, and waits until it is healthy.
+6. Switches off Direct access grants on `preflight-web` and `preflight-mcp` and turns brute-force protection on in the live realm (the realm file is only imported into an empty Keycloak database).
+7. Recreates only the app (migrations run as the owner, the app runs as `preflight_app`), Mailpit, Grafana, LGTM and NATS where their definition changed, and waits for `/readyz`.
+8. Checks `/version` and that `preflight_app` is refused `UPDATE audit_log`.
+
+Postgres itself is not recreated, so its container keeps the old definition until its next restart; the data and roles are already in place. After the script: apply the Caddy snippet (`caddy/Caddyfile.snippet`, the `auth` host now returns 404 for `/admin` and `/realms/master`), sign in, open Audit and press Verify, then run the smoke e2e `BASE_URL=https://preflight.atrix.dev make e2e`.
+
+Later releases (no new variables): back up (above), `gunzip -c preflight-app-<tag>.tar.gz | docker load`, set `PREFLIGHT_TAG=<tag>` in `.env`, `$COMPOSE up -d --no-deps app`. Migrations run at start and are forward-only; each is one transaction and the app exits if one fails, leaving the previous schema intact.
+
+Roll back the app by setting the previous `PREFLIGHT_TAG` and `$COMPOSE up -d --no-deps app`. If a migration ran, restore the backup instead (Restore, above).
 
 Grafana and Keycloak configuration files are mounted read-only; changing them needs `$COMPOSE up -d grafana` (provisioning reloads dashboards every 30 s) or `restart keycloak` for the login theme.
 
