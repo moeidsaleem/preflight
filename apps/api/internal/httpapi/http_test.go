@@ -334,3 +334,17 @@ func TestConcurrentApprovalsKeepTheAuditChainIntact(t *testing.T) {
 	require.NoError(t, e.app.Pool.QueryRow(context.Background(), `SELECT count(*) FROM audit_log WHERE action='step.approved'`).Scan(&n))
 	require.Equal(t, 12, n)
 }
+
+func TestVersionSaysWhenItIsTheDemoEnvironment(t *testing.T) {
+	e := newEnv(t)
+	e.srv.Build = httpapi.BuildInfo{Version: "x", Commit: "abc", BuiltAt: "now", Bus: "postgres"}.WithDemo(true)
+	body := e.do("", "GET", "/api/v1/version", nil, nil).JSON(t)
+	require.Equal(t, "Reviewer demo environment", body["environment"])
+	require.Equal(t, true, body["demo_mode"])
+	e.srv.Build = httpapi.BuildInfo{Version: "x", Commit: "abc", BuiltAt: "now", Bus: "postgres"}.WithDemo(false)
+	body = e.do("", "GET", "/api/v1/version", nil, nil).JSON(t)
+	_, has := body["environment"]
+	require.False(t, has)
+	_, has = body["demo_mode"]
+	require.False(t, has)
+}

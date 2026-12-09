@@ -248,7 +248,34 @@ func (a *App) promoteRevision(ctx context.Context, tx pgx.Tx, r reqRow, rev revR
 			return err
 		}
 	}
-	_, err := tx.Exec(ctx, `UPDATE request_revisions SET status='current' WHERE id=$1`, rev.ID)
+	if _, err := tx.Exec(ctx, `UPDATE request_revisions SET status='current' WHERE id=$1`, rev.ID); err != nil {
+		return err
+	}
+	return a.recordApprovalRate(ctx, tx, rev)
+}
+
+// recordApprovalRate stores the exchange rate on the day a revision was approved. It is information for Finance:
+// the amounts that routing and totals use stay at the submission rate. A missing rate never blocks an approval.
+func (a *App) recordApprovalRate(ctx context.Context, tx pgx.Tx, rev revRow) error {
+	now := a.Clock.Now()
+	rate, err := a.fxRate(ctx, rev.Currency, now)
+	if err != nil {
+		rate, err = money.ParseRate(rev.FxRate)
+		if err != nil {
+			return nil
+		}
+	}
+	total, err := approval.TotalCommitment(rev.AmountMinor, rev.PerMonth, rev.Term)
+	if err != nil {
+		return nil
+	}
+	amt, err1 := rate.ToUSD(money.Money{Amount: rev.AmountMinor, Currency: rev.Currency})
+	tot, err2 := rate.ToUSD(money.Money{Amount: total, Currency: rev.Currency})
+	if err1 != nil || err2 != nil {
+		return nil
+	}
+	_, err = tx.Exec(ctx, `UPDATE request_revisions SET approval_fx_rate=$2::numeric, approval_amount_usd_minor=$3, approval_total_usd_minor=$4, approval_fx_at=$5 WHERE id=$1`,
+		rev.ID, rate.Decimal(), amt.Amount, tot.Amount, now)
 	return err
 }
 

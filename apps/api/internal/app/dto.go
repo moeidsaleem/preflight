@@ -107,6 +107,12 @@ type Revision struct {
 	AckRequired bool       `json:"ack_required"`
 	AckAt       *time.Time `json:"ack_at"`
 	AckBy       *UserRef   `json:"ack_by"`
+	// The rate on the day the revision was approved, beside the one locked at submission (fx_rate, amount_usd_minor,
+	// total_usd_minor). Null until the revision is approved. Totals and thresholds always use the submission rate.
+	ApprovalFxRate         *string    `json:"approval_fx_rate"`
+	ApprovalAmountUSDMinor *int64     `json:"approval_amount_usd_minor"`
+	ApprovalTotalUSDMinor  *int64     `json:"approval_total_usd_minor"`
+	ApprovalFxAt           *time.Time `json:"approval_fx_at"`
 }
 
 type Step struct {

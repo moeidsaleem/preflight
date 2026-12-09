@@ -93,7 +93,7 @@ func main() {
 		bus = "nats"
 	}
 	srv := &httpapi.Server{App: core, Cfg: cfg, Pool: pool, Log: log, Auth: httpapi.NewAuthenticator(ctx, core, cfg, log),
-		Build: httpapi.BuildInfo{Version: cfg.Version, Commit: cfg.Commit, BuiltAt: cfg.BuiltAt, AI: core.AI.Enabled(), AIMode: core.AI.Mode(), Bus: bus}}
+		Build: httpapi.BuildInfo{Version: cfg.Version, Commit: cfg.Commit, BuiltAt: cfg.BuiltAt, AI: core.AI.Enabled(), AIMode: core.AI.Mode(), Bus: bus}.WithDemo(cfg.DemoMode)}
 
 	// the identity provider may start after us: keep trying in the background
 	go func() {

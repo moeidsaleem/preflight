@@ -361,7 +361,8 @@ func (a *App) refVisible(ctx context.Context, viewer User, id string) (RequestRe
 func revisionDTO(rv revRow, snap *Snapshot) Revision {
 	out := Revision{ID: rv.ID, RevNo: rv.RevNo, Title: rv.Title, Description: rv.Description, Vendor: rv.Vendor, Amount: rv.Money(), AmountIsPerMonth: rv.PerMonth,
 		FxRate: rv.FxRate, AmountUSDMinor: rv.AmountUSD, TotalUSDMinor: rv.TotalUSD, TermMonths: rv.Term, ChangeReason: rv.ChangeReason, CreatedBy: rv.CreatedBy,
-		CreatedAt: rv.CreatedAt, ContentHash: rv.Hash, Kind: rv.Kind, Status: rv.Status, AckRequired: rv.AckRequired, AckAt: rv.AckAt}
+		CreatedAt: rv.CreatedAt, ContentHash: rv.Hash, Kind: rv.Kind, Status: rv.Status, AckRequired: rv.AckRequired, AckAt: rv.AckAt,
+		ApprovalFxRate: rv.ApprovalFxRate, ApprovalAmountUSDMinor: rv.ApprovalAmountUSD, ApprovalTotalUSDMinor: rv.ApprovalTotalUSD, ApprovalFxAt: rv.ApprovalFxAt}
 	if rv.NoQuoteReason != "" {
 		s := rv.NoQuoteReason
 		out.NoQuoteReason = &s

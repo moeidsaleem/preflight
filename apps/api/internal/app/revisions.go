@@ -146,6 +146,9 @@ func (a *App) Revise(ctx context.Context, actor User, id string, ifMatch int, in
 			if _, err := tx.Exec(ctx, `UPDATE requests SET current_revision_id=$2, approved_revision_id=$2, version=version+1, updated_at=$3 WHERE id=$1`, r.ID, next.ID, now); err != nil {
 				return err
 			}
+			if err := a.recordApprovalRate(ctx, tx, next); err != nil {
+				return err
+			}
 		case revision.WithinTolerance:
 			if _, err := tx.Exec(ctx, `UPDATE requests SET status=$2, current_revision_id=$3, version=version+1, updated_at=$4 WHERE id=$1`, r.ID, string(res.To), next.ID, now); err != nil {
 				return err
@@ -316,6 +319,9 @@ func (a *App) Acknowledge(ctx context.Context, actor User, id string, ifMatch in
 			return err
 		}
 		if _, err := tx.Exec(ctx, `UPDATE request_revisions SET status='superseded' WHERE id=$1`, r.ApprovedRev); err != nil {
+			return err
+		}
+		if err := a.recordApprovalRate(ctx, tx, rev); err != nil {
 			return err
 		}
 		if _, err := tx.Exec(ctx, `UPDATE requests SET status=$2, approved_revision_id=current_revision_id, version=version+1, updated_at=$3 WHERE id=$1`, r.ID, string(res.To), now); err != nil {

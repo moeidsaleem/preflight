@@ -790,7 +790,7 @@ paths:
       security: []
       responses:
         default: { $ref: '#/components/responses/Problem' }
-        '200': { description: ok, content: { application/json: { schema: { type: object, required: [version, commit, built_at], properties: { version: { type: string }, commit: { type: string }, built_at: { type: string }, ai_enabled: { type: boolean }, bus: { type: string, enum: [nats, postgres] } } } } } }
+        '200': { description: ok, content: { application/json: { schema: { type: object, required: [version, commit, built_at], properties: { version: { type: string }, commit: { type: string }, built_at: { type: string }, ai_enabled: { type: boolean }, environment: { type: string, description: 'Present when DEMO_MODE is on: Reviewer demo environment' }, demo_mode: { type: boolean }, bus: { type: string, enum: [nats, postgres] } } } } } }
 components:
   securitySchemes:
     session: { type: apiKey, in: cookie, name: pf_session }
@@ -1022,10 +1022,14 @@ components:
         content_hash: { type: string }
         kind: { type: string, enum: [original, edit, decrease, within_tolerance, above_tolerance] }
         status: { type: string, enum: [current, pending_ack, pending_approval, superseded, rejected, withdrawn] }
-        delta_bps: { type: [integer, 'null'], description: change against the approved total in basis points }
+        delta_bps: { type: [integer, 'null'], description: change in basis points against the last revision the approval steps approved (tolerance is cumulative) }
         ack_required: { type: boolean, description: an increase within tolerance waits for Finance }
         ack_at: { type: [string, 'null'], format: date-time }
         ack_by: { oneOf: [{ $ref: '#/components/schemas/UserRef' }, { type: 'null' }] }
+        approval_fx_rate: { type: [string, 'null'], description: 'Exchange rate on the day this revision was approved. fx_rate stays the rate locked at submission, and routing and totals use it.' }
+        approval_amount_usd_minor: { type: [integer, 'null'], format: int64, description: 'amount at approval_fx_rate' }
+        approval_total_usd_minor: { type: [integer, 'null'], format: int64, description: 'total commitment at approval_fx_rate' }
+        approval_fx_at: { type: [string, 'null'], format: date-time }
     RevisionDiff:
       type: object
       required: [from, to, changes]

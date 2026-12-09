@@ -85,17 +85,22 @@ type revRow struct {
 	AckRequired                bool
 	AckBy                      string
 	AckAt                      *time.Time
+	ApprovalFxRate             *string
+	ApprovalAmountUSD          *int64
+	ApprovalTotalUSD           *int64
+	ApprovalFxAt               *time.Time
 }
 
 const revCols = `id::text, request_id::text, rev_no, title, description, vendor, amount_minor, currency, fx_rate::text, amount_usd_minor,
  total_usd_minor, term_months, amount_is_per_month, COALESCE(no_quote_reason,''), COALESCE(quote_attachment_id::text,''), change_reason,
- created_by::text, created_at, content_hash, kind, status, delta_bps, ack_required, COALESCE(ack_by::text,''), ack_at`
+ created_by::text, created_at, content_hash, kind, status, delta_bps, ack_required, COALESCE(ack_by::text,''), ack_at,
+ approval_fx_rate::text, approval_amount_usd_minor, approval_total_usd_minor, approval_fx_at`
 
 func scanRev(row interface{ Scan(...any) error }) (revRow, error) {
 	var r revRow
 	err := row.Scan(&r.ID, &r.RequestID, &r.RevNo, &r.Title, &r.Description, &r.Vendor, &r.AmountMinor, &r.Currency, &r.FxRate, &r.AmountUSD,
 		&r.TotalUSD, &r.Term, &r.PerMonth, &r.NoQuoteReason, &r.QuoteID, &r.ChangeReason, &r.CreatedBy, &r.CreatedAt, &r.Hash, &r.Kind, &r.Status,
-		&r.DeltaBps, &r.AckRequired, &r.AckBy, &r.AckAt)
+		&r.DeltaBps, &r.AckRequired, &r.AckBy, &r.AckAt, &r.ApprovalFxRate, &r.ApprovalAmountUSD, &r.ApprovalTotalUSD, &r.ApprovalFxAt)
 	return r, err
 }
 

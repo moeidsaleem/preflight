@@ -42,6 +42,17 @@ type BuildInfo struct {
 	AI      bool   `json:"ai_enabled"`
 	AIMode  string `json:"ai_mode,omitempty"`
 	Bus     string `json:"bus"`
+	// Only present when DEMO_MODE is on, so a reviewer can see which environment they are in.
+	Environment string `json:"environment,omitempty"`
+	DemoMode    bool   `json:"demo_mode,omitempty"`
+}
+
+// WithDemo marks the build as the reviewer demo environment when DEMO_MODE is on; otherwise it is returned unchanged.
+func (b BuildInfo) WithDemo(demo bool) BuildInfo {
+	if demo {
+		b.Environment, b.DemoMode = "Reviewer demo environment", true
+	}
+	return b
 }
 
 type problemBody struct {
