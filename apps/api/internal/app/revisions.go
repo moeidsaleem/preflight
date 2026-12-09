@@ -75,9 +75,32 @@ func (a *App) Revise(ctx context.Context, actor User, id string, ifMatch int, in
 		if r.PolicyVersion != nil {
 			pol.Version = *r.PolicyVersion
 		}
-		class, bps := revision.Classify(appr.TotalUSD, totalUSD.Amount, pol.Config.RevisionTolerancePct)
-		if class == revision.Unchanged && in.Amount.Amount == appr.AmountMinor && in.TermMonths == appr.Term {
+		// Tolerance is cumulative: it is measured against what the approval steps last approved, never against a
+		// revision that only Finance acknowledged.
+		base, err := a.baselineRevision(ctx, tx, r, appr)
+		if err != nil {
+			return err
+		}
+		class, bps := revision.Classify(base.TotalUSD, totalUSD.Amount, pol.Config.RevisionTolerancePct)
+		descChanged := in.Description != nil && trimmed(*in.Description) != appr.Description
+		quoteChanged := in.QuoteAttachmentID != nil && *in.QuoteAttachmentID != "" && *in.QuoteAttachmentID != appr.QuoteID
+		termChanged := in.TermMonths != appr.Term || perMonth != appr.PerMonth
+		if in.Amount.Amount == appr.AmountMinor && !termChanged && !descChanged && !quoteChanged {
 			return Unprocessable("nothing_changed", "The amount and term are the same as the approved ones.")
+		}
+		// A different description, quote or contract length is something approvers have to look at, whatever the price does.
+		material := descChanged || quoteChanged || termChanged
+		var addedSteps []approval.Step
+		if material {
+			class = revision.AboveTolerance
+		} else if class != revision.AboveTolerance {
+			addedSteps, err = a.stepsNotYetApproved(ctx, tx, r, base, totalUSD.Amount, pol)
+			if err != nil {
+				return err
+			}
+			if len(addedSteps) > 0 {
+				class = revision.AboveTolerance
+			}
 		}
 		res, err := workflow.Next(workflow.State(r.Status), workflow.Revise, workflow.Facts{Revision: class.Guard()})
 		if err != nil {
@@ -140,6 +163,9 @@ func (a *App) Revise(ctx context.Context, actor User, id string, ifMatch int, in
 			if err != nil {
 				return err
 			}
+			if len(addedSteps) > 0 {
+				route = approval.Route{Steps: addedSteps, ThresholdUSDMinor: route.ThresholdUSDMinor}
+			}
 			infos, err := a.insertSteps(ctx, tx, r.ID, next.ID, route, pol, snap, now)
 			if err != nil {
 				return err
@@ -152,6 +178,7 @@ func (a *App) Revise(ctx context.Context, actor User, id string, ifMatch int, in
 		if err := a.Audit(ctx, tx, AuditInput{ActorID: actor.ID, ActorRole: primaryRole(actor), Action: "request.revised", EntityType: "request", EntityID: r.ID, RequestID: r.ID,
 			Summary: fmt.Sprintf("%s revised %s from %s to %s (%s)", actor.Name, r.Number, money.FormatWhole(money.USD(appr.TotalUSD)), money.FormatWhole(money.USD(next.TotalUSD)), classLabel(class)),
 			Data: map[string]any{"from_rev": appr.RevNo, "to_rev": next.RevNo, "classification": string(class), "delta_bps": bps, "from_total_usd_minor": appr.TotalUSD,
+				"baseline_rev": base.RevNo, "baseline_total_usd_minor": base.TotalUSD, "material_change": material, "added_steps": len(addedSteps),
 				"to_total_usd_minor": next.TotalUSD, "reason": next.ChangeReason, "revision_hash": next.Hash}}); err != nil {
 			return err
 		}
@@ -168,6 +195,81 @@ func (a *App) Revise(ctx context.Context, actor User, id string, ifMatch int, in
 		return RequestDetail{}, err
 	}
 	return a.GetRequest(ctx, actor, id)
+}
+
+// baselineRevision is the revision the approval steps last approved. Finance acknowledgements and decreases do not
+// move it, so five small increases cannot add up to a large one nobody approved.
+func (a *App) baselineRevision(ctx context.Context, tx pgx.Tx, r reqRow, approved revRow) (revRow, error) {
+	var id string
+	err := tx.QueryRow(ctx, `
+SELECT rv.id::text FROM request_revisions rv
+WHERE rv.request_id=$1 AND rv.status IN ('current','superseded')
+  AND EXISTS (SELECT 1 FROM approval_steps s WHERE s.revision_id=rv.id AND s.status='approved')
+ORDER BY rv.rev_no DESC LIMIT 1`, r.ID).Scan(&id)
+	if isNoRows(err) {
+		return approved, nil
+	}
+	if err != nil {
+		return revRow{}, err
+	}
+	if id == approved.ID {
+		return approved, nil
+	}
+	return a.loadRevision(ctx, id)
+}
+
+// stepsNotYetApproved re-runs the route for a new total and returns the steps the approved route did not have
+// (the COO once a threshold is crossed, say), leaving out anyone who already approved this request.
+func (a *App) stepsNotYetApproved(ctx context.Context, tx pgx.Tx, r reqRow, base revRow, totalUSD int64, pol policyRow) ([]approval.Step, error) {
+	requester, err := a.UserByID(ctx, r.RequesterID)
+	if err != nil {
+		return nil, err
+	}
+	cat, err := a.loadCategory(ctx, r.CategoryID)
+	if err != nil {
+		return nil, err
+	}
+	route, _, err := a.buildRoute(ctx, requester, cat, totalUSD, pol)
+	if err != nil {
+		return nil, err
+	}
+	kinds, approvers := map[string]bool{}, map[string]bool{}
+	rows, err := tx.Query(ctx, `
+SELECT s.kind, s.approver_id::text, s.status, COALESCE(s.decided_by::text,'')
+FROM approval_steps s JOIN request_revisions rv ON rv.id=s.revision_id
+WHERE s.request_id=$1 AND s.status IN ('approved','skipped') AND rv.rev_no<=$2 AND rv.status IN ('current','superseded')`, r.ID, base.RevNo)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var kind, approver, status, decidedBy string
+		if err := rows.Scan(&kind, &approver, &status, &decidedBy); err != nil {
+			return nil, err
+		}
+		kinds[kind] = true
+		if status == "approved" {
+			approvers[approver] = true
+			if decidedBy != "" {
+				approvers[decidedBy] = true
+			}
+		}
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	var out []approval.Step
+	seen := map[string]bool{}
+	for _, s := range route.Steps {
+		if kinds[string(s.Kind)] || approvers[s.Approver.ID] || seen[s.Approver.ID] {
+			continue
+		}
+		seen[s.Approver.ID] = true
+		s.Seq, s.Skipped, s.CoveredBySeq, s.SkipReason = len(out)+1, false, 0, ""
+		s.Why += " (revised total passes a limit the approved route did not reach)"
+		out = append(out, s)
+	}
+	return out, nil
 }
 
 func classLabel(c revision.Class) string {

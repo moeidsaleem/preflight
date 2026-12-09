@@ -26,6 +26,9 @@ type PaymentInput struct {
 	AttachmentID *string     `json:"invoice_attachment_id"`
 	PaidAmount   money.Money `json:"paid_amount"`
 	PaidAt       *time.Time  `json:"paid_at"`
+	// AcknowledgeVariance with a reason lets Finance pay more than the approved total plus the policy tolerance.
+	AcknowledgeVariance bool   `json:"acknowledge_variance"`
+	VarianceReason      string `json:"variance_reason"`
 }
 
 func (a *App) requireFinance(actor User) error {
@@ -154,6 +157,20 @@ func (a *App) MarkPaid(ctx context.Context, actor User, id string, ifMatch int, 
 		if err != nil {
 			return err
 		}
+		tol := int64(a.policyForRequest(ctx, r).RevisionTolerancePct)
+		over := usd.Amount*100 > appr.TotalUSD*(100+tol)
+		if in.PaidAmount.Currency == appr.Currency {
+			total := appr.AmountMinor
+			if appr.PerMonth && appr.Term > 1 {
+				total *= int64(appr.Term)
+			}
+			over = in.PaidAmount.Amount*100 > total*(100+tol)
+		}
+		if over {
+			if !in.AcknowledgeVariance || len(trimmed(in.VarianceReason)) < 3 {
+				return Unprocessable("paid_exceeds_approved", fmt.Sprintf("This is more than %d%% above the approved amount. Raise a revision for the new figure, or acknowledge the variance and say why.", tol))
+			}
+		}
 		if _, err := tx.Exec(ctx, `UPDATE payments SET invoice_ref=$2, paid_amount_minor=$3, paid_currency=$4, paid_usd_minor=$5, paid_at=$6, recorded_by=$7,
   invoice_attachment_id=COALESCE(NULLIF($8,'')::uuid, invoice_attachment_id)
 WHERE id=(SELECT id FROM payments WHERE request_id=$1 AND paid_at IS NULL ORDER BY created_at DESC LIMIT 1)`,
@@ -175,7 +192,8 @@ WHERE id=(SELECT id FROM payments WHERE request_id=$1 AND paid_at IS NULL ORDER 
 		if err := a.Audit(ctx, tx, AuditInput{ActorID: actor.ID, ActorRole: primaryRole(actor), Action: "payment.recorded", EntityType: "request", EntityID: r.ID, RequestID: r.ID,
 			Summary: fmt.Sprintf("%s recorded payment of %s on %s (invoice %s)", actor.Name, money.Format(in.PaidAmount), r.Number, trimmed(in.InvoiceRef)),
 			Data: map[string]any{"invoice_ref": trimmed(in.InvoiceRef), "paid_amount_minor": in.PaidAmount.Amount, "paid_currency": in.PaidAmount.Currency, "paid_usd_minor": usd.Amount,
-				"approved_amount_minor": approvedTotal, "approved_currency": appr.Currency, "differs_from_approved": differs}}); err != nil {
+				"approved_amount_minor": approvedTotal, "approved_currency": appr.Currency, "differs_from_approved": differs,
+				"variance_acknowledged": over && in.AcknowledgeVariance, "variance_reason": trimmed(in.VarianceReason)}}); err != nil {
 			return err
 		}
 		return a.emit(ctx, tx, cloudevent.PaymentRecorded, r.ID, cloudevent.PaymentPayload{RequestRef: a.requestRef(r, appr, actor.ID, "", pv), InvoiceRef: trimmed(in.InvoiceRef), PaidUSDMinor: usd.Amount})

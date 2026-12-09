@@ -1281,6 +1281,8 @@ components:
         invoice_attachment_id: { type: [string, 'null'], format: uuid }
         paid_amount: { $ref: '#/components/schemas/Money' }
         paid_at: { type: string, format: date-time }
+        acknowledge_variance: { type: boolean, description: 'Required, with variance_reason, to pay more than the approved total plus the policy tolerance (422 paid_exceeds_approved otherwise).' }
+        variance_reason: { type: string }
     InvoiceMatch:
       type: object
       required: [attachment_id, request_id, score, status]
