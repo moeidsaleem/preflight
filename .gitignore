@@ -13,3 +13,5 @@ playwright-report
 test-results
 screenshots/out
 .DS_Store
+
+apps/web/.vitest
