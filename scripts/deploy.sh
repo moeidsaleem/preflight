@@ -29,9 +29,12 @@ Everything lands in /opt/preflight (compose project name \`preflight\`, never \`
 1. Networks (exist already or create once): \`atrix-web\`, \`preflight_internal\` (10.97.0.0/24).
 2. Copy the bundle: \`scp -r dist/handoff/* <host>:/opt/preflight/\` (compose.yml, keycloak/, grafana/, postgres/, caddy/).
 3. Secrets: \`cp .env.example .env && chmod 600 .env\`, fill POSTGRES_PASSWORD, KEYCLOAK_ADMIN_PASSWORD,
-   GRAFANA_ADMIN_PASSWORD, MAILPIT_BASIC_AUTH (user:password, the Mailpit inbox login), SESSION_SECRET (openssl rand -hex 32), SCIM_TOKEN (openssl rand -hex 24). ANTHROPIC_API_KEY optional.
+   GRAFANA_ADMIN_PASSWORD, MAILPIT_BASIC_AUTH (user:password; the example value is the demo login in docs/demo.md), SESSION_SECRET (openssl rand -hex 32), SCIM_TOKEN (openssl rand -hex 24). ANTHROPIC_API_KEY optional.
 4. Load the image: \`gunzip -c preflight-app-$TAG.tar.gz | docker load\` then set \`PREFLIGHT_TAG=$TAG\` in .env (required: compose refuses to start without it, and there is no latest tag).
-5. Start: \`cd /opt/preflight && docker compose --env-file .env -f compose.yml up -d\` (first start imports the Keycloak realm; allow ~90 s).
+5. Start (low downtime): on an existing install \`up -d\` recreates only services whose definition changed (app, mailpit); postgres and keycloak keep running and no volume is touched. Add MAILPIT_BASIC_AUTH and PREFLIGHT_TAG to .env first or compose refuses.
+   Existing Keycloak realm: \`--import-realm\` skips a realm that exists, so apply brute-force protection live once:
+   \`docker exec preflight-keycloak sh -c '/opt/keycloak/bin/kcadm.sh config credentials --server http://localhost:8080 --realm master --user admin --password "\$KC_BOOTSTRAP_ADMIN_PASSWORD" && /opt/keycloak/bin/kcadm.sh update realms/preflight -s bruteForceProtected=true -s permanentLockout=false -s failureFactor=10 -s waitIncrementSeconds=60 -s maxFailureWaitSeconds=900'\`
+   Fresh install: \`cd /opt/preflight && docker compose --env-file .env -f compose.yml up -d\` (first start imports the Keycloak realm; allow ~90 s).
 6. Seed the demo data once: \`docker exec preflight-app preflight seed\` (if the binary has no seed subcommand: \`docker run --rm --network preflight_internal -e DATABASE_URL=... preflight-app:$TAG preflight-seed\`; see docs/runbook.md).
 7. Caddy: add the four hosts from caddy/Caddyfile.snippet (preflight, auth.preflight, mail.preflight, grafana.preflight .atrix.dev) and reload. auth.preflight blocks /admin and /realms/master (404); use an SSH tunnel for the Keycloak admin console.
 8. Nightly backup cron (as root): see docs/runbook.md "Backups" (pg_dump inside preflight-postgres into /opt/preflight/backups).

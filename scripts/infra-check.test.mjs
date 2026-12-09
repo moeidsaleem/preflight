@@ -40,8 +40,8 @@ test("mailpit UI is behind basic auth, required, and SMTP stays unauthenticated"
   assert.throws(() => compose(["PREFLIGHT_TAG"]), /PREFLIGHT_TAG|commit SHA/);
   assert.match(read("deploy/compose.yml"), /MP_UI_AUTH: \$\{MAILPIT_BASIC_AUTH:\?/);
   assert.doesNotMatch(read("deploy/compose.yml"), /MP_SMTP_AUTH:|MP_SMTP_AUTH_ACCEPT_ANY: "0"/);
-  assert.match(read("deploy/.env.example"), /^MAILPIT_BASIC_AUTH=/m);
-  assert.match(read("docs/demo.md"), /MAILPIT_BASIC_AUTH/);
+  assert.match(read("deploy/.env.example"), /^MAILPIT_BASIC_AUTH=reviewer:preflight-inbox$/m);
+  assert.match(read("docs/demo.md"), /`reviewer`[^\n]*`preflight-inbox`/);
 });
 
 test("images are tagged by commit only: PREFLIGHT_TAG required, no latest anywhere", () => {
