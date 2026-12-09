@@ -81,7 +81,7 @@ function DetailView({ d }: { d: RequestDetail }) {
           <motion.div layoutId={`amt-${d.id}`} layout="position" className="text-end">
             <Amount money={d.amount} usd={total} showUsd size="xl" className="items-end" />
             <p className="num mt-1 text-[12.5px] text-muted">{d.revision.term_months > 1 ? `Total commitment USD ${formatUsd(total)} over ${d.revision.term_months} months` : `Policy version ${d.policy_version ?? 1}`}{d.revision.term_months > 1 ? ` · policy v${d.policy_version ?? 1}` : ''}</p>
-            {d.revision.fx_rate !== '1' && <p className="num text-[12px] text-muted">Rate locked at {d.revision.fx_rate} USD per {d.amount.currency}</p>}
+            {d.revision.fx_rate !== '1' && <p className="num text-[12px] text-muted" data-testid="fx-rates">Rate at submission {d.revision.fx_rate} USD per {d.amount.currency}{approvalRate(d) ? `, at approval ${approvalRate(d)}` : ''}</p>}
           </motion.div>
         </div>
       </header>
@@ -342,6 +342,13 @@ function Receipts({ id }: { id: string }) {
       </ul>
     </div>
   )
+}
+
+/** The rate in force when the request was approved, once the API sends it (field names tried in order). */
+const approvalRate = (d: RequestDetail): string | undefined => {
+  const r = d as unknown as Record<string, unknown>
+  const v = r.approval_fx_rate ?? r.approved_fx_rate ?? (d.revision as unknown as Record<string, unknown>).approval_fx_rate
+  return typeof v === 'string' && v ? v : undefined
 }
 
 const changeReason = (d: RequestDetail): string | undefined => [...d.steps].reverse().find((s) => s.decision_reason)?.decision_reason ?? undefined
