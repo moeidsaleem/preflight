@@ -1,6 +1,7 @@
 import { test, expect } from "@playwright/test";
 import { Api, scim, type Json } from "../lib/api";
 import { loadEnv, cat, uniq, USD, type Env } from "../lib/world";
+import { IS_LIVE } from "../lib/env";
 
 // Point 20: SCIM joiner; leaver with pending approvals hands them to their manager.
 test("SCIM requires the bearer token", async () => {
@@ -9,6 +10,8 @@ test("SCIM requires the bearer token", async () => {
 });
 
 test("joiner is created, can sign in and appears in users; leaver hands pending approvals to manager", async () => {
+  // The live SCIM token is a server secret; the default dev token is rejected there with 401, which is not an app fault.
+  test.skip(IS_LIVE && !process.env.SCIM_TOKEN, "Set SCIM_TOKEN to the server's token to run the SCIM flow against the live site");
   const stamp = Date.now().toString(36);
   const user = (n: string, mgr?: string) => ({
     schemas: ["urn:ietf:params:scim:schemas:core:2.0:User", "urn:ietf:params:scim:schemas:extension:enterprise:2.0:User"],
