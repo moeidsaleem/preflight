@@ -71,9 +71,34 @@ A person confirms or rejects a match with `POST /finance/invoices/{attachmentId}
 - Output is validated and clamped. Text is stripped of control characters and truncated.
 - The model can only return fields. It has no tools that act, and no access to the database.
 
+## Daily caps
+
+Every AI read costs money once a live key is on, so reads are capped per **UTC day** (reset at 00:00 UTC; this is the only day boundary the repo defines, audit timestamps are UTC too):
+
+| Cap | Default | Config |
+|---|---|---|
+| Per person | 20 | `AI_READS_PER_USER_PER_DAY` |
+| Everyone together | 200 | `AI_READS_GLOBAL_PER_DAY` |
+
+Unset or `0` means the default; an unparseable or negative value also falls back to the default rather than switching the cap off. To switch a cap off in practice, set it very high.
+
+**What counts.** One read is one call to the reader, in `claude` and in `demo` mode alike (the mock goes through the same cap, so the demo behaves like production). The count is taken just before the provider is called, so these are *not* counted: reads refused earlier (feature off, unsupported or empty file, file too large), and a file that is one of the last 64 read since the server started (the 64 most recent readings are kept in memory, so the wizard prefill and the attachment saved on review share one reading). A read that reached the provider and failed there *is* counted, because the call may have been billed and a failing retry loop must not be free. Demo seeding is exempt.
+
+**Which calls.** `POST /extract` and `POST /finance/invoices` answer `429` over a cap and store nothing. `POST /requests/{id}/attachments` keeps the file and records extraction status `failed` over a cap: a cap never blocks a request from being submitted.
+
+**The 429.** `application/problem+json` with `type` `ai_read_cap_user` or `ai_read_cap_global`, a plain `detail` sentence, `scope`, `limit`, `retry_after_seconds`, `resets_at`, and the `Retry-After` header (seconds to the next UTC midnight). Nothing was read and nothing was counted.
+
+**Retries.** The `Idempotency-Key` header is the retry guard. A retried upload with the same key after a success is replayed from the stored response and never reaches the counter. A retry after a failure that had already reached the provider carries the same key and is not counted a second time (`ai_read_events`). A refusal leaves no key behind, so the same upload can be retried after the reset.
+
+**How it is counted.** Postgres, in `ai_read_usage` (one row per scope and UTC day: `user:<id>` and `global`). A single atomic upsert (`INSERT ... ON CONFLICT DO UPDATE ... WHERE reads < cap`) takes a slot from both rows in one transaction, so parallel requests cannot pass a cap; a refusal rolls both back. The count commits on its own transaction, never the request's, so a rolled-back request cannot hand reads back and cannot lose the refusal's audit entry.
+
+**Evidence.** Each person's first refusal of a day per scope is a hash-chained audit entry (`ai.read_cap_hit`, with scope, limit, day); further refusals only raise `ai_read_cap_hits.hits`, so a script hammering the endpoint cannot flood the chain. Metrics: `preflight_ai_reads_total` and `preflight_ai_cap_hits_total{scope}` (docs/slo.md). Raising or resetting a cap: docs/runbook.md, "AI read caps".
+
+**What the person sees.** The wizard shows a "Daily reading limit reached" notice beside the upload with the server's sentence and carries on by hand; Finance shows it as an error notice. English only, like the rest of the wizard copy.
+
 ## Cost and privacy
 
-- One model call per uploaded document, with a 4,096 token output cap. Cost scales with document length and number of uploads. Preflight does not cache across different files. The file hash is recorded so the same file can be recognised.
+- One model call per uploaded document, with a 4,096 token output cap. Cost scales with document length and number of uploads, and is bounded by the daily caps above. Preflight keeps only the last 64 readings in memory, so the same file is not read twice in a row. The file hash is recorded so the same file can be recognised.
 - Only the document bytes and a fixed prompt are sent to the Claude API. No user names, request numbers, amounts from other requests or directory data are sent.
 - Logs record the document hash prefix, size, media type, attempt status, latency and confidence. They never record the document, its text or the extracted values.
 - Before using a live key with real Orvane documents, confirm the provider's data handling terms with Orvane's security team. The demo uses invented documents only.

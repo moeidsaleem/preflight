@@ -72,24 +72,34 @@ func (c *extractCache) put(k string, v json.RawMessage) {
 }
 
 // extract runs the reader once per distinct file. It returns the JSON stored on the attachment and its status.
-func (a *App) extract(ctx context.Context, data []byte, ct, filename string) (json.RawMessage, string, *ai.Extraction) {
+// The only error it returns is the 429 of a daily cap (aicaps.go); every other failure is the status "failed".
+func (a *App) extract(ctx context.Context, actor User, data []byte, ct, filename string) (json.RawMessage, string, *ai.Extraction, error) {
 	if a.AI == nil || !a.AI.Enabled() {
-		return nil, "disabled", nil
+		return nil, "disabled", nil, nil
 	}
 	sum := sha256.Sum256(data)
 	key := hex.EncodeToString(sum[:])
+	if cached, ok := xcache.get(key); ok { // this very file was read moments ago (the wizard prefill): no second call, no second count
+		var ex ai.Extraction
+		if json.Unmarshal(cached, &ex) == nil {
+			return cached, "done", &ex, nil
+		}
+	}
+	if err := a.reserveAIRead(ctx, actor, key); err != nil {
+		return nil, "", nil, err
+	}
 	cctx, cancel := context.WithTimeout(ctx, 45*time.Second)
 	defer cancel()
 	ex, err := a.AI.Extract(cctx, data, ct, filename)
 	if err != nil || ex == nil {
-		return nil, "failed", nil
+		return nil, "failed", nil, nil
 	}
 	raw, err := json.Marshal(ex)
 	if err != nil {
-		return nil, "failed", nil
+		return nil, "failed", nil, nil
 	}
 	xcache.put(key, raw)
-	return raw, "done", ex
+	return raw, "done", ex, nil
 }
 
 // ExtractOnly reads a file for the wizard prefill without keeping it. Returns ai.ErrDisabled when the feature is off.
@@ -101,11 +111,10 @@ func (a *App) ExtractOnly(ctx context.Context, actor User, filename string, data
 	if a.AI == nil || !a.AI.Enabled() {
 		return nil, problem(http.StatusServiceUnavailable, "ai_disabled", "Reading is switched off", "Reading quotes needs an API key. Enter the details by hand.")
 	}
-	sum := sha256.Sum256(data)
-	if raw, ok := xcache.get(hex.EncodeToString(sum[:])); ok {
-		return raw, nil
+	raw, status, _, err := a.extract(ctx, actor, data, ct, filename)
+	if err != nil {
+		return nil, err
 	}
-	raw, status, _ := a.extract(ctx, data, ct, filename)
 	if status != "done" {
 		return nil, problem(http.StatusBadGateway, "extraction_failed", "Could not read that file", "Enter the details by hand.")
 	}
@@ -184,13 +193,21 @@ func (a *App) SaveAttachment(ctx context.Context, actor User, requestID, kind, f
 	case "rejected", "withdrawn", "cancelled", "closed":
 		return Attachment{}, Conflict("illegal_transition", "This request is finished; start a new one to attach files")
 	}
+	// Reading is a convenience here, storing the file is the job: at a daily cap the file is kept unread (status failed)
+	// instead of refusing the upload, so a request is never blocked from submission by the AI cap.
+	raw, status, _, err := a.extract(ctx, actor, data, ct, filename)
+	if isAICap(err) {
+		raw, status, err = nil, "failed", nil
+	}
+	if err != nil {
+		return Attachment{}, err
+	}
 	id := newID()
 	sum := sha256.Sum256(data)
 	key, err := a.storeFile(id, ext, data)
 	if err != nil {
 		return Attachment{}, err
 	}
-	raw, status, _ := a.extract(ctx, data, ct, filename)
 	err = a.WithTx(ctx, func(ctx context.Context, tx pgx.Tx) error {
 		if _, err := tx.Exec(ctx, `INSERT INTO attachments (id, request_id, kind, filename, content_type, size_bytes, sha256, storage_key, extraction, extraction_status, uploaded_by, created_at)
 VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9::jsonb,$10,$11,$12)`, id, requestID, kind, safeName(filename), ct, len(data), hex.EncodeToString(sum[:]), key, nullJSON(raw), status, actor.ID, a.Clock.Now()); err != nil {
@@ -337,13 +354,16 @@ func (a *App) UploadInvoice(ctx context.Context, actor User, filename string, da
 	if !ok {
 		return InvoiceUpload{}, problem(http.StatusUnsupportedMediaType, "unsupported_file", "Unsupported file", "Upload a PDF or an image (PNG, JPEG, WebP).")
 	}
+	raw, status, ex, err := a.extract(ctx, actor, data, ct, filename) // before the file is stored: a refused read leaves nothing behind
+	if err != nil {
+		return InvoiceUpload{}, err
+	}
 	id := newID()
 	sum := sha256.Sum256(data)
 	key, err := a.storeFile(id, ext, data)
 	if err != nil {
 		return InvoiceUpload{}, err
 	}
-	raw, status, ex := a.extract(ctx, data, ct, filename)
 	var matches []ai.Match
 	if ex != nil {
 		cands, err := a.OpenForInvoice(ctx)

@@ -203,6 +203,8 @@ services:
       TEAMS_WEBHOOK_URL: ${TEAMS_WEBHOOK_URL:-}
       ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
       AI_MODEL: ${AI_MODEL:-claude-sonnet-5-5}
+      AI_READS_PER_USER_PER_DAY: ${AI_READS_PER_USER_PER_DAY:-20}
+      AI_READS_GLOBAL_PER_DAY: ${AI_READS_GLOBAL_PER_DAY:-200}
       STORAGE_DIR: /data/storage
       DOCS_DIR: /srv/docs
       OTEL_EXPORTER_OTLP_ENDPOINT: http://preflight-lgtm:4318

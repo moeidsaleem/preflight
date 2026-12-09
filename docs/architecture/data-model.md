@@ -9,6 +9,7 @@ Notes on the design:
 - **Audit** (`audit_log`) is append-only. Each row stores `prev_hash` and `hash`. See [Security](security.md).
 - **Outbox** (`outbox`) holds events until the relay publishes them. `processed_events` records consumer progress. `dead_letters` holds failures.
 - **Idempotency** keys are in `idempotency_keys`. Single-use email links are in `action_tokens`.
+- **AI read caps** are counted in `ai_read_usage` (one row per scope and UTC day), `ai_read_events` (retry guard) and `ai_read_cap_hits` (refusals). See [AI](../ai.md).
 - **`spend_facts`** is a projection for the dashboard, rebuilt from events.
 
 <!-- erd:start -->

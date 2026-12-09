@@ -14,6 +14,7 @@ import (
 	"github.com/moeidsaleem/preflight/apps/api/internal/ai"
 	"github.com/moeidsaleem/preflight/apps/api/internal/config"
 	"github.com/moeidsaleem/preflight/apps/api/internal/platform/clock"
+	"github.com/moeidsaleem/preflight/apps/api/internal/platform/telemetry"
 )
 
 type App struct {
@@ -21,6 +22,8 @@ type App struct {
 	Clock clock.Clock
 	Cfg   config.Config
 	AI    *ai.Service // nil or disabled: extraction and matching are off, everything else works
+	// Metrics is optional; nil turns the AI cap counters into no-ops.
+	Metrics *telemetry.Metrics
 }
 
 func New(pool *pgxpool.Pool, cfg config.Config, clk clock.Clock) *App {
@@ -76,6 +79,11 @@ type Problem struct {
 	Title  string
 	Detail string
 	Fields []FieldError
+	// Set on 429 responses for a daily cap: seconds until it resets (sent as Retry-After), when, which cap and its size.
+	RetryAfter int
+	ResetsAt   string
+	Scope      string
+	Limit      int
 }
 
 type FieldError struct {

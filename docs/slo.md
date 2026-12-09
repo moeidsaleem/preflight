@@ -27,6 +27,8 @@ OTel metrics are exported over OTLP to `preflight-lgtm:4318`; the LGTM Prometheu
 | `preflight_jobs_queue_depth` | gauge | `state` | River jobs available/retryable/discarded |
 | `preflight_dead_letters` | gauge | | dead-letter stream length |
 | `preflight_ai_extraction_confidence` | histogram 0..1 | `kind` (quote, invoice) | AI extraction confidence |
+| `preflight_ai_reads_total` | counter | | AI reads that used a slot of the daily caps (the provider was called) |
+| `preflight_ai_cap_hits_total` | counter | `scope` (user, global) | AI reads refused because a daily cap was reached |
 | `preflight_audit_chain_ok` | gauge | | 1 when last verification passed |
 
 Logs: slog JSON with `trace_id`, `span_id`, `request_id`, `actor_id`; Loki derived field jumps from a log line to the trace in Tempo. Tracing: the `traceparent` is stored on every outbox event, so the notifier span joins the trace of the click that caused it ("click to email" is one trace).

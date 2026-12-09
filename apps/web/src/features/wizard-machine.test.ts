@@ -80,3 +80,42 @@ describe('request wizard machine', () => {
     expect(a.getSnapshot().matches('amount')).toBe(true)
   })
 })
+
+describe('wizard: AI reading refused by a daily cap', () => {
+  const capErr = Object.assign(new Error('x'), { status: 429, type: 'ai_read_cap_user', detail: 'You have used your 20 AI readings for today.' })
+  const startWith = (err: unknown) => {
+    const a = createActor(createWizardMachine({ extract: async () => { throw err } }))
+    a.start()
+    a.send({ type: 'CATEGORY', category: { code: 'other', name: 'Other', is_it: false, requires_tag: null } })
+    a.send({ type: 'NEXT' })
+    a.send({ type: 'NEXT' })
+    a.send({ type: 'UPLOAD', file: new File(['%PDF-'], 'q.pdf') })
+    return a
+  }
+  const settle = () => new Promise((r) => setTimeout(r, 0))
+
+  it('keeps the quote, shows the server sentence as a notice, and lets the person continue by hand', async () => {
+    const a = startWith(capErr)
+    await settle()
+    const c = a.getSnapshot().context
+    expect(c.extractNotice).toBe('You have used your 20 AI readings for today.')
+    expect(c.error).toBeNull()
+    expect(c.quote?.name).toBe('q.pdf')
+    a.send({ type: 'NEXT' })
+    expect(a.getSnapshot().matches('amount')).toBe(true)
+  })
+
+  it('clears the notice when the file is replaced or removed', async () => {
+    const a = startWith(capErr)
+    await settle()
+    a.send({ type: 'CLEAR_QUOTE' })
+    expect(a.getSnapshot().context.extractNotice).toBeNull()
+  })
+
+  it('any other failure keeps the generic message', async () => {
+    const a = startWith(Object.assign(new Error('x'), { status: 502, type: 'extraction_failed' }))
+    await settle()
+    expect(a.getSnapshot().context.extractNotice).toBeNull()
+    expect(a.getSnapshot().context.error).toMatch(/could not be read/)
+  })
+})

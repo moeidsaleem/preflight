@@ -4,9 +4,10 @@ import { useNavigate } from '@tanstack/react-router'
 import { ArrowLeft, ArrowRight, Check, FileUp, Sparkles, X } from 'lucide-react'
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { api, ApiError } from '@/api'
+import { AI_CAP_TITLE, aiCapOf, api, ApiError } from '@/api'
 import { problemText, useAction, useCategories, useFx, useMe, useProjects } from '@/api/hooks'
 import type { RequestInput, RoutePreview } from '@/api/types'
+import { AiCapNotice } from '@/components/ai-cap-notice'
 import { Button } from '@/components/ui/button'
 import { Amount, Badge, NumBadge, PageHeader } from '@/components/ui/data'
 import { Combobox, Field, Input, Select, Textarea, Toggle } from '@/components/ui/form'
@@ -27,7 +28,7 @@ export default function Wizard() {
   const { data: me } = useMe()
   const cats = useCategories()
   const fx = useFx()
-  const machine = useMemo(() => createWizardMachine({ extract: (f) => api.extract(f).catch(() => null) }), [])
+  const machine = useMemo(() => createWizardMachine({ extract: (f) => api.extract(f).catch((e) => { if (aiCapOf(e)) throw e; return null }) }), [])
   const [snap, send] = useMachine(machine)
   const c = snap.context
   const step = (typeof snap.value === 'string' ? snap.value : Object.keys(snap.value)[0]) as StepId
@@ -217,6 +218,7 @@ function QuoteStep({ c, send, set }: { c: WizardCtx; send: ReturnType<typeof use
           <p className={cn('flex items-center gap-2 text-[13px]', c.extraction.needs_review ? 'text-warn' : 'text-ok')} role="status" data-testid="ai-prefill"><Sparkles size={14} />Read supplier and amount{conf ? `, confidence ${Math.round(conf * 100)}%` : ''}.{c.extraction.needs_review ? ' Please check them before you continue.' : ' Check the figures on the next step.'}{c.extraction.demo ? ' Demo reading.' : ''}</p>
         )}
       </div>
+      {c.extractNotice && !c.extracting && <AiCapNotice title={AI_CAP_TITLE} detail={c.extractNotice} />}
       {c.extraction?.flags && c.extraction.flags.length > 0 && !c.extracting && (
         <ul className="space-y-1 rounded-sm border border-warn/40 bg-warn-wash px-3 py-2 text-[13px] text-warn" aria-label="Reading flags">{c.extraction.flags.map((f) => <li key={f.code + (f.field ?? '')}>{f.message}</li>)}</ul>
       )}

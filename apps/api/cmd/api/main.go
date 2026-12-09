@@ -28,6 +28,7 @@ import (
 	"github.com/moeidsaleem/preflight/apps/api/internal/mcp"
 	"github.com/moeidsaleem/preflight/apps/api/internal/platform"
 	"github.com/moeidsaleem/preflight/apps/api/internal/platform/jobs"
+	"github.com/moeidsaleem/preflight/apps/api/internal/platform/telemetry"
 	"github.com/moeidsaleem/preflight/apps/api/internal/seed"
 	"github.com/moeidsaleem/preflight/apps/api/internal/webdist"
 )
@@ -117,6 +118,13 @@ func main() {
 
 	core := app.New(pool, cfg, nil)
 	core.AI = ai.NewServiceFromEnv(os.Getenv, cfg.DemoMode, log)
+	if m, err := telemetry.NewMetrics(); err != nil {
+		log.Warn("AI cap metrics unavailable", "err", err)
+	} else {
+		core.Metrics = m
+	}
+	perUser, global := cfg.AIReadCaps()
+	log.Info("AI read caps per UTC day", "per_user", perUser, "global", global)
 	bus := "postgres"
 	if cfg.NatsURL != "" {
 		bus = "nats"

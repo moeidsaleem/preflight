@@ -219,6 +219,7 @@ paths:
       responses:
         default: { $ref: '#/components/responses/Problem' }
         '200': { description: ok, content: { application/json: { schema: { $ref: '#/components/schemas/Extraction' } } } }
+        '429': { $ref: '#/components/responses/AiReadCap' }
         '503': { $ref: '#/components/responses/Problem' }
   /approvals:
     get:
@@ -356,6 +357,7 @@ paths:
       responses:
         default: { $ref: '#/components/responses/Problem' }
         '201': { description: created, content: { application/json: { schema: { $ref: '#/components/schemas/InvoiceUpload' } } } }
+        '429': { $ref: '#/components/responses/AiReadCap' }
   /finance/invoices/{attachmentId}/matches/{requestId}:
     parameters:
       - { name: attachmentId, in: path, required: true, schema: { type: string, format: uuid } }
@@ -786,6 +788,11 @@ components:
     Problem:
       description: RFC 9457 problem details
       content: { application/problem+json: { schema: { $ref: '#/components/schemas/Problem' } } }
+    AiReadCap:
+      description: A daily cap on AI reads is used up (per person, or for everyone). Nothing was read or counted. Resets at the next UTC midnight.
+      headers:
+        Retry-After: { description: Seconds until the cap resets, schema: { type: integer } }
+      content: { application/problem+json: { schema: { $ref: '#/components/schemas/Problem' } } }
   schemas:
     Problem:
       type: object
@@ -797,6 +804,10 @@ components:
         detail: { type: string }
         trace_id: { type: string }
         errors: { type: array, items: { type: object, properties: { field: { type: string }, message: { type: string } } } }
+        scope: { type: string, enum: [user, global], description: 'on ai_read_cap_user / ai_read_cap_global (429): which daily cap was reached' }
+        limit: { type: integer, description: 'on a 429 daily cap: the size of the cap' }
+        retry_after_seconds: { type: integer, description: 'on a 429 daily cap: seconds until it resets (also the Retry-After header)' }
+        resets_at: { type: string, format: date-time, description: 'on a 429 daily cap: when it resets (next UTC midnight)' }
     Money:
       type: object
       required: [amount_minor, currency]

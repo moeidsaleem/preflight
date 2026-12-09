@@ -49,6 +49,8 @@ type Metrics struct {
 	consumerDuration     metric.Float64Histogram
 	aiConfidence         metric.Float64Histogram
 	escalations          metric.Int64Counter
+	aiReads              metric.Int64Counter
+	aiCapHits            metric.Int64Counter
 }
 
 func NewMetrics() (*Metrics, error) {
@@ -87,6 +89,12 @@ func NewMetrics() (*Metrics, error) {
 		return nil, err
 	}
 	if out.escalations, err = m.Int64Counter("preflight.approvals.escalations"); err != nil {
+		return nil, err
+	}
+	if out.aiReads, err = m.Int64Counter("preflight.ai.reads", metric.WithDescription("AI reads of quotes and invoices that counted against the daily caps (the provider was called)")); err != nil {
+		return nil, err
+	}
+	if out.aiCapHits, err = m.Int64Counter("preflight.ai.cap_hits", metric.WithDescription("AI reads refused because a daily cap was reached; scope is user or global")); err != nil {
 		return nil, err
 	}
 	return out, nil
@@ -221,4 +229,18 @@ func RegisterDBGauges(pool *pgxpool.Pool, overdueAfter time.Duration) error {
 		return nil
 	}, pending, overdue, depth, lag, jobs, dead)
 	return err
+}
+
+// AIRead counts one read that used up a slot of the daily caps.
+func (m *Metrics) AIRead(ctx context.Context) {
+	if m != nil {
+		m.aiReads.Add(ctx, 1)
+	}
+}
+
+// AICapHit counts one refused read; scope is "user" or "global".
+func (m *Metrics) AICapHit(ctx context.Context, scope string) {
+	if m != nil {
+		m.aiCapHits.Add(ctx, 1, metric.WithAttributes(attribute.String("scope", scope)))
+	}
 }

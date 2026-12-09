@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
 import { FileUp, Sparkles } from 'lucide-react'
 import { useRef, useState } from 'react'
-import { api } from '@/api'
+import { AI_CAP_TITLE, aiCapOf, api } from '@/api'
 import { problemText, useAction } from '@/api/hooks'
 import type { InvoiceUpload, RequestSummary } from '@/api/types'
 import { Button } from '@/components/ui/button'
@@ -20,7 +20,7 @@ export default function Finance() {
   const { data, isLoading } = useQuery({ queryKey: ['finance', stage], queryFn: () => api.financeQueue(stage) })
   const [match, setMatch] = useState<InvoiceUpload | null>(null)
   const file = useRef<HTMLInputElement>(null)
-  const upload = useAction(async (f: File, key) => api.uploadInvoice(f, { key }), { onSuccess: (r) => setMatch(r), onError: (e) => toast({ kind: 'error', title: 'Could not read the invoice', body: problemText(e) }), invalidate: false })
+  const upload = useAction(async (f: File, key) => api.uploadInvoice(f, { key }), { onSuccess: (r) => setMatch(r), onError: (e) => toast({ kind: 'error', title: aiCapOf(e) ? AI_CAP_TITLE : 'Could not read the invoice', body: problemText(e), testId: aiCapOf(e) ? 'ai-cap-toast' : undefined }), invalidate: false })
   const decide = useAction(async (v: { att: string; req: string; d: 'confirm' | 'reject' }, key) => api.decideMatch(v.att, v.req, v.d, { key }), { onSuccess: (_, v) => { toast({ kind: 'ok', title: v.d === 'confirm' ? 'Invoice matched' : 'Match rejected' }); setMatch(null) }, onError: (e) => toast({ kind: 'error', title: 'Could not record', body: problemText(e) }) })
   const t = data?.totals_usd_minor
   const cols: Column<RequestSummary>[] = [

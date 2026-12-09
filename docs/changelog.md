@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- AI reads are capped per UTC day, 20 per person and 200 for everyone (`AI_READS_PER_USER_PER_DAY`, `AI_READS_GLOBAL_PER_DAY`). Over a cap the API answers 429 with `Retry-After`, the web app says so in a sentence, and the first refusal of the day per person is audited. See docs/ai.md.
+
 ## 0.1.0 (8 December 2026)
 
 First version, built in one working day from the kickoff call.
