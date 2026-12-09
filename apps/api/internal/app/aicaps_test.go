@@ -98,33 +98,61 @@ func TestAIReadGlobalCap(t *testing.T) {
 
 func TestAIReadRetryWithSameKeyCountsOnce(t *testing.T) {
 	w := newWorld(t)
-	w.withAI()
+	f := &failingReader{} // a failed read is never cached, so the retry really reaches the provider again
+	w.app.AI = ai.NewService(f, nil, nil)
 	u := w.user("lucas.mbeki")
-	key := uuid.NewString()
-	ctx := app.ContextWithIdempotencyKey(w.ctx, key)
-	_, err := w.app.ExtractOnly(ctx, u, "q.pdf", doc())
-	require.NoError(t, err)
-	_, err = w.app.ExtractOnly(ctx, u, "q.pdf", doc()) // the retry reaches the provider again (a different cache key)
-	require.NoError(t, err)
+	file := doc()
+	ctx := app.ContextWithIdempotencyKey(w.ctx, uuid.NewString())
+	_, err := w.app.ExtractOnly(ctx, u, "q.pdf", file)
+	require.Error(t, err)
+	_, err = w.app.ExtractOnly(ctx, u, "q.pdf", file)
+	require.Error(t, err)
+	require.Equal(t, 2, f.calls)
 	require.Equal(t, 1, w.reads("user:"+u.ID))
 	require.Equal(t, 1, w.reads("global"))
 
-	_, err = w.app.ExtractOnly(app.ContextWithIdempotencyKey(w.ctx, uuid.NewString()), u, "q.pdf", doc())
-	require.NoError(t, err)
+	_, err = w.app.ExtractOnly(app.ContextWithIdempotencyKey(w.ctx, uuid.NewString()), u, "q.pdf", file)
+	require.Error(t, err)
 	require.Equal(t, 2, w.reads("user:"+u.ID), "a new key is a new read")
 }
 
 func TestAIReadRetryAtCapIsStillServed(t *testing.T) {
 	w := newWorld(t)
-	w.withAI()
+	f := &failingReader{}
+	w.app.AI = ai.NewService(f, nil, nil)
 	w.app.Cfg.AIReadsPerUserPerDay = 1
 	u := w.user("lucas.mbeki")
-	key := uuid.NewString()
-	ctx := app.ContextWithIdempotencyKey(w.ctx, key)
-	_, err := w.app.ExtractOnly(ctx, u, "q.pdf", doc())
-	require.NoError(t, err)
-	_, err = w.app.ExtractOnly(ctx, u, "q.pdf", doc())
-	require.NoError(t, err, "the same read, retried, is not a second read and must not be refused by its own count")
+	file := doc()
+	ctx := app.ContextWithIdempotencyKey(w.ctx, uuid.NewString())
+	_, err := w.app.ExtractOnly(ctx, u, "q.pdf", file)
+	require.Error(t, err)
+	_, err = w.app.ExtractOnly(ctx, u, "q.pdf", file)
+	require.Equal(t, 2, f.calls, "the same read, retried, is not a second read and must not be refused by its own count")
+	var p *app.Problem
+	require.False(t, errors.As(err, &p) && p.Status == http.StatusTooManyRequests)
+}
+
+func TestReusedKeyWithADifferentFileIsANewRead(t *testing.T) {
+	w := newWorld(t)
+	f := &failingReader{} // the request fails after the read, so nothing is cached and no idempotency key is kept
+	w.app.AI = ai.NewService(f, nil, nil)
+	w.app.Cfg.StorageDir = t.TempDir()
+	tom := w.user("tom.becker")
+	ctx := app.ContextWithIdempotencyKey(w.ctx, uuid.NewString())
+	a, b := doc(), doc()
+
+	_, _ = w.app.UploadInvoice(ctx, tom, "a.pdf", a)
+	require.Equal(t, 1, w.reads("user:"+tom.ID))
+
+	_, _ = w.app.ExtractOnly(ctx, tom, "b.pdf", b)
+	require.Equal(t, 2, w.reads("user:"+tom.ID), "key K with file B after file A: a new read, counted")
+	require.Equal(t, 2, w.reads("global"))
+
+	_, _ = w.app.ExtractOnly(ctx, tom, "a.pdf", a)
+	_, _ = w.app.UploadInvoice(ctx, tom, "a.pdf", a)
+	_, _ = w.app.ExtractOnly(ctx, tom, "b.pdf", b)
+	require.Equal(t, 2, w.reads("user:"+tom.ID), "key K with file A or B again: not counted again")
+	require.Equal(t, 5, f.calls, "every attempt did reach the provider")
 }
 
 func TestAIReadCapResetsAtUTCMidnight(t *testing.T) {

@@ -42,7 +42,7 @@ func isAICap(err error) bool {
 }
 
 // reserveAIRead takes one slot from the person's cap and the global cap, atomically, or returns a 429 Problem.
-func (a *App) reserveAIRead(ctx context.Context, actor User) error {
+func (a *App) reserveAIRead(ctx context.Context, actor User, fileSHA string) error {
 	if ctx.Value(noCapsCtx{}) != nil {
 		return nil
 	}
@@ -58,12 +58,12 @@ func (a *App) reserveAIRead(ctx context.Context, actor User) error {
 
 	if raw, _ := ctx.Value(idemKeyCtx{}).(string); raw != "" {
 		if key, err := uuid.Parse(raw); err == nil {
-			tag, err := tx.Exec(ctx, `INSERT INTO ai_read_events (actor_id, idem_key, day) VALUES ($1,$2,$3) ON CONFLICT DO NOTHING`, actor.ID, key, day)
+			tag, err := tx.Exec(ctx, `INSERT INTO ai_read_events (actor_id, idem_key, sha256, day) VALUES ($1,$2,$3,$4) ON CONFLICT DO NOTHING`, actor.ID, key, fileSHA, day)
 			if err != nil {
 				return err
 			}
 			if tag.RowsAffected() == 0 {
-				return nil // this very read was already counted: a retry is not a second read
+				return nil // this very file under this very key was already counted: a retry is not a second read
 			}
 		}
 	}

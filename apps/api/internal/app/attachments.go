@@ -85,7 +85,7 @@ func (a *App) extract(ctx context.Context, actor User, data []byte, ct, filename
 			return cached, "done", &ex, nil
 		}
 	}
-	if err := a.reserveAIRead(ctx, actor); err != nil {
+	if err := a.reserveAIRead(ctx, actor, key); err != nil {
 		return nil, "", nil, err
 	}
 	cctx, cancel := context.WithTimeout(ctx, 45*time.Second)

@@ -9,13 +9,15 @@ CREATE TABLE ai_read_usage (
 );
 
 -- One row per counted read that carried an Idempotency-Key, so a retried upload is not counted twice,
--- even when the first attempt failed after the provider was called.
+-- even when the first attempt failed after the provider was called. The file's sha256 is part of the key: the same
+-- Idempotency-Key with a different file is a different read and is counted.
 CREATE TABLE ai_read_events (
   actor_id uuid NOT NULL,
   idem_key uuid NOT NULL,
+  sha256 text NOT NULL,
   day date NOT NULL,
   created_at timestamptz NOT NULL DEFAULT now(),
-  PRIMARY KEY (actor_id, idem_key)
+  PRIMARY KEY (actor_id, idem_key, sha256)
 );
 CREATE INDEX ai_read_events_day_idx ON ai_read_events (day);
 
