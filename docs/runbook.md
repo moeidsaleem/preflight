@@ -110,6 +110,36 @@ Edit `/opt/preflight/.env`, then recreate only the affected containers (`$COMPOS
 
 Demo user passwords (`preflight`) live in the realm import. To change them, edit `docs/demo-users.csv` or `DEMO_PASSWORD`, run `make realm`, and re-import (new realm file is only read on an empty Keycloak database; otherwise change them in the admin console).
 
+## AI read caps
+
+AI reads of quotes and invoices are capped per UTC day: `AI_READS_PER_USER_PER_DAY` (default 20) and `AI_READS_GLOBAL_PER_DAY` (default 200). Over a cap the API answers `429` with `Retry-After`; the web app tells the person in one sentence and they carry on by hand. Design and counting rules: docs/ai.md.
+
+**See usage today** (UTC day):
+
+```sh
+docker exec preflight-postgres psql -U preflight -c "SELECT scope, reads FROM ai_read_usage WHERE day = (now() AT TIME ZONE 'UTC')::date ORDER BY reads DESC"
+docker exec preflight-postgres psql -U preflight -c "SELECT u.display_name, h.scope, h.hits FROM ai_read_cap_hits h JOIN users u ON u.id = h.actor_id WHERE h.day = (now() AT TIME ZONE 'UTC')::date"
+```
+
+`scope` is `global` or `user:<id>`. Each person's first refusal of a day is in the audit log as `ai.read_cap_hit`.
+
+**Raise a cap** (takes effect on restart; no data changes): set `AI_READS_PER_USER_PER_DAY` and/or `AI_READS_GLOBAL_PER_DAY` in `/opt/preflight/.env`, then `$COMPOSE up -d app`. Today's counts stay; the new limit applies to them.
+
+**Reset a cap now** (for example after a demo or a mistaken bulk upload). Counters are plain rows; deleting today's row gives a fresh count:
+
+```sh
+# one person
+docker exec preflight-postgres psql -U preflight -c "DELETE FROM ai_read_usage WHERE scope = 'user:<user-uuid>' AND day = (now() AT TIME ZONE 'UTC')::date"
+# everyone's shared count
+docker exec preflight-postgres psql -U preflight -c "DELETE FROM ai_read_usage WHERE scope = 'global' AND day = (now() AT TIME ZONE 'UTC')::date"
+```
+
+This does not touch `ai_read_events` (retry protection) or the audit log, so a request retried with the same Idempotency-Key is still not counted twice and the refusal stays on record. Record why in the incident notes. Old rows are harmless and may be deleted after 90 days.
+
+**What the person sees:** the quote upload in the wizard shows "Daily reading limit reached" with the sentence "You have used your 20 AI readings for today. Reading starts again at 00:00 UTC, in about 15 h. Until then, enter the details by hand." and the request can still be completed. On Finance, uploading an invoice shows the same message as an error notice and the invoice is not stored. When the shared cap is used up, the sentence says everyone together has used today's readings.
+
+**Alerts:** there is no alert rule. Watch `preflight_ai_cap_hits_total{scope}` (a rising `global` count means raise the cap or find the heavy user) and `preflight_ai_reads_total` against the spend you expect.
+
 ## Dead letters
 
 Events that fail after their retries land in the dead-letter stream and are listed in Admin, Dead letters (`GET /api/v1/admin/dead-letters`). To replay:

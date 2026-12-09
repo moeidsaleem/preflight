@@ -314,7 +314,7 @@ func (c *Case) Comment(handle, text string) *Case {
 func (c *Case) Quote(supplier string, amt money.Money) *Case {
 	return c.run(func() error {
 		data := quotePDF(supplier, amt, c.d.Number)
-		at, err := c.h.App.SaveAttachment(c.h.Ctx, c.h.user(c.who), c.d.ID, "quote", fmt.Sprintf("quote-%s.pdf", supplier), data)
+		at, err := c.h.App.SaveAttachment(app.ContextWithoutAICaps(c.h.Ctx), c.h.user(c.who), c.d.ID, "quote", fmt.Sprintf("quote-%s.pdf", supplier), data)
 		if err != nil {
 			return err
 		}

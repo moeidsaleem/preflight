@@ -53,6 +53,8 @@ From `deploy/.env.example`.
 | `TEAMS_WEBHOOK_URL` |  | Teams incoming-webhook URL; empty = payload is only shown in the demo UI |
 | `ANTHROPIC_API_KEY` |  | AI quote/invoice reading; empty = feature switches off cleanly |
 | `AI_MODEL` | `claude-sonnet-5-5` |  |
+| `AI_READS_PER_USER_PER_DAY` | `20` | Daily cap on AI reads per person (UTC day). Over it the API answers 429. See docs/ai.md. |
+| `AI_READS_GLOBAL_PER_DAY` | `200` | Daily cap on AI reads for everyone together (UTC day). |
 | `PREFLIGHT_IMAGE` | `preflight-app` | --- Image selection --- |
 | `PREFLIGHT_TAG` |  | REQUIRED, no default: the commit SHA printed by scripts/deploy.sh (images are never tagged latest) |
 | `LGTM_TAG` | `0.8.1` |  |

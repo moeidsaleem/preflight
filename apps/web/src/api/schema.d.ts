@@ -887,7 +887,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** End the session. GET redirects to the identity provider logout; POST returns the URL. */
+        /** End the session and return the identity provider logout URL. POST only; a GET is refused so another site cannot sign anyone out. */
         post: operations["authLogout"];
         delete?: never;
         options?: never;
@@ -1197,6 +1197,20 @@ export interface components {
                 field?: string;
                 message?: string;
             }[];
+            /**
+             * @description on ai_read_cap_user / ai_read_cap_global (429): which daily cap was reached
+             * @enum {string}
+             */
+            scope?: "user" | "global";
+            /** @description on a 429 daily cap: the size of the cap */
+            limit?: number;
+            /** @description on a 429 daily cap: seconds until it resets (also the Retry-After header) */
+            retry_after_seconds?: number;
+            /**
+             * Format: date-time
+             * @description on a 429 daily cap: when it resets (next UTC midnight)
+             */
+            resets_at?: string;
         };
         Money: {
             /** Format: int64 */
@@ -1426,13 +1440,27 @@ export interface components {
             kind?: "original" | "edit" | "decrease" | "within_tolerance" | "above_tolerance";
             /** @enum {string} */
             status?: "current" | "pending_ack" | "pending_approval" | "superseded" | "rejected" | "withdrawn";
-            /** @description change against the approved total in basis points */
+            /** @description change in basis points against the last revision the approval steps approved (tolerance is cumulative) */
             delta_bps?: number | null;
             /** @description an increase within tolerance waits for Finance */
             ack_required?: boolean;
             /** Format: date-time */
             ack_at?: string | null;
             ack_by?: components["schemas"]["UserRef"] | null;
+            /** @description Exchange rate on the day this revision was approved. fx_rate stays the rate locked at submission, and routing and totals use it. */
+            approval_fx_rate?: string | null;
+            /**
+             * Format: int64
+             * @description amount at approval_fx_rate
+             */
+            approval_amount_usd_minor?: number | null;
+            /**
+             * Format: int64
+             * @description total commitment at approval_fx_rate
+             */
+            approval_total_usd_minor?: number | null;
+            /** Format: date-time */
+            approval_fx_at?: string | null;
         };
         RevisionDiff: {
             from: components["schemas"]["Revision"];
@@ -1716,6 +1744,9 @@ export interface components {
             paid_amount: components["schemas"]["Money"];
             /** Format: date-time */
             paid_at?: string;
+            /** @description Required, with variance_reason, to pay more than the approved total plus the policy tolerance (422 paid_exceeds_approved otherwise). */
+            acknowledge_variance?: boolean;
+            variance_reason?: string;
         };
         InvoiceMatch: {
             /** Format: uuid */
@@ -1816,6 +1847,13 @@ export interface components {
                 request_count?: number;
                 median_hours_to_approve?: number;
                 overdue_count?: number;
+                /** @description split purchases and spend that already happened */
+                flagged_count?: number;
+                /**
+                 * Format: int64
+                 * @description committed IT spend (categories marked IT)
+                 */
+                it_usd_minor?: number;
             };
             series: {
                 /** Format: date */
@@ -1965,11 +2003,17 @@ export interface components {
             /** Format: int64 */
             first_bad_seq?: number | null;
             head_hash: string;
-            /** Format: int64. Sequence number of the newest entry */
+            /**
+             * Format: int64
+             * @description Sequence number of the newest entry
+             */
             head_seq?: number;
             /** @description 1 = unkeyed SHA-256 (rows from before the key), 2 = HMAC-SHA256 under AUDIT_HMAC_KEY */
             chain_version?: number;
-            /** Format: int64. First sequence number that must be keyed; held outside the database */
+            /**
+             * Format: int64
+             * @description First sequence number that must be keyed; held outside the database (AUDIT_KEYED_FROM_SEQ or the anchor file)
+             */
             keyed_from_seq?: number;
             /** @description Anchors from the external anchor file the chain was compared against */
             anchors_checked?: number;
@@ -1979,6 +2023,17 @@ export interface components {
         /** @description RFC 9457 problem details */
         Problem: {
             headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/problem+json": components["schemas"]["Problem"];
+            };
+        };
+        /** @description A daily cap on AI reads is used up (per person, or for everyone). Nothing was read or counted. Resets at the next UTC midnight. */
+        AiReadCap: {
+            headers: {
+                /** @description Seconds until the cap resets */
+                "Retry-After"?: number;
                 [name: string]: unknown;
             };
             content: {
@@ -2017,6 +2072,7 @@ export interface operations {
                 };
             };
             401: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
         };
     };
     listUsers: {
@@ -2041,6 +2097,7 @@ export interface operations {
                     "application/json": components["schemas"]["User"][];
                 };
             };
+            default: components["responses"]["Problem"];
         };
     };
     listDemoPeople: {
@@ -2061,6 +2118,7 @@ export interface operations {
                     "application/json": components["schemas"]["DemoPerson"][];
                 };
             };
+            default: components["responses"]["Problem"];
         };
     };
     listRequests: {
@@ -2097,6 +2155,7 @@ export interface operations {
                     "application/json": components["schemas"]["RequestPage"];
                 };
             };
+            default: components["responses"]["Problem"];
         };
     };
     createRequest: {
@@ -2124,6 +2183,7 @@ export interface operations {
                 };
             };
             422: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
         };
     };
     getRequest: {
@@ -2147,6 +2207,7 @@ export interface operations {
                 };
             };
             404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
         };
     };
     updateDraft: {
@@ -2178,6 +2239,7 @@ export interface operations {
                 };
             };
             412: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
         };
     };
     previewRoute: {
@@ -2200,6 +2262,7 @@ export interface operations {
                     "application/json": components["schemas"]["RoutePreview"];
                 };
             };
+            default: components["responses"]["Problem"];
         };
     };
     submitRequest: {
@@ -2229,6 +2292,7 @@ export interface operations {
             409: components["responses"]["Problem"];
             412: components["responses"]["Problem"];
             422: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
         };
     };
     withdrawRequest: {
@@ -2259,6 +2323,7 @@ export interface operations {
                     "application/json": components["schemas"]["RequestDetail"];
                 };
             };
+            default: components["responses"]["Problem"];
         };
     };
     reviseRequest: {
@@ -2290,6 +2355,7 @@ export interface operations {
                 };
             };
             422: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
         };
     };
     diffRevisions: {
@@ -2315,6 +2381,7 @@ export interface operations {
                     "application/json": components["schemas"]["RevisionDiff"];
                 };
             };
+            default: components["responses"]["Problem"];
         };
     };
     addComment: {
@@ -2345,6 +2412,7 @@ export interface operations {
                     "application/json": components["schemas"]["Comment"];
                 };
             };
+            default: components["responses"]["Problem"];
         };
     };
     uploadAttachment: {
@@ -2378,6 +2446,7 @@ export interface operations {
                     "application/json": components["schemas"]["Attachment"];
                 };
             };
+            default: components["responses"]["Problem"];
         };
     };
     getAttachment: {
@@ -2400,6 +2469,7 @@ export interface operations {
                     "application/json": components["schemas"]["Attachment"];
                 };
             };
+            default: components["responses"]["Problem"];
         };
     };
     downloadAttachment: {
@@ -2420,8 +2490,13 @@ export interface operations {
                 };
                 content: {
                     "application/octet-stream": string;
+                    "application/pdf": string;
+                    "image/png": string;
+                    "image/jpeg": string;
+                    "image/webp": string;
                 };
             };
+            default: components["responses"]["Problem"];
         };
     };
     extractQuote: {
@@ -2451,7 +2526,9 @@ export interface operations {
                     "application/json": components["schemas"]["Extraction"];
                 };
             };
+            429: components["responses"]["AiReadCap"];
             503: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
         };
     };
     listApprovals: {
@@ -2474,6 +2551,7 @@ export interface operations {
                     "application/json": components["schemas"]["ApprovalCard"][];
                 };
             };
+            default: components["responses"]["Problem"];
         };
     };
     approveStep: {
@@ -2516,6 +2594,7 @@ export interface operations {
             };
             403: components["responses"]["Problem"];
             412: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
         };
     };
     rejectStep: {
@@ -2557,6 +2636,7 @@ export interface operations {
                 };
             };
             422: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
         };
     };
     resolveActionLink: {
@@ -2580,6 +2660,7 @@ export interface operations {
                 };
             };
             410: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
         };
     };
     listDelegations: {
@@ -2600,6 +2681,7 @@ export interface operations {
                     "application/json": components["schemas"]["Delegation"][];
                 };
             };
+            default: components["responses"]["Problem"];
         };
     };
     createDelegation: {
@@ -2627,6 +2709,7 @@ export interface operations {
                 };
             };
             422: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
         };
     };
     revokeDelegation: {
@@ -2649,6 +2732,7 @@ export interface operations {
                 };
                 content?: never;
             };
+            default: components["responses"]["Problem"];
         };
     };
     financeQueue: {
@@ -2671,6 +2755,7 @@ export interface operations {
                     "application/json": components["schemas"]["FinanceQueue"];
                 };
             };
+            default: components["responses"]["Problem"];
         };
     };
     acknowledgeRevision: {
@@ -2697,6 +2782,7 @@ export interface operations {
                     "application/json": components["schemas"]["RequestDetail"];
                 };
             };
+            default: components["responses"]["Problem"];
         };
     };
     markPaid: {
@@ -2728,6 +2814,7 @@ export interface operations {
                 };
             };
             403: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
         };
     };
     uploadInvoice: {
@@ -2757,6 +2844,8 @@ export interface operations {
                     "application/json": components["schemas"]["InvoiceUpload"];
                 };
             };
+            429: components["responses"]["AiReadCap"];
+            default: components["responses"]["Problem"];
         };
     };
     decideInvoiceMatch: {
@@ -2789,6 +2878,7 @@ export interface operations {
                     "application/json": components["schemas"]["RequestDetail"];
                 };
             };
+            default: components["responses"]["Problem"];
         };
     };
     dashboardSummary: {
@@ -2813,6 +2903,7 @@ export interface operations {
                     "application/json": components["schemas"]["DashboardSummary"];
                 };
             };
+            default: components["responses"]["Problem"];
         };
     };
     morningBrief: {
@@ -2833,6 +2924,7 @@ export interface operations {
                     "application/json": components["schemas"]["Brief"];
                 };
             };
+            default: components["responses"]["Problem"];
         };
     };
     spendMap: {
@@ -2853,6 +2945,7 @@ export interface operations {
                     "application/json": components["schemas"]["SpendMap"];
                 };
             };
+            default: components["responses"]["Problem"];
         };
     };
     listProjects: {
@@ -2875,6 +2968,7 @@ export interface operations {
                     "application/json": components["schemas"]["Project"][];
                 };
             };
+            default: components["responses"]["Problem"];
         };
     };
     createProject: {
@@ -2901,6 +2995,7 @@ export interface operations {
                     "application/json": components["schemas"]["Project"];
                 };
             };
+            default: components["responses"]["Problem"];
         };
     };
     getProject: {
@@ -2923,6 +3018,7 @@ export interface operations {
                     "application/json": components["schemas"]["ProjectDetail"];
                 };
             };
+            default: components["responses"]["Problem"];
         };
     };
     listCategories: {
@@ -2943,6 +3039,7 @@ export interface operations {
                     "application/json": components["schemas"]["Category"][];
                 };
             };
+            default: components["responses"]["Problem"];
         };
     };
     replaceCategories: {
@@ -2969,6 +3066,7 @@ export interface operations {
                     "application/json": components["schemas"]["Category"][];
                 };
             };
+            default: components["responses"]["Problem"];
         };
     };
     listSites: {
@@ -2989,6 +3087,7 @@ export interface operations {
                     "application/json": components["schemas"]["Site"][];
                 };
             };
+            default: components["responses"]["Problem"];
         };
     };
     listFxRates: {
@@ -3009,6 +3108,7 @@ export interface operations {
                     "application/json": components["schemas"]["FxRate"][];
                 };
             };
+            default: components["responses"]["Problem"];
         };
     };
     putFxRate: {
@@ -3035,6 +3135,7 @@ export interface operations {
                     "application/json": components["schemas"]["FxRate"];
                 };
             };
+            default: components["responses"]["Problem"];
         };
     };
     listPolicies: {
@@ -3055,6 +3156,7 @@ export interface operations {
                     "application/json": components["schemas"]["Policy"][];
                 };
             };
+            default: components["responses"]["Problem"];
         };
     };
     createPolicyVersion: {
@@ -3081,6 +3183,7 @@ export interface operations {
                     "application/json": components["schemas"]["Policy"];
                 };
             };
+            default: components["responses"]["Problem"];
         };
     };
     updateUser: {
@@ -3109,6 +3212,7 @@ export interface operations {
                     "application/json": components["schemas"]["User"];
                 };
             };
+            default: components["responses"]["Problem"];
         };
     };
     listDelegationAllowed: {
@@ -3134,6 +3238,7 @@ export interface operations {
                     }[];
                 };
             };
+            default: components["responses"]["Problem"];
         };
     };
     replaceDelegationAllowed: {
@@ -3163,6 +3268,7 @@ export interface operations {
                 };
                 content?: never;
             };
+            default: components["responses"]["Problem"];
         };
     };
     getNotificationSettings: {
@@ -3183,6 +3289,7 @@ export interface operations {
                     "application/json": components["schemas"]["NotificationSettings"];
                 };
             };
+            default: components["responses"]["Problem"];
         };
     };
     putNotificationSettings: {
@@ -3209,6 +3316,7 @@ export interface operations {
                     "application/json": components["schemas"]["NotificationSettings"];
                 };
             };
+            default: components["responses"]["Problem"];
         };
     };
     scimStatus: {
@@ -3229,6 +3337,7 @@ export interface operations {
                     "application/json": components["schemas"]["ScimStatus"];
                 };
             };
+            default: components["responses"]["Problem"];
         };
     };
     listDeadLetters: {
@@ -3249,6 +3358,7 @@ export interface operations {
                     "application/json": components["schemas"]["DeadLetter"][];
                 };
             };
+            default: components["responses"]["Problem"];
         };
     };
     replayDeadLetter: {
@@ -3271,6 +3381,7 @@ export interface operations {
                 };
                 content?: never;
             };
+            default: components["responses"]["Problem"];
         };
     };
     rebuildProjections: {
@@ -3291,6 +3402,7 @@ export interface operations {
                 };
                 content?: never;
             };
+            default: components["responses"]["Problem"];
         };
     };
     listNotifications: {
@@ -3311,6 +3423,7 @@ export interface operations {
                     "application/json": components["schemas"]["Notification"][];
                 };
             };
+            default: components["responses"]["Problem"];
         };
     };
     markNotificationRead: {
@@ -3333,6 +3446,7 @@ export interface operations {
                 };
                 content?: never;
             };
+            default: components["responses"]["Problem"];
         };
     };
     searchAudit: {
@@ -3344,9 +3458,9 @@ export interface operations {
                 from?: string;
                 to?: string;
                 /** @description seq cursor */
+                after?: number;
                 /** @description Text search on the summary as shown to the caller. One call reads at most 1000 log rows; `next` continues from the last row examined even when fewer than `limit` matched. */
                 q?: string;
-                after?: number;
                 limit?: number;
             };
             header?: never;
@@ -3364,6 +3478,7 @@ export interface operations {
                     "application/json": components["schemas"]["AuditPage"];
                 };
             };
+            default: components["responses"]["Problem"];
         };
     };
     verifyAuditChain: {
@@ -3384,6 +3499,7 @@ export interface operations {
                     "application/json": components["schemas"]["ChainVerification"];
                 };
             };
+            default: components["responses"]["Problem"];
         };
     };
     exportAuditCsv: {
@@ -3398,7 +3514,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description CSV */
+            /** @description CSV, at most 20000 log rows; header X-Export-Truncated is true when it was cut (narrow with from and to) */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -3407,6 +3523,7 @@ export interface operations {
                     "text/csv": string;
                 };
             };
+            default: components["responses"]["Problem"];
         };
     };
     eventStream: {
@@ -3427,6 +3544,7 @@ export interface operations {
                     "text/event-stream": string;
                 };
             };
+            default: components["responses"]["Problem"];
         };
     };
     authLogin: {
@@ -3448,6 +3566,7 @@ export interface operations {
                 };
                 content?: never;
             };
+            default: components["responses"]["Problem"];
         };
     };
     authCallback: {
@@ -3466,6 +3585,7 @@ export interface operations {
                 };
                 content?: never;
             };
+            default: components["responses"]["Problem"];
         };
     };
     authLogout: {
@@ -3488,6 +3608,7 @@ export interface operations {
                     };
                 };
             };
+            default: components["responses"]["Problem"];
         };
     };
     cancelRequest: {
@@ -3520,6 +3641,7 @@ export interface operations {
             };
             409: components["responses"]["Problem"];
             422: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
         };
     };
     cloneRequest: {
@@ -3544,6 +3666,7 @@ export interface operations {
                     "application/json": components["schemas"]["RequestDetail"];
                 };
             };
+            default: components["responses"]["Problem"];
         };
     };
     closeRequest: {
@@ -3570,6 +3693,7 @@ export interface operations {
                     "application/json": components["schemas"]["RequestDetail"];
                 };
             };
+            default: components["responses"]["Problem"];
         };
     };
     withdrawRevision: {
@@ -3596,6 +3720,7 @@ export interface operations {
                     "application/json": components["schemas"]["RequestDetail"];
                 };
             };
+            default: components["responses"]["Problem"];
         };
     };
     getApproval: {
@@ -3619,6 +3744,7 @@ export interface operations {
                 };
             };
             404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
         };
     };
     openApprovalStep: {
@@ -3643,6 +3769,7 @@ export interface operations {
                     "application/json": components["schemas"]["RequestDetail"];
                 };
             };
+            default: components["responses"]["Problem"];
         };
     };
     delegationCandidates: {
@@ -3665,6 +3792,7 @@ export interface operations {
                     "application/json": components["schemas"]["UserRef"][];
                 };
             };
+            default: components["responses"]["Problem"];
         };
     };
     recordInvoice: {
@@ -3696,6 +3824,7 @@ export interface operations {
                 };
             };
             409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
         };
     };
     markSeen: {
@@ -3718,6 +3847,7 @@ export interface operations {
                 };
                 content?: never;
             };
+            default: components["responses"]["Problem"];
         };
     };
     listReceipts: {
@@ -3740,6 +3870,7 @@ export interface operations {
                     "application/json": Record<string, never>[];
                 };
             };
+            default: components["responses"]["Problem"];
         };
     };
     adminNotifications: {
@@ -3760,6 +3891,7 @@ export interface operations {
                     "application/json": Record<string, never>[];
                 };
             };
+            default: components["responses"]["Problem"];
         };
     };
     runRenewals: {
@@ -3782,6 +3914,7 @@ export interface operations {
                     "application/json": Record<string, never>;
                 };
             };
+            default: components["responses"]["Problem"];
         };
     };
     runEscalations: {
@@ -3804,6 +3937,7 @@ export interface operations {
                     "application/json": Record<string, never>;
                 };
             };
+            default: components["responses"]["Problem"];
         };
     };
     livez: {
@@ -3869,11 +4003,15 @@ export interface operations {
                         commit: string;
                         built_at: string;
                         ai_enabled?: boolean;
+                        /** @description Present when DEMO_MODE is on: Reviewer demo environment */
+                        environment?: string;
+                        demo_mode?: boolean;
                         /** @enum {string} */
                         bus?: "nats" | "postgres";
                     };
                 };
             };
+            default: components["responses"]["Problem"];
         };
     };
 }

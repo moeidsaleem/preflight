@@ -7,14 +7,25 @@ export class ApiError extends Error {
   detail: string
   traceId?: string
   errors?: { field?: string; message?: string }[]
-  constructor(status: number, type: string, title: string, detail = '', traceId?: string, errors?: { field?: string; message?: string }[]) {
+  /** Set on a 429 for a daily AI cap. */
+  cap?: { scope?: string; limit?: number; retryAfter?: number; resetsAt?: string }
+  constructor(status: number, type: string, title: string, detail = '', traceId?: string, errors?: { field?: string; message?: string }[], cap?: ApiError['cap']) {
     super(detail || title)
     this.status = status
     this.type = type
     this.detail = detail || title
     this.traceId = traceId
     this.errors = errors
+    this.cap = cap
   }
+}
+
+export const AI_CAP_TITLE = 'Daily reading limit reached'
+
+/** The cap details when e is the 429 for a daily AI reading cap (per person or for everyone), else null. */
+export function aiCapOf(e: unknown): (NonNullable<ApiError['cap']> & { detail: string; title: string }) | null {
+  if (!(e instanceof ApiError) || e.status !== 429 || !e.type.startsWith('ai_read_cap_')) return null
+  return { ...e.cap, detail: e.detail, title: AI_CAP_TITLE }
 }
 
 const BASE = '/api/v1'
@@ -43,9 +54,10 @@ function qs(q?: Q): string {
 }
 
 async function parseProblem(res: Response): Promise<ApiError> {
-  let body: { type?: string; title?: string; detail?: string; trace_id?: string; errors?: { field?: string; message?: string }[] } = {}
+  let body: { type?: string; title?: string; detail?: string; trace_id?: string; errors?: { field?: string; message?: string }[]; scope?: string; limit?: number; retry_after_seconds?: number; resets_at?: string } = {}
   try { body = await res.json() } catch { /* not json */ }
-  return new ApiError(res.status, body.type ?? 'error', body.title ?? res.statusText, body.detail, body.trace_id, body.errors)
+  const cap = body.scope ? { scope: body.scope, limit: body.limit, retryAfter: body.retry_after_seconds, resetsAt: body.resets_at } : undefined
+  return new ApiError(res.status, body.type ?? 'error', body.title ?? res.statusText, body.detail, body.trace_id, body.errors, cap)
 }
 
 export async function call<R>(method: string, path: string, opts: { q?: Q; body?: unknown; meta?: Meta; form?: FormData } = {}): Promise<R> {

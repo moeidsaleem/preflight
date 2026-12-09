@@ -7,6 +7,7 @@ import (
 	"errors"
 	"log/slog"
 	"net/http"
+	"strconv"
 	"strings"
 	"time"
 
@@ -62,6 +63,11 @@ type problemBody struct {
 	Detail  string           `json:"detail,omitempty"`
 	TraceID string           `json:"trace_id,omitempty"`
 	Errors  []app.FieldError `json:"errors,omitempty"`
+	// Daily cap refusals (429): which cap, its size, and when it resets.
+	Scope      string `json:"scope,omitempty"`
+	Limit      int    `json:"limit,omitempty"`
+	RetryAfter int    `json:"retry_after_seconds,omitempty"`
+	ResetsAt   string `json:"resets_at,omitempty"`
 }
 
 // ErrorHandler renders every error as RFC 9457 problem+json.
@@ -70,9 +76,14 @@ func (s *Server) ErrorHandler(c fiber.Ctx, err error) error {
 	var fields []app.FieldError
 	var p *app.Problem
 	var fe *fiber.Error
+	var capBody problemBody
 	switch {
 	case errors.As(err, &p):
 		status, code, title, detail, fields = p.Status, p.Code, p.Title, p.Detail, p.Fields
+		if p.RetryAfter > 0 {
+			c.Set(fiber.HeaderRetryAfter, strconv.Itoa(p.RetryAfter))
+			capBody = problemBody{Scope: p.Scope, Limit: p.Limit, RetryAfter: p.RetryAfter, ResetsAt: p.ResetsAt}
+		}
 	case errors.As(err, &fe):
 		status, title, detail = fe.Code, http.StatusText(fe.Code), fe.Message
 		code = strings.ReplaceAll(strings.ToLower(http.StatusText(fe.Code)), " ", "_")
@@ -82,7 +93,8 @@ func (s *Server) ErrorHandler(c fiber.Ctx, err error) error {
 	if status >= 500 && p == nil {
 		detail = "Try again in a moment. If it keeps happening, tell the administrator."
 	}
-	return c.Status(status).JSON(problemBody{Type: code, Title: title, Status: status, Detail: detail, TraceID: traceIDOf(c), Errors: fields}, "application/problem+json")
+	capBody.Type, capBody.Title, capBody.Status, capBody.Detail, capBody.TraceID, capBody.Errors = code, title, status, detail, traceIDOf(c), fields
+	return c.Status(status).JSON(capBody, "application/problem+json")
 }
 
 func traceIDOf(c fiber.Ctx) string {

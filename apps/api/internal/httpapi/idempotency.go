@@ -57,7 +57,7 @@ func (s *Server) idempotent(c fiber.Ctx) error {
 		done = true
 		return s.replay(c, key, u.ID, hash)
 	}
-	c.SetContext(app.ContextWithTx(ctx, tx))
+	c.SetContext(app.ContextWithIdempotencyKey(app.ContextWithTx(ctx, tx), key))
 	if err := c.Next(); err != nil {
 		return err
 	}

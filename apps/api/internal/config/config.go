@@ -35,45 +35,51 @@ type Config struct {
 	StorageDir         string
 	AnthropicKey       string
 	AIModel            string
-	OTLPEndpoint       string
-	TeamsWebhookURL    string
-	MCPResourceURL     string
-	DevAuth            bool // tests and local dev only: trust X-Dev-User
-	SeedOnStart        bool // seed Orvane Group on start when the directory is empty
-	Version            string
-	Commit             string
-	BuiltAt            string
+	// AIReadsPerUserPerDay and AIReadsGlobalPerDay cap AI reads of quotes and invoices per UTC day (AI_READS_PER_USER_PER_DAY,
+	// AI_READS_GLOBAL_PER_DAY). Zero or unset means the default: 20 per person, 200 in all.
+	AIReadsPerUserPerDay int
+	AIReadsGlobalPerDay  int
+	OTLPEndpoint         string
+	TeamsWebhookURL      string
+	MCPResourceURL       string
+	DevAuth              bool // tests and local dev only: trust X-Dev-User
+	SeedOnStart          bool // seed Orvane Group on start when the directory is empty
+	Version              string
+	Commit               string
+	BuiltAt              string
 }
 
 func Load() Config {
 	return Config{
-		Addr:               env("ADDR", ":8080"),
-		DatabaseURL:        env("DATABASE_URL", "postgres://preflight:preflight@localhost:5432/preflight?sslmode=disable"),
-		NatsURL:            os.Getenv("NATS_URL"),
-		PublicURL:          env("PUBLIC_URL", "http://localhost:8080"),
-		OIDCIssuer:         os.Getenv("OIDC_ISSUER"),
-		OIDCInternalURL:    os.Getenv("OIDC_INTERNAL_URL"),
-		OIDCClientID:       env("OIDC_CLIENT_ID", "preflight-web"),
-		OIDCMCPClientID:    env("OIDC_MCP_CLIENT_ID", "preflight-mcp"),
-		SessionSecret:      env("SESSION_SECRET", DefaultSessionSecret),
-		AuditHMACKey:       strings.TrimSpace(os.Getenv("AUDIT_HMAC_KEY")),
-		AuditKeyedFromSeq:  int64Env("AUDIT_KEYED_FROM_SEQ"),
-		AuditAnchorFile:    strings.TrimSpace(os.Getenv("AUDIT_ANCHOR_FILE")),
-		MigrateDatabaseURL: strings.TrimSpace(os.Getenv("MIGRATE_DATABASE_URL")),
-		SMTPAddr:           env("SMTP_ADDR", "localhost:1025"),
-		SCIMToken:          os.Getenv("SCIM_TOKEN"),
-		DemoMode:           boolEnv("DEMO_MODE", false),
-		StorageDir:         env("STORAGE_DIR", "./data/uploads"),
-		AnthropicKey:       os.Getenv("ANTHROPIC_API_KEY"),
-		AIModel:            env("AI_MODEL", "claude-sonnet-5-5"),
-		OTLPEndpoint:       os.Getenv("OTEL_EXPORTER_OTLP_ENDPOINT"),
-		TeamsWebhookURL:    os.Getenv("TEAMS_WEBHOOK_URL"),
-		MCPResourceURL:     os.Getenv("MCP_RESOURCE_URL"),
-		DevAuth:            boolEnv("DEV_AUTH", false),
-		SeedOnStart:        boolEnv("SEED_ON_START", false),
-		Version:            env("APP_VERSION", "dev"),
-		Commit:             env("APP_COMMIT", "none"),
-		BuiltAt:            env("APP_BUILT_AT", "unknown"),
+		Addr:                 env("ADDR", ":8080"),
+		DatabaseURL:          env("DATABASE_URL", "postgres://preflight:preflight@localhost:5432/preflight?sslmode=disable"),
+		NatsURL:              os.Getenv("NATS_URL"),
+		PublicURL:            env("PUBLIC_URL", "http://localhost:8080"),
+		OIDCIssuer:           os.Getenv("OIDC_ISSUER"),
+		OIDCInternalURL:      os.Getenv("OIDC_INTERNAL_URL"),
+		OIDCClientID:         env("OIDC_CLIENT_ID", "preflight-web"),
+		OIDCMCPClientID:      env("OIDC_MCP_CLIENT_ID", "preflight-mcp"),
+		SessionSecret:        env("SESSION_SECRET", DefaultSessionSecret),
+		AuditHMACKey:         strings.TrimSpace(os.Getenv("AUDIT_HMAC_KEY")),
+		AuditKeyedFromSeq:    int64Env("AUDIT_KEYED_FROM_SEQ"),
+		AuditAnchorFile:      strings.TrimSpace(os.Getenv("AUDIT_ANCHOR_FILE")),
+		MigrateDatabaseURL:   strings.TrimSpace(os.Getenv("MIGRATE_DATABASE_URL")),
+		SMTPAddr:             env("SMTP_ADDR", "localhost:1025"),
+		SCIMToken:            os.Getenv("SCIM_TOKEN"),
+		DemoMode:             boolEnv("DEMO_MODE", false),
+		StorageDir:           env("STORAGE_DIR", "./data/uploads"),
+		AnthropicKey:         os.Getenv("ANTHROPIC_API_KEY"),
+		AIModel:              env("AI_MODEL", "claude-sonnet-5-5"),
+		AIReadsPerUserPerDay: int(int64Env("AI_READS_PER_USER_PER_DAY")),
+		AIReadsGlobalPerDay:  int(int64Env("AI_READS_GLOBAL_PER_DAY")),
+		OTLPEndpoint:         os.Getenv("OTEL_EXPORTER_OTLP_ENDPOINT"),
+		TeamsWebhookURL:      os.Getenv("TEAMS_WEBHOOK_URL"),
+		MCPResourceURL:       os.Getenv("MCP_RESOURCE_URL"),
+		DevAuth:              boolEnv("DEV_AUTH", false),
+		SeedOnStart:          boolEnv("SEED_ON_START", false),
+		Version:              env("APP_VERSION", "dev"),
+		Commit:               env("APP_COMMIT", "none"),
+		BuiltAt:              env("APP_BUILT_AT", "unknown"),
 	}
 }
 
@@ -150,4 +156,22 @@ func boolEnv(k string, def bool) bool {
 		return def
 	}
 	return b
+}
+
+// Default daily caps on AI reads; see AIReadCaps.
+const (
+	DefaultAIReadsPerUserPerDay = 20
+	DefaultAIReadsGlobalPerDay  = 200
+)
+
+// AIReadCaps returns the per-person and the service-wide daily caps, with the defaults where unset.
+func (c Config) AIReadCaps() (perUser, global int) {
+	perUser, global = c.AIReadsPerUserPerDay, c.AIReadsGlobalPerDay
+	if perUser <= 0 {
+		perUser = DefaultAIReadsPerUserPerDay
+	}
+	if global <= 0 {
+		global = DefaultAIReadsGlobalPerDay
+	}
+	return perUser, global
 }

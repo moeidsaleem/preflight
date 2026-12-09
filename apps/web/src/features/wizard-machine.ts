@@ -16,6 +16,8 @@ export interface WizardCtx {
   quote: { name: string; size: number; file?: File } | null
   extraction: Extraction | null
   extracting: boolean
+  /** The reading was refused by a daily cap: the server's sentence. Shown beside the upload; the person carries on by hand. */
+  extractNotice: string | null
   noQuoteReason: string
   sensitive: boolean
   afterTheFact: boolean
@@ -36,7 +38,7 @@ export type WizardEvent =
 
 export const initialCtx = (currency = 'USD'): WizardCtx => ({
   category: null, projectId: null, title: '', vendor: '', description: '', amount: '', currency, termMonths: '1', perMonth: false, recurring: false, renewalDate: '',
-  quote: null, extraction: null, extracting: false, noQuoteReason: '', sensitive: false, afterTheFact: false, error: null, draftId: null, draftVersion: null,
+  quote: null, extraction: null, extracting: false, extractNotice: null, noQuoteReason: '', sensitive: false, afterTheFact: false, error: null, draftId: null, draftVersion: null,
 })
 
 export const STEPS = ['category', 'target', 'quote', 'amount', 'review'] as const
@@ -65,10 +67,10 @@ export function createWizardMachine(input: WizardInput = {}) {
       SET: { actions: assign(({ context, event }) => ({ ...context, [event.field]: event.value, error: null }) as WizardCtx) },
       ERROR: { actions: assign({ error: ({ event }) => event.message }) },
       CATEGORY: { actions: assign(({ event }) => ({ category: event.category, projectId: null, error: null })) },
-      CLEAR_QUOTE: { actions: assign({ quote: null, extraction: null }) },
+      CLEAR_QUOTE: { actions: assign({ quote: null, extraction: null, extractNotice: null }) },
       UPLOAD: {
         target: '.quote.extracting',
-        actions: assign(({ event }) => ({ quote: { name: event.file.name, size: event.file.size, file: event.file }, extraction: null, noQuoteReason: '' })),
+        actions: assign(({ event }) => ({ quote: { name: event.file.name, size: event.file.size, file: event.file }, extraction: null, extractNotice: null, noQuoteReason: '' })),
       },
     },
     states: {
@@ -108,7 +110,14 @@ export function createWizardMachine(input: WizardInput = {}) {
                   }
                 }),
               },
-              onError: { target: 'idle', actions: assign({ error: () => 'The quote could not be read. Enter the details by hand.' }) },
+              onError: {
+                target: 'idle',
+                actions: assign(({ event }) => {
+                  const e = event.error as { status?: number; type?: string; detail?: string } | undefined
+                  if (e?.status === 429 && e.type?.startsWith('ai_read_cap_') && e.detail) return { extractNotice: e.detail }
+                  return { error: 'The quote could not be read. Enter the details by hand.' }
+                }),
+              },
             },
           },
         },

@@ -55,3 +55,23 @@ func TestDeriveKeyIsPerPurpose(t *testing.T) {
 	require.Len(t, a, 32)
 	require.NotEqual(t, a, DeriveKey("t", "session-cookie"))
 }
+
+func TestAIReadCapsDefaultAndFromEnv(t *testing.T) {
+	t.Setenv("AI_READS_PER_USER_PER_DAY", "")
+	t.Setenv("AI_READS_GLOBAL_PER_DAY", "")
+	u, g := Load().AIReadCaps()
+	require.Equal(t, 20, u)
+	require.Equal(t, 200, g)
+
+	t.Setenv("AI_READS_PER_USER_PER_DAY", "5")
+	t.Setenv("AI_READS_GLOBAL_PER_DAY", "50")
+	u, g = Load().AIReadCaps()
+	require.Equal(t, 5, u)
+	require.Equal(t, 50, g)
+
+	t.Setenv("AI_READS_PER_USER_PER_DAY", "nonsense")
+	t.Setenv("AI_READS_GLOBAL_PER_DAY", "-3")
+	u, g = Load().AIReadCaps()
+	require.Equal(t, 20, u, "an unusable value falls back to the default rather than switching the cap off")
+	require.Equal(t, 200, g)
+}
