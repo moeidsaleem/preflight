@@ -171,26 +171,7 @@ ORDER BY s.request_id, s.seq FOR UPDATE OF s`, userID)
 			Data: map[string]any{"from": userID, "to": to, "reason": "leaver"}}); err != nil {
 			return res, err
 		}
-		// the new approver may already hold another open step on this revision: one approval covers both, as in routing
-		var otherID string
-		var otherSeq int
-		err := tx.QueryRow(ctx, `SELECT id::text, seq FROM approval_steps WHERE revision_id = $1 AND approver_id = $2 AND id <> $3 AND status IN ('pending','waiting') ORDER BY seq LIMIT 1`, x.rev, to, x.step).Scan(&otherID, &otherSeq)
-		if err == nil {
-			first, second, firstSeq := x.step, otherID, x.seq
-			if otherSeq < x.seq {
-				first, second, firstSeq = otherID, x.step, otherSeq
-			}
-			if _, err := tx.Exec(ctx, `UPDATE approval_steps SET status = 'skipped', skip_reason = $2 WHERE id = $1`, second, fmt.Sprintf("Already approves step %d", firstSeq)); err != nil {
-				return res, err
-			}
-			if _, err := tx.Exec(ctx, `UPDATE approval_steps SET covers_step_ids = array_append(covers_step_ids, $2::uuid) WHERE id = $1`, first, second); err != nil {
-				return res, err
-			}
-			if err := o.audit(ctx, tx, ports.AuditEntry{Summary: "Handed-over approval merged with the new approver's own step so they are not asked twice", Action: "approval.merged", EntityType: "approval_step", EntityID: second, RequestID: x.req,
-				Data: map[string]any{"covered_by": first, "reason": "leaver"}}); err != nil {
-				return res, err
-			}
-		} else if !errors.Is(err, pgx.ErrNoRows) {
+		if err := o.mergeIfDouble(ctx, tx, x.step, x.rev, x.seq, to, x.req); err != nil {
 			return res, err
 		}
 	}
@@ -221,6 +202,54 @@ SELECT id::text FROM requests WHERE owner_id = $1 AND status IN ('draft','submit
 		}
 	}
 	res.HandedReqs = len(reqs)
+
+	// the new owner stands in the requester's place, so they cannot also be the approver on those requests:
+	// open steps naming them move up the chain.
+	for _, id := range reqs {
+		orows, err := tx.Query(ctx, `
+SELECT s.id::text, s.revision_id::text, s.seq, r.requester_id::text FROM approval_steps s JOIN requests r ON r.id = s.request_id
+WHERE s.request_id = $1 AND s.approver_id = $2 AND s.status IN ('pending','waiting') ORDER BY s.seq FOR UPDATE OF s`, id, res.SuccessorID)
+		if err != nil {
+			return res, err
+		}
+		type ost struct {
+			step, rev, requester string
+			seq                  int
+		}
+		var owned []ost
+		for orows.Next() {
+			var x ost
+			if err := orows.Scan(&x.step, &x.rev, &x.seq, &x.requester); err != nil {
+				orows.Close()
+				return res, err
+			}
+			owned = append(owned, x)
+		}
+		orows.Close()
+		for _, x := range owned {
+			var to string
+			for _, c := range candidates {
+				if c != res.SuccessorID && c != x.requester {
+					to = c
+					break
+				}
+			}
+			if to == "" {
+				return res, fmt.Errorf("%w (step %s)", ErrNoSuccessor, x.step)
+			}
+			if _, err := tx.Exec(ctx, `UPDATE approval_steps SET approver_id = $2 WHERE id = $1`, x.step, to); err != nil {
+				return res, err
+			}
+			res.HandedSteps = append(res.HandedSteps, cloudevent.Handover{StepID: x.step, RequestID: id, NewApproverID: to})
+			if err := o.audit(ctx, tx, ports.AuditEntry{Summary: "Approval moved up because its approver became the owner of the request", Action: "approval.moved_off_owner", EntityType: "approval_step", EntityID: x.step, RequestID: id,
+				Data: map[string]any{"from": res.SuccessorID, "to": to, "reason": "owner_conflict"}}); err != nil {
+				return res, err
+			}
+			if err := o.mergeIfDouble(ctx, tx, x.step, x.rev, x.seq, to, id); err != nil {
+				return res, err
+			}
+		}
+	}
 
 	// 3. delegations in either direction end now; the allowed-delegate list drops the leaver.
 	drows, err := tx.Query(ctx, `UPDATE delegations SET revoked_at = $2 WHERE revoked_at IS NULL AND (delegator_id = $1 OR delegate_id = $1) RETURNING id::text`, userID, now)
@@ -283,4 +312,30 @@ func (o *Offboarder) RevokeSessions(ctx context.Context, userID string) error {
 		return nil
 	}
 	return o.Sessions.RevokeAll(ctx, userID)
+}
+
+// mergeIfDouble covers the case where the new approver already holds another open step on the same revision: one
+// approval covers both, as routing does, so they are never asked twice.
+func (o *Offboarder) mergeIfDouble(ctx context.Context, tx pgx.Tx, step, rev string, seq int, to, reqID string) error {
+	var otherID string
+	var otherSeq int
+	err := tx.QueryRow(ctx, `SELECT id::text, seq FROM approval_steps WHERE revision_id = $1 AND approver_id = $2 AND id <> $3 AND status IN ('pending','waiting') ORDER BY seq LIMIT 1`, rev, to, step).Scan(&otherID, &otherSeq)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	first, second, firstSeq := step, otherID, seq
+	if otherSeq < seq {
+		first, second, firstSeq = otherID, step, otherSeq
+	}
+	if _, err := tx.Exec(ctx, `UPDATE approval_steps SET status = 'skipped', skip_reason = $2 WHERE id = $1`, second, fmt.Sprintf("Already approves step %d", firstSeq)); err != nil {
+		return err
+	}
+	if _, err := tx.Exec(ctx, `UPDATE approval_steps SET covers_step_ids = array_append(covers_step_ids, $2::uuid) WHERE id = $1`, first, second); err != nil {
+		return err
+	}
+	return o.audit(ctx, tx, ports.AuditEntry{Summary: "Handed-over approval merged with the new approver's own step so they are not asked twice", Action: "approval.merged", EntityType: "approval_step", EntityID: second, RequestID: reqID,
+		Data: map[string]any{"covered_by": first, "reason": "leaver"}})
 }

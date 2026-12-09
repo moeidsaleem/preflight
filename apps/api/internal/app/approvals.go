@@ -114,8 +114,8 @@ func (a *App) prepareDecision(ctx context.Context, actor User, stepID string, if
 	if err != nil {
 		return d, err
 	}
-	d.dec, err = approval.CanDecide(approval.StepRef{ID: d.step.ID, Seq: d.step.Seq, Kind: approval.Kind(d.step.Kind), ApproverID: d.step.ApproverID,
-		Status: approval.StepStatus(d.step.Status), EscalatedToID: d.step.EscalatedTo}, d.r.RequesterID, actor.ID, ds.ds, delegation.Allowlist(ds.allow), a.Clock.Now())
+	d.dec, err = approval.CanDecideFor(approval.StepRef{ID: d.step.ID, Seq: d.step.Seq, Kind: approval.Kind(d.step.Kind), ApproverID: d.step.ApproverID,
+		Status: approval.StepStatus(d.step.Status), EscalatedToID: d.step.EscalatedTo}, d.r.askers(), actor.ID, ds.ds, delegation.Allowlist(ds.allow), a.Clock.Now())
 	switch err {
 	case nil:
 	case approval.ErrSelfApproval:

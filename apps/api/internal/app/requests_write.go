@@ -361,6 +361,17 @@ func (a *App) requestRef(r reqRow, rev revRow, actorID, onBehalf string, pv int)
 		TotalUSDMinor: rev.TotalUSD, PolicyVersion: pv}
 }
 
+// routingRequester is whose reporting line a request is routed through: the requester, or after a leaver handover the
+// owner, so the approvers are the owner's managers and never the owner themselves.
+func (a *App) routingRequester(ctx context.Context, r reqRow) (User, error) {
+	if r.OwnerID != "" && r.OwnerID != r.RequesterID {
+		if o, err := a.UserByID(ctx, r.OwnerID); err == nil && o.Active {
+			return o, nil
+		}
+	}
+	return a.UserByID(ctx, r.RequesterID)
+}
+
 func (a *App) buildRoute(ctx context.Context, requester User, cat categoryRow, totalUSD int64, pol policyRow) (approval.Route, *Snapshot, error) {
 	snap, err := a.Snapshot(ctx)
 	if err != nil {
@@ -439,7 +450,7 @@ func (a *App) Submit(ctx context.Context, actor User, id string, ifMatch int) (R
 			rev.ID, rev.FxRate, rev.AmountUSD, rev.TotalUSD, rev.Hash); err != nil {
 			return err
 		}
-		requester, err := a.UserByID(ctx, r.RequesterID)
+		requester, err := a.routingRequester(ctx, r)
 		if err != nil {
 			return err
 		}

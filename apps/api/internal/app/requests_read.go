@@ -632,7 +632,7 @@ func (a *App) permissions(ctx context.Context, viewer User, r reqRow, rev revRow
 		if s.EscalatedTo != nil {
 			ref.EscalatedToID = s.EscalatedTo.ID
 		}
-		dec, err := approval.CanDecide(ref, r.RequesterID, viewer.ID, ds.ds, delegation.Allowlist(ds.allow), a.Clock.Now())
+		dec, err := approval.CanDecideFor(ref, r.askers(), viewer.ID, ds.ds, delegation.Allowlist(ds.allow), a.Clock.Now())
 		if err == nil {
 			id := s.ID
 			p.CanApproveStepID = &id

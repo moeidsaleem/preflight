@@ -154,7 +154,7 @@ func (a *App) Revise(ctx context.Context, actor User, id string, ifMatch int, in
 				return err
 			}
 		default:
-			requester, err := a.UserByID(ctx, r.RequesterID)
+			requester, err := a.routingRequester(ctx, r)
 			if err != nil {
 				return err
 			}
@@ -224,7 +224,7 @@ ORDER BY rv.rev_no DESC LIMIT 1`, r.ID).Scan(&id)
 // stepsNotYetApproved re-runs the route for a new total and returns the steps the approved route did not have
 // (the COO once a threshold is crossed, say), leaving out anyone who already approved this request.
 func (a *App) stepsNotYetApproved(ctx context.Context, tx pgx.Tx, r reqRow, base revRow, totalUSD int64, pol policyRow) ([]approval.Step, error) {
-	requester, err := a.UserByID(ctx, r.RequesterID)
+	requester, err := a.routingRequester(ctx, r)
 	if err != nil {
 		return nil, err
 	}

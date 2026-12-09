@@ -333,6 +333,7 @@ func TestLeaverHandsPendingApprovalsToManager(t *testing.T) {
 	require.Equal(t, []string{org.Mia}, h.rev.ids, "sessions revoked")
 	require.Equal(t, 2, countAction(h.aud, "approval.handed_over"))
 	require.Equal(t, 1, countAction(h.aud, "request.owner_changed"))
+	require.Equal(t, 1, countAction(h.aud, "approval.moved_off_owner"), "the owner of the leaver's own request is not also its approver")
 	require.Equal(t, 1, countAction(h.aud, "user.deprovisioned"))
 	require.Contains(t, testkit.OutboxTypes(t, p), cloudevent.UserDeprovisioned)
 	require.Equal(t, 1, testkit.Count(t, p, `SELECT count(*) FROM scim_log WHERE operation='PATCH' AND result='deprovisioned'`))

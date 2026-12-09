@@ -112,3 +112,65 @@ func TestLeaver_EscalationTargetAndNoDoubleApproval(t *testing.T) {
 	d = w.approve("nadia.frost", d)
 	require.Equal(t, "approved", d.Status, "one approval is enough")
 }
+
+// N1: the owner of a leaver's request must never approve it, on the owner's own submission or any other path.
+func TestLeaver_OwnerCannotApproveARequestTheySubmitted(t *testing.T) {
+	w := newWorld(t)
+	emmanuel := w.user("emmanuel.kabila")
+	draft, err := w.app.CreateRequest(w.ctx, w.user("lucas.mbeki"), app.RequestInput{Title: "Left as a draft", CategoryID: w.cats["PRO"], Amount: usd(700), TermMonths: 1,
+		NoQuoteReason: ptr("No quote for this")})
+	require.NoError(t, err)
+	w.deprovision("lucas.mbeki")
+
+	d, err := w.app.Submit(w.ctx, emmanuel, draft.ID, mustVersion(t, w, emmanuel, draft.ID))
+	require.NoError(t, err)
+	s := w.pending(d)
+	require.Equal(t, w.ids["priya.nair"], s.Approver.ID, "routed up the owner's chain, not the leaver's")
+	_, err = w.app.Approve(w.ctx, emmanuel, s.ID, d.Version, app.ApproveInput{ConfirmHold: true})
+	require.Error(t, err)
+	d = w.approve("priya.nair", d)
+	require.Equal(t, "approved", d.Status)
+}
+
+func TestLeaver_OwnerIsMovedOffStepsOfRequestsTheyNowOwn(t *testing.T) {
+	w := newWorld(t)
+	d := w.raise("lucas.mbeki", "PRO", usd(700), nil)
+	require.Equal(t, w.ids["emmanuel.kabila"], w.pending(d).Approver.ID)
+	w.deprovision("lucas.mbeki")
+	d, err := w.app.GetRequest(w.ctx, w.user("priya.nair"), d.ID)
+	require.NoError(t, err)
+	require.Equal(t, w.ids["priya.nair"], w.pending(d).Approver.ID, "the new owner cannot also be the approver")
+	_, err = w.app.Approve(w.ctx, w.user("emmanuel.kabila"), w.pending(d).ID, d.Version, app.ApproveInput{ConfirmHold: true})
+	require.Error(t, err)
+}
+
+func TestLeaver_NobodyCoversForTheOwnerEither(t *testing.T) {
+	w := newWorld(t)
+	d := w.raise("lucas.mbeki", "PRO", usd(700), nil)
+	w.deprovision("lucas.mbeki")
+	// an old assignment that still names the owner, with a deputy covering the owner
+	_, err := w.pool.Exec(w.ctx, `UPDATE approval_steps SET approver_id=$2 WHERE id=$1`, w.pending(mustDetail(t, w, "emmanuel.kabila", d.ID)).ID, w.ids["emmanuel.kabila"])
+	require.NoError(t, err)
+	require.NoError(t, w.app.ReplaceDelegationAllowed(w.ctx, w.user("karim.saleh"), []app.AllowedPair{{DelegatorID: w.ids["emmanuel.kabila"], DelegateID: w.ids["omar.haddad"]}}))
+	_, err = w.app.CreateDelegation(w.ctx, w.user("emmanuel.kabila"), app.DelegationInput{DelegateID: w.ids["omar.haddad"], StartsAt: start.Add(-1), EndsAt: start.Add(48 * 3600 * 1e9), Reason: "away"})
+	require.NoError(t, err)
+	cur := mustDetail(t, w, "omar.haddad", d.ID)
+	_, err = w.app.Approve(w.ctx, w.user("omar.haddad"), w.pending(cur).ID, cur.Version, app.ApproveInput{ConfirmHold: true})
+	w.mustProblem(err, "self_approval")
+}
+
+func TestLeaver_OwnerCannotPayTheirOwnRequest(t *testing.T) {
+	w := newWorld(t)
+	d := w.approvedAt("lucas.mbeki", "PRO", 3000)
+	_, err := w.pool.Exec(w.ctx, `UPDATE requests SET owner_id=$2 WHERE id=$1`, d.ID, w.ids["tom.becker"])
+	require.NoError(t, err)
+	_, err = w.app.MarkPaid(w.ctx, w.user("tom.becker"), d.ID, mustVersion(t, w, w.user("tom.becker"), d.ID), app.PaymentInput{InvoiceRef: "X1", PaidAmount: usd(3000)})
+	w.mustProblem(err, "payer_is_requester")
+}
+
+func mustDetail(t *testing.T, w *world, handle, id string) app.RequestDetail {
+	d, err := w.app.GetRequest(context.Background(), w.user(handle), id)
+	require.NoError(t, err)
+	return d
+}
+func ptr[T any](v T) *T { return &v }

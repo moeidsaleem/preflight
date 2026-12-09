@@ -44,22 +44,51 @@ type Decision struct {
 // CanDecide says whether actor may decide the step now, and for whom. A delegate acts "on behalf of" the approver,
 // inside the delegation window and only if still on the allowed list. Nobody decides their own request, directly or by cover.
 func CanDecide(step StepRef, requesterID, actorID string, ds []delegation.Delegation, allowed delegation.Allowlist, now time.Time) (Decision, error) {
+	return CanDecideFor(step, []string{requesterID}, actorID, ds, allowed, now)
+}
+
+// CanDecideFor is CanDecide for a request with more than one person standing in the requester's place: the person
+// who raised it and, after a leaver handover, its current owner. Neither of them, nor anyone covering for either,
+// nor anyone deciding on behalf of either, may decide.
+func CanDecideFor(step StepRef, askerIDs []string, actorID string, ds []delegation.Delegation, allowed delegation.Allowlist, now time.Time) (Decision, error) {
 	if step.Status != Pending {
 		return Decision{}, ErrStepNotActive
 	}
-	if actorID == requesterID {
+	asker := func(id string) bool {
+		for _, a := range askerIDs {
+			if a != "" && a == id {
+				return true
+			}
+		}
+		return false
+	}
+	if asker(actorID) {
 		return Decision{}, ErrSelfApproval
 	}
-	if actorID == step.ApproverID {
-		return Decision{ActorID: actorID}, nil
+	for _, a := range askerIDs {
+		if a == "" {
+			continue
+		}
+		if _, ok := delegation.Covering(actorID, a, ds, allowed, now); ok {
+			return Decision{}, ErrSelfApproval
+		}
 	}
-	if step.EscalatedToID != "" && actorID == step.EscalatedToID {
-		return Decision{ActorID: actorID, OnBehalfOfID: step.ApproverID}, nil
+	var dec Decision
+	switch {
+	case actorID == step.ApproverID:
+		dec = Decision{ActorID: actorID}
+	case step.EscalatedToID != "" && actorID == step.EscalatedToID:
+		dec = Decision{ActorID: actorID, OnBehalfOfID: step.ApproverID}
+	default:
+		if _, ok := delegation.Covering(actorID, step.ApproverID, ds, allowed, now); !ok {
+			return Decision{}, ErrNotApprover
+		}
+		dec = Decision{ActorID: actorID, OnBehalfOfID: step.ApproverID}
 	}
-	if _, ok := delegation.Covering(actorID, step.ApproverID, ds, allowed, now); ok {
-		return Decision{ActorID: actorID, OnBehalfOfID: step.ApproverID}, nil
+	if dec.OnBehalfOfID != "" && asker(dec.OnBehalfOfID) {
+		return Decision{}, ErrSelfApproval
 	}
-	return Decision{}, ErrNotApprover
+	return dec, nil
 }
 
 // RequireReason enforces "if it's rejected they need to say why".
