@@ -193,6 +193,10 @@ func (n *Notifier) claim(ctx context.Context, ev cloudevent.Event, in Intent, re
 	var reqID any
 	if in.RequestID != "" {
 		reqID = in.RequestID
+		var sensitive bool
+		if err := tx.QueryRow(ctx, `SELECT sensitive FROM requests WHERE id = $1`, in.RequestID).Scan(&sensitive); err == nil && sensitive {
+			in.Msg = sensitiveEnvelope(in.Kind, in.Msg)
+		}
 	}
 	var id string
 	err = tx.QueryRow(ctx, `
@@ -287,7 +291,9 @@ func (n *Notifier) send(ctx context.Context, id string) error {
 		sendErr = n.Mailer.Send(ctx, Mail{From: set.From, To: r.RecipientEmail, ToName: r.RecipientName, Subject: r.Subject, Text: r.Body, HTML: r.Payload.HTML,
 			Headers: map[string]string{"X-Preflight-Notification": r.ID}})
 	case "teams":
-		_, _ = tx.Exec(ctx, `UPDATE notification_settings SET last_teams_payload = $1 WHERE id = 1`, mustJSON(r.Payload.Card))
+		_, _ = tx.Exec(ctx, `
+UPDATE notification_settings SET last_teams_payload = $1 WHERE id = 1
+  AND NOT EXISTS (SELECT 1 FROM notifications n JOIN requests q ON q.id = n.request_id WHERE n.id = $2 AND q.sensitive)`, mustJSON(r.Payload.Card), r.ID)
 		if set.TeamsURL == "" {
 			note = "no Teams webhook configured: card stored and shown in the notifications view"
 		} else {
@@ -376,4 +382,30 @@ ORDER BY created_at LIMIT 100`, n.Cfg.MaxAttempts, n.now())
 		}
 	}
 	return ok, nil
+}
+
+// sensitiveSubjects are the only subjects a sensitive request may use. A subject travels through mail servers, phone
+// lock screens and the admin notifications view, so it carries no request number, title, name or amount.
+var sensitiveSubjects = map[string]string{
+	"approval_requested": "A sensitive request needs your approval",
+	"reminder":           "Reminder: a sensitive request is waiting for you",
+	"escalation":         "A sensitive request has waited too long",
+	"submitted":          "Your sensitive request is submitted",
+	"step_approved":      "A step of your sensitive request is approved",
+	"rejected":           "Your sensitive request was not approved",
+	"changes_requested":  "Changes are requested on your sensitive request",
+	"approved":           "Your sensitive request is approved",
+	"paid":               "Your sensitive request is paid",
+}
+
+// sensitiveEnvelope replaces the subject and preheader of a message about a sensitive request. The body, which only
+// its recipient and the people entitled to the request can reach, still carries the details behind the sign-in link.
+func sensitiveEnvelope(kind string, m Message) Message {
+	subj, ok := sensitiveSubjects[kind]
+	if !ok {
+		subj = "A sensitive request needs your attention"
+	}
+	m.Subject = subj
+	m.Preheader = "Open Preflight to see the details."
+	return m
 }

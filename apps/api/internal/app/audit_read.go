@@ -79,22 +79,47 @@ func (a *App) SearchAudit(ctx context.Context, viewer User, f AuditFilter) (Audi
 	if err != nil {
 		return AuditPage{}, err
 	}
+	// The text search runs on what this viewer is shown, never on the stored summary: matching the original would let
+	// a viewer probe a sensitive request they cannot read ("amount 48000") and learn from which rows come back.
+	q := strings.ToLower(trimmed(f.Q))
+	f.Q = ""
 	where, args := auditWhere(f)
-	if f.After > 0 {
-		args = append(args, f.After)
-		where += fmt.Sprintf(" AND a.seq < $%d", len(args))
+	cursor := f.After
+	batch := f.Limit + 1
+	if q != "" {
+		batch = 500
 	}
-	items, err := a.queryAudit(ctx, snap, "WHERE "+where, args, f.Limit+1, false)
-	if err != nil {
-		return AuditPage{}, err
+	var found []AuditEntry
+	for pass := 0; pass < 40; pass++ { // at most 20 000 rows examined per call
+		w, as := where, append([]any{}, args...)
+		if cursor > 0 {
+			as = append(as, cursor)
+			w += fmt.Sprintf(" AND a.seq < $%d", len(as))
+		}
+		items, err := a.queryAudit(ctx, snap, "WHERE "+w, as, batch, false)
+		if err != nil {
+			return AuditPage{}, err
+		}
+		a.redactAudit(ctx, viewer, snap, items)
+		for _, it := range items {
+			if q == "" || strings.Contains(strings.ToLower(it.Summary), q) {
+				found = append(found, it)
+			}
+			if len(found) > f.Limit {
+				break
+			}
+		}
+		if q == "" || len(found) > f.Limit || len(items) < batch {
+			break
+		}
+		cursor = items[len(items)-1].Seq
 	}
-	page := AuditPage{Items: items}
-	if len(items) > f.Limit {
-		page.Items = items[:f.Limit]
+	page := AuditPage{Items: found}
+	if len(found) > f.Limit {
+		page.Items = found[:f.Limit]
 		n := page.Items[len(page.Items)-1].Seq
 		page.Next = &n
 	}
-	a.redactAudit(ctx, viewer, snap, page.Items)
 	return page, nil
 }
 
