@@ -31,7 +31,12 @@ func NewSigner(key []byte) *Signer {
 	return &Signer{key: key, TTL: 5 * time.Minute, Now: time.Now}
 }
 
+// confirmTyp marks the purpose of the token. The signing key is already separate from the session cookie's, and the
+// verifier insists on this value as well, so a token minted for another purpose cannot pass even under the same key.
+const confirmTyp = "mcp-confirm"
+
 type tokenClaims struct {
+	Typ string `json:"typ"`
 	V   int    `json:"v"`
 	UID string `json:"u"`
 	RID string `json:"r"`
@@ -65,7 +70,7 @@ func (s *Signer) Issue(userID, requestID, decision string, version int, revision
 	_, _ = rand.Read(nb)
 	nonce := hex.EncodeToString(nb)
 	exp = s.Now().Add(s.TTL)
-	c := tokenClaims{V: 1, UID: userID, RID: requestID, Dec: decision, Ver: version, Rev: revision, RH: reasonHash(reason), Nce: nonce, Exp: exp.Unix()}
+	c := tokenClaims{Typ: confirmTyp, V: 1, UID: userID, RID: requestID, Dec: decision, Ver: version, Rev: revision, RH: reasonHash(reason), Nce: nonce, Exp: exp.Unix()}
 	p, _ := json.Marshal(c)
 	return base64.RawURLEncoding.EncodeToString(p) + "." + base64.RawURLEncoding.EncodeToString(s.mac(p)), "mcp-" + nonce, exp
 }
@@ -83,7 +88,7 @@ func (s *Signer) Verify(token, userID, requestID, decision, reason string) (vers
 		return 0, "", "", ErrBadToken
 	}
 	var c tokenClaims
-	if json.Unmarshal(p, &c) != nil || c.V != 1 {
+	if json.Unmarshal(p, &c) != nil || c.V != 1 || c.Typ != confirmTyp {
 		return 0, "", "", ErrBadToken
 	}
 	same := subtle.ConstantTimeCompare([]byte(c.UID), []byte(userID)) == 1 &&

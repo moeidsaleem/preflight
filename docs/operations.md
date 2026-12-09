@@ -65,8 +65,8 @@ From `deploy/.env.example`.
 
 1. Register an application in Entra for the web app. Redirect URI: `https://<host>/auth/callback`. Enable the authorization code flow with PKCE.
 2. Set `OIDC_ISSUER` to `https://login.microsoftonline.com/<tenant-id>/v2.0` and `OIDC_CLIENT_ID` to the application id.
-3. Add the optional claims `email` and `preferred_username` to the ID token.
-4. Remove `DEMO_MODE`. Remove the Keycloak container.
+3. Add the optional claims `email` and `email_verified` to the ID token and the access token. Preflight matches people on a verified email only: a token without `email_verified: true` is refused (the demo Keycloak is the one exception, because its realm sets the flag for every user). Tokens are also checked for audience: the ID token must be issued to `OIDC_CLIENT_ID`, and bearer tokens for MCP and API clients to `OIDC_CLIENT_ID`, `OIDC_MCP_CLIENT_ID` (default `preflight-mcp`) or the MCP resource URL. A token issued to any other application of the tenant is rejected.
+4. Remove `DEMO_MODE`. Remove the Keycloak container. Outside demo mode the app refuses to start on the default `SESSION_SECRET`, on a `SESSION_SECRET` shorter than 32 characters, and without `AUDIT_HMAC_KEY`.
 5. Users must exist in Preflight before they sign in. Create them with SCIM.
 
 ## SCIM provisioning from Entra

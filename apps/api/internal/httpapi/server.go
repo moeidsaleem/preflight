@@ -77,7 +77,7 @@ func (s *Server) ErrorHandler(c fiber.Ctx, err error) error {
 		status, title, detail = fe.Code, http.StatusText(fe.Code), fe.Message
 		code = strings.ReplaceAll(strings.ToLower(http.StatusText(fe.Code)), " ", "_")
 	default:
-		s.Log.Error("unhandled error", "err", err, "route", c.Path(), "trace_id", traceIDOf(c))
+		s.Log.Error("unhandled error", "err", err, "route", redactPath(c.Path()), "trace_id", traceIDOf(c))
 	}
 	if status >= 500 && p == nil {
 		detail = "Try again in a moment. If it keeps happening, tell the administrator."
@@ -144,7 +144,25 @@ func routeLabel(c fiber.Ctx) string {
 	if r := c.Route(); r != nil && r.Path != "" {
 		return r.Path
 	}
-	return c.Path()
+	return redactPath(c.Path())
+}
+
+// redactPath hides the secret that follows /action-links/, /action/ and /approve/ in a path (the single-use token of an
+// emailed link), so it never reaches a log line, a trace attribute or the stored idempotency route.
+func redactPath(p string) string {
+	segs := strings.Split(p, "/")
+	for i := 0; i < len(segs)-1; i++ {
+		switch segs[i] {
+		case "action-links", "action", "approve":
+			for j := i + 1; j < len(segs); j++ {
+				if segs[j] != "" {
+					segs[j] = "[redacted]"
+				}
+			}
+			return strings.Join(segs, "/")
+		}
+	}
+	return p
 }
 
 func (s *Server) requestID(c fiber.Ctx) error {

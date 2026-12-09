@@ -8,7 +8,6 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"errors"
-	"fmt"
 	"log/slog"
 	"net/http"
 	"net/url"
@@ -34,18 +33,29 @@ const (
 
 // Authenticator resolves a person from a session cookie, an OIDC bearer token, or (tests, local dev) X-Dev-User.
 type Authenticator struct {
-	App      *app.App
-	Cfg      config.Config
-	Log      *slog.Logger
-	secret   []byte
-	provider *oidc.Provider
-	verifier *oidc.IDTokenVerifier
-	oauth    *oauth2.Config
-	client   *http.Client
+	App *app.App
+	Cfg config.Config
+	Log *slog.Logger
+	// One signing key per purpose, derived from SESSION_SECRET with distinct labels (HKDF): a token minted for one
+	// purpose cannot verify for another, even if the formats were ever made to look alike.
+	sessionKey []byte
+	flowKey    []byte
+	provider   *oidc.Provider
+	// verifiers holds one verifier per accepted audience: the web client for the browser flow, plus the MCP client and the
+	// MCP resource URL for bearer tokens. Each insists on its own audience, so a token issued to another application of the
+	// same identity provider is refused.
+	verifiers []*oidc.IDTokenVerifier
+	oauth     *oauth2.Config
+	client    *http.Client
 }
 
+const (
+	typSession = "pf-session"
+	typFlow    = "pf-oidc-flow"
+)
+
 func NewAuthenticator(ctx context.Context, a *app.App, cfg config.Config, log *slog.Logger) *Authenticator {
-	au := &Authenticator{App: a, Cfg: cfg, Log: log, secret: []byte(cfg.SessionSecret)}
+	au := &Authenticator{App: a, Cfg: cfg, Log: log, sessionKey: config.DeriveKey(cfg.SessionSecret, "session-cookie"), flowKey: config.DeriveKey(cfg.SessionSecret, "oidc-flow")}
 	if cfg.OIDCIssuer != "" {
 		au.client = &http.Client{Timeout: 10 * time.Second, Transport: rewriteTransport{from: cfg.OIDCIssuer, to: cfg.OIDCInternalURL, next: http.DefaultTransport}}
 	}
@@ -84,10 +94,25 @@ func (a *Authenticator) Init(ctx context.Context) error {
 		return err
 	}
 	a.provider = p
-	a.verifier = p.Verifier(&oidc.Config{SkipClientIDCheck: true})
+	a.verifiers = nil
+	for _, aud := range a.audiences() {
+		a.verifiers = append(a.verifiers, p.Verifier(&oidc.Config{ClientID: aud}))
+	}
 	ep := p.Endpoint()
 	a.oauth = &oauth2.Config{ClientID: a.Cfg.OIDCClientID, Endpoint: ep, RedirectURL: strings.TrimRight(a.Cfg.PublicURL, "/") + "/auth/callback", Scopes: []string{oidc.ScopeOpenID, "email", "profile"}}
 	return nil
+}
+
+// audiences are the token audiences this API accepts. The first is the web client (the id_token of the browser flow);
+// the others are what a bearer access token for MCP and API clients may be issued to.
+func (a *Authenticator) audiences() []string {
+	out := []string{a.Cfg.OIDCClientID}
+	for _, extra := range []string{a.Cfg.OIDCMCPClientID, a.Cfg.MCPResourceURL} {
+		if extra != "" {
+			out = append(out, extra)
+		}
+	}
+	return out
 }
 
 func (a *Authenticator) Ready() bool { return a.Cfg.OIDCIssuer == "" || a.provider != nil }
@@ -95,18 +120,19 @@ func (a *Authenticator) Ready() bool { return a.Cfg.OIDCIssuer == "" || a.provid
 // ----- session cookie -----
 
 type sessionClaims struct {
+	Typ string `json:"typ"`
 	UID string `json:"u"`
 	Exp int64  `json:"e"`
 	IDT string `json:"t,omitempty"`
 }
 
-func (a *Authenticator) sign(payload []byte) string {
-	m := hmac.New(sha256.New, a.secret)
+func sign(key, payload []byte) string {
+	m := hmac.New(sha256.New, key)
 	m.Write(payload)
 	return base64.RawURLEncoding.EncodeToString(payload) + "." + base64.RawURLEncoding.EncodeToString(m.Sum(nil))
 }
 
-func (a *Authenticator) unsign(s string) ([]byte, bool) {
+func unsign(key []byte, s string) ([]byte, bool) {
 	i := strings.IndexByte(s, '.')
 	if i < 0 {
 		return nil, false
@@ -119,14 +145,31 @@ func (a *Authenticator) unsign(s string) ([]byte, bool) {
 	if err != nil {
 		return nil, false
 	}
-	m := hmac.New(sha256.New, a.secret)
+	m := hmac.New(sha256.New, key)
 	m.Write(payload)
 	return payload, hmac.Equal(sig, m.Sum(nil))
 }
 
 func (a *Authenticator) setSession(c fiber.Ctx, userID, idToken string) {
-	b, _ := json.Marshal(sessionClaims{UID: userID, Exp: time.Now().Add(sessionTTL).Unix(), IDT: idToken})
-	c.Cookie(&fiber.Cookie{Name: sessionCookie, Value: a.sign(b), Path: "/", HTTPOnly: true, Secure: strings.HasPrefix(a.Cfg.PublicURL, "https"), SameSite: "Lax", MaxAge: int(sessionTTL.Seconds())})
+	c.Cookie(&fiber.Cookie{Name: sessionCookie, Value: a.sessionValue(userID, idToken), Path: "/", HTTPOnly: true, Secure: strings.HasPrefix(a.Cfg.PublicURL, "https"), SameSite: "Lax", MaxAge: int(sessionTTL.Seconds())})
+}
+
+func (a *Authenticator) sessionValue(userID, idToken string) string {
+	b, _ := json.Marshal(sessionClaims{Typ: typSession, UID: userID, Exp: time.Now().Add(sessionTTL).Unix(), IDT: idToken})
+	return sign(a.sessionKey, b)
+}
+
+// parseSession checks signature, purpose and expiry of a session cookie value.
+func (a *Authenticator) parseSession(raw string) (sessionClaims, bool) {
+	payload, ok := unsign(a.sessionKey, raw)
+	if !ok {
+		return sessionClaims{}, false
+	}
+	var sc sessionClaims
+	if json.Unmarshal(payload, &sc) != nil || sc.Typ != typSession || time.Now().Unix() > sc.Exp {
+		return sessionClaims{}, false
+	}
+	return sc, true
 }
 
 func (a *Authenticator) clearSession(c fiber.Ctx) {
@@ -138,13 +181,9 @@ func (a *Authenticator) sessionUser(ctx context.Context, c fiber.Ctx) (app.User,
 	if raw == "" {
 		return app.User{}, sessionClaims{}, false
 	}
-	payload, ok := a.unsign(raw)
+	sc, ok := a.parseSession(raw)
 	if !ok {
 		return app.User{}, sessionClaims{}, false
-	}
-	var sc sessionClaims
-	if json.Unmarshal(payload, &sc) != nil || time.Now().Unix() > sc.Exp {
-		return app.User{}, sc, false
 	}
 	u, err := a.App.UserByID(ctx, sc.UID)
 	if err != nil || !u.Active {
@@ -159,7 +198,7 @@ func (a *Authenticator) Resolve(c fiber.Ctx) (app.User, bool) {
 	if u, _, ok := a.sessionUser(ctx, c); ok {
 		return u, true
 	}
-	if h := c.Get("Authorization"); strings.HasPrefix(h, "Bearer ") && a.verifier != nil {
+	if h := c.Get("Authorization"); strings.HasPrefix(h, "Bearer ") && len(a.verifiers) > 0 {
 		if u, err := a.UserFromBearer(ctx, strings.TrimPrefix(h, "Bearer ")); err == nil {
 			return u, true
 		}
@@ -184,30 +223,77 @@ func (a *Authenticator) UserFromBearer(ctx context.Context, token string) (app.U
 }
 
 func (a *Authenticator) UserFromBearerExp(ctx context.Context, token string) (app.User, time.Time, error) {
-	if a.verifier == nil {
+	if len(a.verifiers) == 0 {
 		return app.User{}, time.Time{}, errors.New("sign-in is not configured")
 	}
 	cctx := oidc.ClientContext(ctx, a.client)
-	t, err := a.verifier.Verify(cctx, token)
+	var t *oidc.IDToken
+	var err error
+	for _, v := range a.verifiers {
+		if t, err = v.Verify(cctx, token); err == nil {
+			break
+		}
+	}
 	if err != nil {
 		return app.User{}, time.Time{}, err
 	}
-	var claims struct {
-		Email string `json:"email"`
-		Name  string `json:"preferred_username"`
-	}
-	if err := t.Claims(&claims); err != nil {
+	u, err := a.userFor(ctx, t)
+	if err != nil {
 		return app.User{}, time.Time{}, err
 	}
-	email := claims.Email
-	if email == "" && claims.Name != "" {
-		email = claims.Name + "@orvane.example"
+	return u, t.Expiry, nil
+}
+
+// identityClaims are the claims that name a person. The email must be one the identity provider says it verified.
+type identityClaims struct {
+	Email         string `json:"email"`
+	EmailVerified any    `json:"email_verified"`
+}
+
+var errEmailUnverified = errors.New("the identity provider has not verified this email address")
+
+// verifiedEmail returns the email to match a person on, or an error. A missing email_verified claim fails closed, except on
+// the demo Keycloak (DEMO_MODE, realm "preflight"), whose realm sets it true for every user and may omit the claim in tokens.
+func (a *Authenticator) verifiedEmail(c identityClaims) (string, error) {
+	email := strings.ToLower(strings.TrimSpace(c.Email))
+	if email == "" {
+		return "", errors.New("the token carries no email address")
+	}
+	switch v := c.EmailVerified.(type) {
+	case bool:
+		if v {
+			return email, nil
+		}
+	case string:
+		if strings.EqualFold(v, "true") {
+			return email, nil
+		}
+	case nil:
+		if a.demoKeycloak() {
+			return email, nil
+		}
+	}
+	return "", errEmailUnverified
+}
+
+func (a *Authenticator) demoKeycloak() bool {
+	return a.Cfg.DemoMode && strings.HasSuffix(strings.TrimRight(a.Cfg.OIDCIssuer, "/"), "/realms/preflight")
+}
+
+func (a *Authenticator) userFor(ctx context.Context, t *oidc.IDToken) (app.User, error) {
+	var claims identityClaims
+	if err := t.Claims(&claims); err != nil {
+		return app.User{}, err
+	}
+	email, err := a.verifiedEmail(claims)
+	if err != nil {
+		return app.User{}, err
 	}
 	u, err := a.App.UserByEmail(ctx, email)
 	if err != nil || !u.Active {
-		return app.User{}, time.Time{}, errors.New("no active person for this token")
+		return app.User{}, errors.New("no active person for this token")
 	}
-	return u, t.Expiry, nil
+	return u, nil
 }
 
 // PortsAuth adapts Resolve for the platform lane.
@@ -252,6 +338,7 @@ func me(c fiber.Ctx) app.User {
 // ----- browser flow -----
 
 type flowState struct {
+	Typ      string `json:"typ"`
 	State    string `json:"s"`
 	Nonce    string `json:"n"`
 	Verifier string `json:"v"`
@@ -279,9 +366,9 @@ func (s *Server) login(c fiber.Ctx) error {
 			return &app.Problem{Status: 503, Code: "sign_in_unavailable", Title: "Sign-in is not available yet", Detail: "The identity provider is not reachable. Try again in a moment."}
 		}
 	}
-	st := flowState{State: randToken(16), Nonce: randToken(16), Verifier: oauth2.GenerateVerifier(), Return: safeReturn(c.Query("return_to")), Exp: time.Now().Add(10 * time.Minute).Unix()}
+	st := flowState{Typ: typFlow, State: randToken(16), Nonce: randToken(16), Verifier: oauth2.GenerateVerifier(), Return: safeReturn(c.Query("return_to")), Exp: time.Now().Add(10 * time.Minute).Unix()}
 	b, _ := json.Marshal(st)
-	c.Cookie(&fiber.Cookie{Name: oidcCookie, Value: a.sign(b), Path: "/auth", HTTPOnly: true, Secure: strings.HasPrefix(a.Cfg.PublicURL, "https"), SameSite: "Lax", MaxAge: 600})
+	c.Cookie(&fiber.Cookie{Name: oidcCookie, Value: sign(a.flowKey, b), Path: "/auth", HTTPOnly: true, Secure: strings.HasPrefix(a.Cfg.PublicURL, "https"), SameSite: "Lax", MaxAge: 600})
 	opts := []oauth2.AuthCodeOption{oauth2.S256ChallengeOption(st.Verifier), oidc.Nonce(st.Nonce)}
 	if h := c.Query("login_hint"); h != "" {
 		opts = append(opts, oauth2.SetAuthURLParam("login_hint", h))
@@ -291,9 +378,9 @@ func (s *Server) login(c fiber.Ctx) error {
 
 func (s *Server) callback(c fiber.Ctx) error {
 	a := s.Auth
-	payload, ok := a.unsign(c.Cookies(oidcCookie))
+	payload, ok := unsign(a.flowKey, c.Cookies(oidcCookie))
 	var st flowState
-	if !ok || json.Unmarshal(payload, &st) != nil || time.Now().Unix() > st.Exp || st.State == "" || st.State != c.Query("state") {
+	if !ok || json.Unmarshal(payload, &st) != nil || st.Typ != typFlow || time.Now().Unix() > st.Exp || st.State == "" || st.State != c.Query("state") {
 		return &app.Problem{Status: 400, Code: "bad_state", Title: "That sign-in link is not valid", Detail: "Start again from the sign-in page."}
 	}
 	c.Cookie(&fiber.Cookie{Name: oidcCookie, Value: "", Path: "/auth", MaxAge: -1})
@@ -310,21 +397,19 @@ func (s *Server) callback(c fiber.Ctx) error {
 		return &app.Problem{Status: 400, Code: "code_exchange_failed", Title: "Sign-in could not be completed", Detail: "Start again from the sign-in page."}
 	}
 	raw, _ := tok.Extra("id_token").(string)
-	idt, err := a.verifier.Verify(ctx, raw)
+	if len(a.verifiers) == 0 {
+		return &app.Problem{Status: 503, Code: "sign_in_unavailable", Title: "Sign-in is not available yet"}
+	}
+	idt, err := a.verifiers[0].Verify(ctx, raw) // audience: the web client
 	if err != nil || idt.Nonce != st.Nonce {
 		return &app.Problem{Status: 400, Code: "bad_id_token", Title: "Sign-in could not be verified"}
 	}
-	var claims struct {
-		Email string `json:"email"`
-		Name  string `json:"preferred_username"`
+	u, err := a.userFor(c.Context(), idt)
+	if errors.Is(err, errEmailUnverified) {
+		s.Log.Warn("sign-in refused: email not verified by the identity provider")
+		return c.Redirect().Status(http.StatusFound).To("/?signin_error=email_not_verified")
 	}
-	_ = idt.Claims(&claims)
-	email := claims.Email
-	if email == "" && claims.Name != "" {
-		email = claims.Name + "@orvane.example"
-	}
-	u, err := a.App.UserByEmail(c.Context(), email)
-	if err != nil || !u.Active {
+	if err != nil {
 		return c.Redirect().Status(http.StatusFound).To("/?signin_error=no_access")
 	}
 	a.setSession(c, u.ID, raw)
@@ -346,10 +431,5 @@ func (s *Server) logout(c fiber.Ctx) error {
 		}
 		end = strings.TrimRight(a.Cfg.OIDCIssuer, "/") + "/protocol/openid-connect/logout?" + q.Encode()
 	}
-	if c.Method() == fiber.MethodGet {
-		return c.Redirect().Status(http.StatusFound).To(end)
-	}
 	return c.JSON(fiber.Map{"end_session_url": end})
 }
-
-var _ = fmt.Sprintf
