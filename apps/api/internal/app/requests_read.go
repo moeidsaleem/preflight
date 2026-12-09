@@ -79,7 +79,7 @@ func (a *App) ListRequests(ctx context.Context, viewer User, f ListFilter) (Requ
 	where := []string{visibleSQL(viewerOf(viewer))}
 	switch f.Scope {
 	case "mine":
-		where = append(where, "f.requester_id = $1::uuid")
+		where = append(where, "(f.requester_id = $1::uuid OR f.owner_id = $1::uuid)")
 	case "team":
 		where = append(where, "f.requester_id <> $1::uuid AND pf_in_chain(f.requester_id, $1::uuid)")
 	case "department":
@@ -607,7 +607,7 @@ func (a *App) policyForRequest(ctx context.Context, r reqRow) policy.Config {
 
 func (a *App) permissions(ctx context.Context, viewer User, r reqRow, rev revRow, steps []Step, snap *Snapshot) (Permissions, error) {
 	p := Permissions{WhyNot: map[string]string{}}
-	isReq := viewer.ID == r.RequesterID
+	isReq := r.actsFor(viewer.ID)
 	st := workflow.State(r.Status)
 	can := func(c workflow.Command) bool { _, ok := workflow.Lookup(st, c); return ok }
 	p.CanEdit = isReq && can(workflow.Edit)

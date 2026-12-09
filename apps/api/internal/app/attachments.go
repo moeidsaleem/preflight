@@ -173,7 +173,7 @@ func (a *App) SaveAttachment(ctx context.Context, actor User, requestID, kind, f
 	if err != nil {
 		return Attachment{}, err
 	}
-	allowed := r.RequesterID == actor.ID || (actor.Has("finance") && kind == "invoice")
+	allowed := r.actsFor(actor.ID) || (actor.Has("finance") && kind == "invoice")
 	if !allowed {
 		if vis, _ := a.canViewRequest(ctx, actor, requestID); !vis {
 			return Attachment{}, NotFound("request")

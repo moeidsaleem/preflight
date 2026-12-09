@@ -110,8 +110,8 @@ func (h *History) Plan() {
 	h.Case("mei.tanaka", 14).Draft("IT_SW", usd(180), "Remote support licence, monthly", h.proj("ATLAS"), vendor("AnyDesk"), recurring(renewalFar), months(12, true)).Quote("AnyDesk", usd(2160)).After(1).Submit().After(2).Approve("daniel.reyes")
 
 	// ---- revisions after approval ----
-	h.Case("dev.kapoor", 11).Draft("IT_SW", usd(4800), "Monitoring stack for Atlas, annual", h.proj("ATLAS"), vendor("Grafana Labs")).Quote("Grafana Labs", usd(4800)).After(1).Submit().After(2).Approve("daniel.reyes").
-		After(24).Revise(usd(5040), "Vendor added the extended retention add-on (+5%)").After(6).Acknowledge("tom.becker")
+	h.Case("dev.kapoor", 11).Draft("IT_SW", usd(4000), "Monitoring stack for Atlas, annual", h.proj("ATLAS"), vendor("Grafana Labs")).Quote("Grafana Labs", usd(4000)).After(1).Submit().After(2).Approve("daniel.reyes").
+		After(24).Revise(usd(4200), "Vendor added the extended retention add-on (+5%)").After(6).Acknowledge("tom.becker")
 	h.Case("sam.okafor", 6).Draft("IT_HW", usd(2000), "Network cabling for the Kolwezi office", vendor("Datacom Africa")).Quote("Datacom", usd(2000)).After(1).Submit().After(2).Approve("daniel.reyes").
 		After(20).Revise(usd(2150), "Extra cable run needed for the second floor (+7.5%)").After(5)
 	h.Case("lucas.mbeki", 2.0).Draft("PRO", usd(4000), "Assay laboratory audit", vendor("Intertek"), noQuote("Fixed tariff, no quote issued")).After(1).Submit().After(2).Approve("emmanuel.kabila").

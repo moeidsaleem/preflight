@@ -23,7 +23,7 @@ func visibleSQL(v access.Viewer) string {
 		broad = "true"
 	}
 	return fmt.Sprintf(`(
-  f.requester_id = $1::uuid
+  f.requester_id = $1::uuid OR f.owner_id = $1::uuid
   OR (f.status <> 'draft' AND (EXISTS (SELECT 1 FROM approval_steps s WHERE s.request_id = f.id AND (
         s.approver_id = $1::uuid OR s.escalated_to = $1::uuid
         OR EXISTS (SELECT 1 FROM delegations d JOIN delegation_allowed al ON al.delegator_id = d.delegator_id AND al.delegate_id = d.delegate_id
@@ -44,7 +44,7 @@ func (a *App) canViewRequest(ctx context.Context, v User, id string) (bool, erro
 
 // SubjectOf builds the domain Subject for tests and for audit redaction.
 func (a *App) SubjectOf(ctx context.Context, snap *Snapshot, r reqRow) (access.Subject, error) {
-	s := access.Subject{RequesterID: r.RequesterID, Sensitive: r.Sensitive, Draft: r.Status == "draft", ManagerChain: snap.Chain(r.RequesterID)}
+	s := access.Subject{RequesterID: r.RequesterID, OwnerID: r.OwnerID, Sensitive: r.Sensitive, Draft: r.Status == "draft", ManagerChain: snap.Chain(r.RequesterID)}
 	if r.DepartmentID != "" {
 		_ = a.Q(ctx).QueryRow(ctx, `SELECT COALESCE(head_user_id::text,'') FROM departments WHERE id=$1`, r.DepartmentID).Scan(&s.DeptHeadID)
 	}

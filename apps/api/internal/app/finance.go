@@ -119,7 +119,7 @@ func (a *App) MarkPaid(ctx context.Context, actor User, id string, ifMatch int, 
 		if err != nil {
 			return err
 		}
-		if err := approval.CanPay(actor.ID, r.RequesterID); err != nil {
+		if err := approval.CanPay(actor.ID, r.RequesterID); err != nil || actor.ID == r.OwnerID {
 			return problem(http.StatusForbidden, "payer_is_requester", "Not allowed", "You raised this request, so someone else in Finance has to pay it.")
 		}
 		if err := a.checkVersion(r, ifMatch); err != nil {
@@ -243,7 +243,7 @@ func (a *App) Cancel(ctx context.Context, actor User, id string, ifMatch int, re
 		if err != nil {
 			return err
 		}
-		if r.RequesterID != actor.ID && !actor.Has("finance") {
+		if !r.actsFor(actor.ID) && !actor.Has("finance") {
 			return Forbidden("Only the requester or Finance can cancel an approved request")
 		}
 		if err := a.checkVersion(r, ifMatch); err != nil {

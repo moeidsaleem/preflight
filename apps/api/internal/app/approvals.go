@@ -127,6 +127,9 @@ func (a *App) prepareDecision(ctx context.Context, actor User, stepID string, if
 	default:
 		return d, err
 	}
+	if d.rev.CreatedBy == actor.ID {
+		return d, problem(http.StatusForbidden, "self_approval", "Not allowed", "You made this revision, so you cannot approve it.")
+	}
 	if linkToken != "" {
 		if err := a.consumeActionToken(ctx, linkToken, d.step, actor.ID); err != nil {
 			return d, err

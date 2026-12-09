@@ -25,7 +25,7 @@ func (a *App) PreviewRoute(ctx context.Context, viewer User, id string) (RoutePr
 	if err != nil {
 		return RoutePreview{}, err
 	}
-	if r.RequesterID != viewer.ID {
+	if !r.actsFor(viewer.ID) {
 		if ok, _ := a.canViewRequest(ctx, viewer, id); !ok {
 			return RoutePreview{}, NotFound("request")
 		}

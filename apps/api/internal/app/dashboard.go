@@ -178,7 +178,7 @@ WHERE s.status='pending' AND r.status IN ('submitted','in_review','revision_pend
 	if err != nil {
 		return b, err
 	}
-	if err := a.Q(ctx).QueryRow(ctx, `SELECT count(*) FROM requests WHERE requester_id=$1::uuid AND status IN ('draft','submitted','in_review','changes_requested','revision_pending')`, viewer.ID).Scan(&b.Counts.MyOpen); err != nil {
+	if err := a.Q(ctx).QueryRow(ctx, `SELECT count(*) FROM requests WHERE (requester_id=$1::uuid OR owner_id=$1::uuid) AND status IN ('draft','submitted','in_review','changes_requested','revision_pending')`, viewer.ID).Scan(&b.Counts.MyOpen); err != nil {
 		return b, err
 	}
 	if err := a.Q(ctx).QueryRow(ctx, `SELECT COALESCE(sum(f.total_usd_minor),0) FROM request_facts f WHERE f.approved_at >= $2::timestamptz - interval '7 days' AND f.status IN ('approved','revision_pending','invoiced','paid','closed') AND `+visibleSQL(viewerOf(viewer)),

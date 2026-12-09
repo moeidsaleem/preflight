@@ -13,6 +13,7 @@ func (v Viewer) Has(role string) bool { return slices.Contains(v.Roles, role) }
 
 type Subject struct {
 	RequesterID  string
+	OwnerID      string // after a leaver handover: acts as the requester
 	Sensitive    bool
 	Draft        bool     // a draft is private to the person writing it
 	ManagerChain []string // everyone above the requester in the reporting line
@@ -23,7 +24,7 @@ type Subject struct {
 // CanView applies the rules. Auditors read everything that is not sensitive; for sensitive requests they see the
 // audit trail (who, what, when) but not the content (see AuditContentVisible).
 func CanView(v Viewer, s Subject) bool {
-	if v.ID == s.RequesterID {
+	if v.ID == s.RequesterID || (s.OwnerID != "" && v.ID == s.OwnerID) {
 		return true
 	}
 	if s.Draft {

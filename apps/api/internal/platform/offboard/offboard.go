@@ -117,18 +117,25 @@ func (o *Offboarder) Deprovision(ctx context.Context, tx pgx.Tx, userID string) 
 	res.SuccessorID = candidates[0]
 	now := o.now()
 
-	// 1. pending approvals move to the nearest manager who is not the requester of that request.
+	// 1. pending approvals move to the nearest manager who is not the requester of that request. Steps where the
+	// leaver was only the escalation target are pointed at the next person up instead.
 	rows, err := tx.Query(ctx, `
-SELECT s.id::text, s.request_id::text, r.requester_id::text FROM approval_steps s JOIN requests r ON r.id = s.request_id
-WHERE s.approver_id = $1 AND s.status IN ('pending','waiting') AND r.status IN ('submitted','in_review','revision_pending') ORDER BY s.request_id, s.seq FOR UPDATE OF s`, userID)
+SELECT s.id::text, s.request_id::text, r.requester_id::text, s.revision_id::text, s.seq, s.approver_id = $1 AS is_approver
+FROM approval_steps s JOIN requests r ON r.id = s.request_id
+WHERE (s.approver_id = $1 OR s.escalated_to = $1) AND s.status IN ('pending','waiting') AND r.status IN ('submitted','in_review','revision_pending')
+ORDER BY s.request_id, s.seq FOR UPDATE OF s`, userID)
 	if err != nil {
 		return res, err
 	}
-	type st struct{ step, req, requester string }
+	type st struct {
+		step, req, requester, rev string
+		seq                       int
+		approver                  bool
+	}
 	var steps []st
 	for rows.Next() {
 		var x st
-		if err := rows.Scan(&x.step, &x.req, &x.requester); err != nil {
+		if err := rows.Scan(&x.step, &x.req, &x.requester, &x.rev, &x.seq, &x.approver); err != nil {
 			rows.Close()
 			return res, err
 		}
@@ -146,12 +153,44 @@ WHERE s.approver_id = $1 AND s.status IN ('pending','waiting') AND r.status IN (
 		if to == "" {
 			return res, fmt.Errorf("%w (step %s)", ErrNoSuccessor, x.step)
 		}
-		if _, err := tx.Exec(ctx, `UPDATE approval_steps SET approver_id = $2 WHERE id = $1`, x.step, to); err != nil {
+		if !x.approver {
+			if _, err := tx.Exec(ctx, `UPDATE approval_steps SET escalated_to = CASE WHEN approver_id = $2 THEN NULL ELSE $2 END WHERE id = $1`, x.step, to); err != nil {
+				return res, err
+			}
+			if err := o.audit(ctx, tx, ports.AuditEntry{Summary: "Escalation target left; the escalation now goes to their manager", Action: "approval.escalation_handed_over", EntityType: "approval_step", EntityID: x.step, RequestID: x.req,
+				Data: map[string]any{"from": userID, "to": to, "reason": "leaver"}}); err != nil {
+				return res, err
+			}
+			continue
+		}
+		if _, err := tx.Exec(ctx, `UPDATE approval_steps SET approver_id = $2, escalated_to = CASE WHEN escalated_to = $2 THEN NULL ELSE escalated_to END WHERE id = $1`, x.step, to); err != nil {
 			return res, err
 		}
 		res.HandedSteps = append(res.HandedSteps, cloudevent.Handover{StepID: x.step, RequestID: x.req, NewApproverID: to})
 		if err := o.audit(ctx, tx, ports.AuditEntry{Summary: "Pending approval handed to the leaver's manager", Action: "approval.handed_over", EntityType: "approval_step", EntityID: x.step, RequestID: x.req,
 			Data: map[string]any{"from": userID, "to": to, "reason": "leaver"}}); err != nil {
+			return res, err
+		}
+		// the new approver may already hold another open step on this revision: one approval covers both, as in routing
+		var otherID string
+		var otherSeq int
+		err := tx.QueryRow(ctx, `SELECT id::text, seq FROM approval_steps WHERE revision_id = $1 AND approver_id = $2 AND id <> $3 AND status IN ('pending','waiting') ORDER BY seq LIMIT 1`, x.rev, to, x.step).Scan(&otherID, &otherSeq)
+		if err == nil {
+			first, second, firstSeq := x.step, otherID, x.seq
+			if otherSeq < x.seq {
+				first, second, firstSeq = otherID, x.step, otherSeq
+			}
+			if _, err := tx.Exec(ctx, `UPDATE approval_steps SET status = 'skipped', skip_reason = $2 WHERE id = $1`, second, fmt.Sprintf("Already approves step %d", firstSeq)); err != nil {
+				return res, err
+			}
+			if _, err := tx.Exec(ctx, `UPDATE approval_steps SET covers_step_ids = array_append(covers_step_ids, $2::uuid) WHERE id = $1`, first, second); err != nil {
+				return res, err
+			}
+			if err := o.audit(ctx, tx, ports.AuditEntry{Summary: "Handed-over approval merged with the new approver's own step so they are not asked twice", Action: "approval.merged", EntityType: "approval_step", EntityID: second, RequestID: x.req,
+				Data: map[string]any{"covered_by": first, "reason": "leaver"}}); err != nil {
+				return res, err
+			}
+		} else if !errors.Is(err, pgx.ErrNoRows) {
 			return res, err
 		}
 	}

@@ -38,7 +38,7 @@ func (a *App) Revise(ctx context.Context, actor User, id string, ifMatch int, in
 		if err != nil {
 			return err
 		}
-		if r.RequesterID != actor.ID {
+		if !r.actsFor(actor.ID) {
 			return Forbidden("Only the person who raised this request can revise it")
 		}
 		if err := a.checkVersion(r, ifMatch); err != nil {
@@ -294,7 +294,7 @@ func (a *App) Acknowledge(ctx context.Context, actor User, id string, ifMatch in
 		if !actor.Has("finance") {
 			return Forbidden("Only Finance can acknowledge a revision")
 		}
-		if actor.ID == r.RequesterID {
+		if actor.ID == r.RequesterID || actor.ID == r.OwnerID {
 			return problem(403, "self_approval", "Not allowed", "You raised this request, so you cannot acknowledge its revision.")
 		}
 		if err := a.checkVersion(r, ifMatch); err != nil {
@@ -345,7 +345,7 @@ func (a *App) WithdrawRevision(ctx context.Context, actor User, id string, ifMat
 		if err != nil {
 			return err
 		}
-		if r.RequesterID != actor.ID {
+		if !r.actsFor(actor.ID) {
 			return Forbidden("Only the person who raised this request can withdraw its revision")
 		}
 		if err := a.checkVersion(r, ifMatch); err != nil {

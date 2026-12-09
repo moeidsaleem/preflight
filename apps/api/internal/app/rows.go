@@ -64,6 +64,9 @@ func (a *App) loadRequestRow(ctx context.Context, id string) (reqRow, error) {
 	return r, err
 }
 
+// actsFor says whether the person may act as the requester: they raised the request, or they own it after a handover.
+func (r reqRow) actsFor(id string) bool { return id == r.RequesterID || id == r.OwnerID }
+
 type revRow struct {
 	ID, RequestID              string
 	RevNo                      int

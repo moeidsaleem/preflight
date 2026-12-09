@@ -272,7 +272,7 @@ func (a *App) UpdateRequest(ctx context.Context, actor User, id string, ifMatch 
 		if err != nil {
 			return err
 		}
-		if r.RequesterID != actor.ID {
+		if !r.actsFor(actor.ID) {
 			return Forbidden("Only the person who raised this request can edit it")
 		}
 		if err := a.checkVersion(r, ifMatch); err != nil {
@@ -390,7 +390,7 @@ func (a *App) Submit(ctx context.Context, actor User, id string, ifMatch int) (R
 		if err != nil {
 			return err
 		}
-		if r.RequesterID != actor.ID {
+		if !r.actsFor(actor.ID) {
 			return Forbidden("Only the person who raised this request can submit it")
 		}
 		if err := a.checkVersion(r, ifMatch); err != nil {
@@ -619,7 +619,7 @@ func (a *App) Withdraw(ctx context.Context, actor User, id string, ifMatch int, 
 		if err != nil {
 			return err
 		}
-		if r.RequesterID != actor.ID {
+		if !r.actsFor(actor.ID) {
 			return Forbidden("Only the person who raised this request can withdraw it")
 		}
 		if err := a.checkVersion(r, ifMatch); err != nil {
@@ -682,7 +682,7 @@ func (a *App) Clone(ctx context.Context, actor User, id string) (RequestDetail, 
 	if err != nil {
 		return RequestDetail{}, err
 	}
-	if r.RequesterID != actor.ID {
+	if !r.actsFor(actor.ID) {
 		return RequestDetail{}, Forbidden("Only the person who raised this request can start a copy")
 	}
 	switch r.Status {
