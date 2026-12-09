@@ -2,6 +2,7 @@ package app_test
 
 import (
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/require"
 
@@ -74,7 +75,6 @@ func TestRevision_DecreaseWithOtherEditsIsReApproved(t *testing.T) {
 	require.Equal(t, "approved", out.Status)
 }
 
-
 func TestPaidAmountAboveToleranceNeedsAnAcknowledgedReason(t *testing.T) {
 	w := newWorld(t)
 	d := w.approvedAt("sofia.marin", "PRO", 3000)
@@ -86,4 +86,35 @@ func TestPaidAmountAboveToleranceNeedsAnAcknowledgedReason(t *testing.T) {
 	out, err := w.app.MarkPaid(w.ctx, tom, d.ID, d.Version, app.PaymentInput{InvoiceRef: "INV-9", PaidAmount: usd(9000), AcknowledgeVariance: true, VarianceReason: "Customs duty added by the carrier"})
 	require.NoError(t, err)
 	require.Equal(t, "paid", out.Status)
+}
+
+func TestDelegation_AdminCannotGrantThemselvesApprovalPower(t *testing.T) {
+	w := newWorld(t)
+	karim, nadia, omar := w.user("karim.saleh"), w.user("nadia.frost"), w.user("omar.haddad")
+	require.True(t, karim.Has("admin"))
+	err := w.app.ReplaceDelegationAllowed(w.ctx, karim, []app.AllowedPair{{DelegatorID: nadia.ID, DelegateID: karim.ID}})
+	w.mustProblem(err, "self_delegation")
+	require.NoError(t, w.app.ReplaceDelegationAllowed(w.ctx, karim, []app.AllowedPair{{DelegatorID: nadia.ID, DelegateID: omar.ID}}))
+
+	in := app.DelegationInput{DelegatorID: nadia.ID, DelegateID: karim.ID, StartsAt: start.Add(-time.Hour), EndsAt: start.Add(48 * time.Hour), Reason: "x"}
+	_, err = w.app.CreateDelegation(w.ctx, karim, in)
+	w.mustProblem(err, "self_delegation")
+
+	in.DelegateID = omar.ID
+	in.EndsAt = start.Add(91 * 24 * time.Hour)
+	_, err = w.app.CreateDelegation(w.ctx, karim, in)
+	p, ok := app.AsProblem(err)
+	require.True(t, ok)
+	require.Equal(t, 422, p.Status)
+	in.EndsAt = start.Add(80 * 24 * time.Hour)
+	_, err = w.app.CreateDelegation(w.ctx, karim, in)
+	require.NoError(t, err)
+
+	for _, bad := range []string{"not-a-uuid", "00000000-0000-0000-0000-000000000001"} {
+		in.DelegatorID = bad
+		_, err = w.app.CreateDelegation(w.ctx, karim, in)
+		p, ok = app.AsProblem(err)
+		require.True(t, ok, bad)
+		require.Less(t, p.Status, 500, bad)
+	}
 }

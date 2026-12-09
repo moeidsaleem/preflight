@@ -30,6 +30,21 @@ type DelegationInput struct {
 	Reason      string    `json:"reason"`
 }
 
+const maxDelegation = 90 * 24 * time.Hour
+
+func (a *App) holdsApprovalRole(ctx context.Context, userID string) bool {
+	u, err := a.UserByID(ctx, userID)
+	if err != nil {
+		return false
+	}
+	for _, r := range []string{"manager", "dept_head", "coo", "it_approver", "finance"} {
+		if u.Has(r) {
+			return true
+		}
+	}
+	return false
+}
+
 func (a *App) isAllowed(ctx context.Context, delegator, delegate string) bool {
 	var ok bool
 	_ = a.Q(ctx).QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM delegation_allowed WHERE delegator_id=$1::uuid AND delegate_id=$2::uuid)`, delegator, delegate).Scan(&ok)
@@ -42,6 +57,9 @@ func (a *App) CreateDelegation(ctx context.Context, actor User, in DelegationInp
 	if in.DelegatorID != "" && in.DelegatorID != actor.ID {
 		if !actor.Has("admin") {
 			return Delegation{}, Forbidden("Only an administrator can set up cover for someone else")
+		}
+		if !validUUID(in.DelegatorID) {
+			return Delegation{}, Invalid("Choose who is away", FieldError{"delegator_id", "Choose who is away"})
 		}
 		delegator = in.DelegatorID
 	}
@@ -56,6 +74,15 @@ func (a *App) CreateDelegation(ctx context.Context, actor User, in DelegationInp
 		}
 		if !du.Active {
 			return Invalid("That person has left", FieldError{"delegate_id", "That person has left"})
+		}
+		if _, err := a.UserByID(ctx, delegator); err != nil {
+			return Invalid("That person does not exist", FieldError{"delegator_id", "That person does not exist"})
+		}
+		if delegator != actor.ID && du.ID == actor.ID && a.holdsApprovalRole(ctx, delegator) {
+			return problem(403, "self_delegation", "Not allowed", "An administrator cannot name themselves to cover for an approver. Ask someone else to set this up.")
+		}
+		if in.EndsAt.Sub(in.StartsAt) > maxDelegation {
+			return Invalid("Cover can last at most 90 days", FieldError{"ends_at", "Choose an end date within 90 days of the start"})
 		}
 		now := a.Clock.Now()
 		err = delegation.Validate(delegator, du.ID, in.StartsAt, in.EndsAt, now, func(x, y string) bool { return a.isAllowed(ctx, x, y) })
@@ -199,12 +226,23 @@ func (a *App) ReplaceDelegationAllowed(ctx context.Context, actor User, pairs []
 		return Forbidden("Only an administrator can change who may cover for whom")
 	}
 	return a.WithTx(ctx, func(ctx context.Context, tx pgx.Tx) error {
+		existing, err := a.ListDelegationAllowed(ctx)
+		if err != nil {
+			return err
+		}
+		had := map[AllowedPair]bool{}
+		for _, p := range existing {
+			had[p] = true
+		}
 		if _, err := tx.Exec(ctx, `DELETE FROM delegation_allowed`); err != nil {
 			return err
 		}
 		for _, p := range pairs {
 			if p.DelegatorID == p.DelegateID || !validUUID(p.DelegatorID) || !validUUID(p.DelegateID) {
 				return Invalid("Each pair needs two different people")
+			}
+			if p.DelegateID == actor.ID && !had[p] && a.holdsApprovalRole(ctx, p.DelegatorID) {
+				return problem(403, "self_delegation", "Not allowed", "An administrator cannot add themselves as cover for an approver.")
 			}
 			if _, err := tx.Exec(ctx, `INSERT INTO delegation_allowed (delegator_id, delegate_id) VALUES ($1,$2) ON CONFLICT DO NOTHING`, p.DelegatorID, p.DelegateID); err != nil {
 				return err
