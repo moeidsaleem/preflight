@@ -134,7 +134,7 @@ R18:
   where: Append-only audit log with a sha256 hash chain, verification and CSV export.
   screens: ["Audit"]
   endpoints: ["GET /audit", "GET /audit/verify", "GET /audit/export.csv"]
-  tests: ["TestAuditChainDetectsTampering", "tampering with a row is detected", "TestAuditVerifyAndTamperDemo"]
+  tests: ["TestAuditChainDetectsTampering", "TestAuditVerifyDetectsEditsAndTheDemoEndpointsAreGone"]
 R19:
   status: built
   where: Reject needs a reason. Preset reasons are offered.

@@ -109,7 +109,7 @@ function permissions(d: T.RequestDetail, me: T.User): T.RequestDetail['permissio
   }
 }
 
-let tampered = false
+const tampered = false
 let delegations: T.Delegation[] = [{
   id: uid('de1e', 1), delegator: ref(U.nadia!), delegate: ref(U.omar!), starts_at: iso(-24), ends_at: iso(24 * 3), reason: 'Away: Dubai to Johannesburg', state: 'active',
 }]
