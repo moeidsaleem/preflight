@@ -193,6 +193,11 @@ services:
       MCP_RESOURCE_URL: ${PUBLIC_URL:-https://preflight.atrix.dev}/mcp
       SESSION_SECRET: ${SESSION_SECRET:?set in /opt/preflight/.env}
       AUDIT_HMAC_KEY: ${AUDIT_HMAC_KEY:?set in /opt/preflight/.env}
+      # First audit sequence number that must be keyed (held here, outside the database); 1 = keyed from the first row.
+      # upgrade-live.sh writes the real value into .env for a database that has unkeyed rows from before the key.
+      AUDIT_KEYED_FROM_SEQ: ${AUDIT_KEYED_FROM_SEQ:-1}
+      # Daily anchors are also appended here, on a volume outside the database; Verify compares the chain with them.
+      AUDIT_ANCHOR_FILE: /data/anchors/audit-anchors.jsonl
       SCIM_TOKEN: ${SCIM_TOKEN:?set in /opt/preflight/.env}
       SMTP_ADDR: preflight-mailpit:1025
       TEAMS_WEBHOOK_URL: ${TEAMS_WEBHOOK_URL:-}
@@ -207,6 +212,7 @@ services:
       LOG_LEVEL: ${LOG_LEVEL:-info}
     volumes:
       - storage:/data/storage
+      - anchors:/data/anchors
     depends_on:
       postgres: { condition: service_healthy }
       nats: { condition: service_healthy }
@@ -235,3 +241,4 @@ volumes:
   grafanadata:
   mailpitdata:
   storage:
+  anchors:

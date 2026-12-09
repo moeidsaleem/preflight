@@ -41,7 +41,12 @@ func (s *Server) anchorIfDue(v app.Verification, now time.Time) bool {
 		return false
 	}
 	lastAnchor.Store(&auditAnchor{Seq: v.HeadSeq, Hash: v.HeadHash, At: now})
-	s.Log.Info("audit anchor", "seq", v.HeadSeq, "head_hash", v.HeadHash, "chain_version", v.ChainVersion, "entries", v.Checked)
+	s.Log.Info("audit anchor", "seq", v.HeadSeq, "head_hash", v.HeadHash, "chain_version", v.ChainVersion, "entries", v.Checked, "keyed_from_seq", v.KeyedFromSeq)
+	if s.App != nil { // the same anchor goes to the file outside the database, which Verify compares the chain against
+		if err := s.App.AppendAnchor(v, now); err != nil {
+			s.Log.Error("audit anchor could not be written to the anchor file", "err", err)
+		}
+	}
 	return true
 }
 

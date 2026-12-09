@@ -59,7 +59,7 @@ LABEL org.opencontainers.image.source="https://github.com/moeidsaleem/preflight"
       org.opencontainers.image.title="preflight-app"
 RUN apk add --no-cache ca-certificates tzdata \
  && addgroup -S -g 10001 preflight && adduser -S -u 10001 -G preflight preflight \
- && mkdir -p /data/storage /srv/docs && chown -R preflight:preflight /data
+ && mkdir -p /data/storage /data/anchors /srv/docs && chown -R preflight:preflight /data
 COPY --from=api /out/preflight /usr/local/bin/preflight
 # Static docs site, served by the app at /docs (DOCS_DIR).
 COPY --from=docs /src/apps/docs/dist /srv/docs

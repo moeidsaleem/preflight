@@ -43,6 +43,20 @@ need APP_DB_PASSWORD 'openssl rand -hex 24'
 need KEYCLOAK_DB_PASSWORD 'openssl rand -hex 24'
 need AUDIT_HMAC_KEY 'openssl rand -hex 32'
 need MAILPIT_BASIC_AUTH 'echo reviewer:preflight-inbox'
+# The keyed cutover: the first audit row written with the key. Rows before it are the old unkeyed chain; from it on every
+# row must be keyed, which is what stops the whole log being rewritten as unkeyed. Recorded here, outside the database,
+# once, and never overwritten (a re-run keeps it). A database with no keyed rows yet is keyed from the next row.
+if [ -z "$(getenv AUDIT_KEYED_FROM_SEQ)" ]; then
+  HASVER="$(docker exec preflight-postgres psql -U "$PGUSER_" -d "$PGDB" -Atc "SELECT count(*) FROM information_schema.columns WHERE table_name='audit_log' AND column_name='chain_version'")"
+  if [ "$HASVER" = 1 ]; then
+    CUT="$(docker exec preflight-postgres psql -U "$PGUSER_" -d "$PGDB" -Atc "SELECT COALESCE((SELECT min(seq) FROM audit_log WHERE chain_version = 2), (SELECT max(seq) + 1 FROM audit_log), 1)")"
+  else
+    CUT="$(docker exec preflight-postgres psql -U "$PGUSER_" -d "$PGDB" -Atc "SELECT COALESCE(max(seq) + 1, 1) FROM audit_log")"
+  fi
+  case "$CUT" in ''|*[!0-9]*) echo "could not work out the audit cutover: $CUT" >&2; exit 1;; esac
+  setenv AUDIT_KEYED_FROM_SEQ "$CUT"
+  echo "audit chain keyed from entry $CUT (AUDIT_KEYED_FROM_SEQ, recorded in .env)"
+fi
 setenv PREFLIGHT_TAG "$TAG"
 chmod 600 "$ENV_FILE"
 echo "AUDIT_HMAC_KEY is permanent: copy $ENV_FILE somewhere safe outside the database backups."
@@ -81,6 +95,7 @@ done
 
 say "8/8 checks"
 docker exec preflight-app wget -qO- http://127.0.0.1:8080/version; echo
+docker exec preflight-app preflight audit-verify | head -c 400 && echo "ok: the audit chain verifies (keyed from entry $(getenv AUDIT_KEYED_FROM_SEQ))" || { echo "FAIL: the audit chain does not verify" >&2; exit 1; }
 OUT="$(docker exec preflight-postgres psql -U preflight_app -d "$PGDB" -c "UPDATE audit_log SET summary = summary WHERE false" 2>&1 || true)"
 case "$OUT" in *"permission denied"*) echo "ok: the app role cannot UPDATE audit_log";; *) echo "FAIL: preflight_app can update audit_log: $OUT" >&2; exit 1;; esac
 OUT="$(docker exec preflight-app wget -qS --post-data="grant_type=password&client_id=preflight-mcp&username=x&password=x" -O- http://preflight-keycloak:8080/realms/preflight/protocol/openid-connect/token 2>&1 || true)"

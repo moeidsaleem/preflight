@@ -168,8 +168,12 @@ type Verification struct {
 	HeadHash    string `json:"head_hash"`
 	HeadSeq     int64  `json:"head_seq"`
 	// ChainVersion is the version of the newest row: 1 unkeyed, 2 keyed (HMAC).
-	ChainVersion int    `json:"chain_version"`
-	Message      string `json:"message,omitempty"`
+	ChainVersion int `json:"chain_version"`
+	// KeyedFromSeq is the first sequence number that must be keyed (set outside the database); AnchorsChecked counts the
+	// anchors from the external file the chain was compared against.
+	KeyedFromSeq   int64  `json:"keyed_from_seq"`
+	AnchorsChecked int    `json:"anchors_checked"`
+	Message        string `json:"message,omitempty"`
 }
 
 // VerifyAudit recomputes the whole chain from the first row.
@@ -183,6 +187,24 @@ FROM audit_log ORDER BY seq`)
 	}
 	defer rows.Close()
 	v := Verification{OK: true, HeadHash: genesisHash}
+	anchors, aerr := a.readAnchors()
+	if aerr != nil {
+		return a.bad(v, 0, "the anchor file cannot be trusted: "+aerr.Error()), nil
+	}
+	cutover, cerr := a.keyedFrom(anchors)
+	if cerr != nil {
+		return a.bad(v, 0, cerr.Error()), nil
+	}
+	keyed := a.Cfg.AuditHMACKey != ""
+	if keyed {
+		v.KeyedFromSeq = cutover
+	}
+	anchored := map[int64]string{}
+	for _, an := range anchors {
+		if keyed {
+			anchored[an.Seq] = an.HeadHash
+		}
+	}
 	prev := genesisHash
 	lastVer := chainLegacy
 	for rows.Next() {
@@ -216,6 +238,9 @@ FROM audit_log ORDER BY seq`)
 		switch {
 		case err != nil:
 			return v, err
+		case keyed && ver == chainLegacy && seq >= cutover:
+			// Someone with the owner login can rewrite every row as the old unkeyed chain; the cutover is held outside the database.
+			return a.bad(v, seq, fmt.Sprintf("entry %d is unkeyed but every entry from %d on must be keyed", seq, cutover)), nil
 		case ver < lastVer:
 			return a.bad(v, seq, fmt.Sprintf("entry %d goes back to an older chain version", seq)), nil
 		case prevHash != prev:
@@ -223,11 +248,30 @@ FROM audit_log ORDER BY seq`)
 		case want != hash:
 			return a.bad(v, seq, fmt.Sprintf("entry %d was altered after it was written", seq)), nil
 		}
+		if want, ok := anchored[seq]; ok {
+			if hash != want {
+				return a.bad(v, seq, fmt.Sprintf("entry %d does not match the anchor published for it", seq)), nil
+			}
+			delete(anchored, seq)
+			v.AnchorsChecked++
+		}
 		prev = hash
 		lastVer = ver
 		v.HeadHash, v.HeadSeq, v.ChainVersion = hash, seq, ver
 	}
-	return v, rows.Err()
+	if err := rows.Err(); err != nil {
+		return v, err
+	}
+	if len(anchored) > 0 { // an anchored entry that is no longer in the log: rows were removed
+		first := int64(-1)
+		for seq := range anchored {
+			if first < 0 || seq < first {
+				first = seq
+			}
+		}
+		return a.bad(v, first, fmt.Sprintf("entry %d was anchored but is no longer in the log", first)), nil
+	}
+	return v, nil
 }
 
 func (a *App) bad(v Verification, seq int64, msg string) Verification {

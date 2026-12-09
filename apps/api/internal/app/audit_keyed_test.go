@@ -18,8 +18,12 @@ import (
 
 const testKey = "0123456789abcdef0123456789abcdef-audit-key"
 
-func (w *world) withKey(key string) *app.App {
-	return app.New(w.pool, config.Config{AuditHMACKey: key}, w.clk)
+func (w *world) withKey(key string, keyedFrom ...int64) *app.App {
+	cfg := config.Config{AuditHMACKey: key}
+	if len(keyedFrom) > 0 {
+		cfg.AuditKeyedFromSeq = keyedFrom[0]
+	}
+	return app.New(w.pool, cfg, w.clk)
 }
 
 func (w *world) disableAuditTrigger() {
@@ -37,7 +41,7 @@ func TestAuditChainIsKeyedAndLegacyRowsStillVerify(t *testing.T) {
 	require.NoError(t, w.pool.QueryRow(w.ctx, `SELECT count(*) FROM audit_log WHERE chain_version = 1`).Scan(&legacy))
 	require.Positive(t, legacy)
 
-	keyed := w.withKey(testKey)
+	keyed := w.withKey(testKey, legacy+1) // the cutover, as the upgrade records it outside the database
 	w.app = keyed
 	w.approvedAt("lucas.mbeki", "PRO", 800)
 
@@ -59,7 +63,7 @@ func TestAuditChainIsKeyedAndLegacyRowsStillVerify(t *testing.T) {
 	require.EqualValues(t, legacy+1, *nokey.FirstBadSeq)
 
 	// a different key fails at the first keyed row
-	wrong, err := w.withKey("another-key-another-key-another-key").VerifyAudit(w.ctx)
+	wrong, err := w.withKey("another-key-another-key-another-key", legacy+1).VerifyAudit(w.ctx)
 	require.NoError(t, err)
 	require.False(t, wrong.OK)
 	require.EqualValues(t, legacy+1, *wrong.FirstBadSeq)
@@ -91,10 +95,15 @@ func TestChainCannotGoBackToTheUnkeyedVersion(t *testing.T) {
 	w.approvedAt("lucas.mbeki", "PRO", 900)
 	w.app = w.withKey("") // an app started without the key writes unkeyed rows
 	w.approvedAt("lucas.mbeki", "PRO", 700)
-	v, err := w.withKey(testKey).VerifyAudit(w.ctx)
+	// even with a (wrong, far too late) cutover the step back after a keyed row is refused
+	v, err := w.withKey(testKey, 1000).VerifyAudit(w.ctx)
 	require.NoError(t, err)
 	require.False(t, v.OK)
 	require.Contains(t, v.Message, "older chain version")
+	v, err = w.withKey(testKey).VerifyAudit(w.ctx)
+	require.NoError(t, err)
+	require.False(t, v.OK)
+	require.Contains(t, v.Message, "must be keyed")
 }
 
 // The running application's login may INSERT and SELECT on audit_log and nothing else, whatever the trigger says.

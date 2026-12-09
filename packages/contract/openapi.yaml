@@ -574,7 +574,8 @@ paths:
         - { name: from, in: query, schema: { type: string, format: date-time } }
         - { name: to, in: query, schema: { type: string, format: date-time } }
         - { name: after, in: query, schema: { type: integer, format: int64 }, description: seq cursor }
-        - { name: limit, in: query, schema: { type: integer, default: 100, maximum: 500 } }
+        - { name: q, in: query, schema: { type: string }, description: Text search on the summary as shown to the caller. One call reads at most 1000 log rows; `next` continues from the last row examined even when fewer than `limit` matched. }
+        - { name: limit, in: query, schema: { type: integer, default: 100, maximum: 1000 } }
       responses:
         default: { $ref: '#/components/responses/Problem' }
         '200': { description: ok, content: { application/json: { schema: { $ref: '#/components/schemas/AuditPage' } } } }
@@ -594,7 +595,7 @@ paths:
         - { name: to, in: query, schema: { type: string, format: date-time } }
       responses:
         default: { $ref: '#/components/responses/Problem' }
-        '200': { description: CSV, content: { text/csv: { schema: { type: string } } } }
+        '200': { description: 'CSV, at most 20000 log rows; header X-Export-Truncated is true when it was cut (narrow with from and to)', content: { text/csv: { schema: { type: string } } } }
   /events/stream:
     get:
       tags: [system]
@@ -1460,6 +1461,7 @@ components:
       properties:
         items: { type: array, items: { $ref: '#/components/schemas/AuditEntry' } }
         next: { type: [integer, 'null'], format: int64 }
+        scanned: { type: integer, description: Log rows this call read (more than items when q filters) }
     ChainVerification:
       type: object
       required: [ok, checked, head_hash]
@@ -1470,3 +1472,5 @@ components:
         head_hash: { type: string }
         head_seq: { type: integer, format: int64, description: Sequence number of the newest entry }
         chain_version: { type: integer, description: '1 = unkeyed SHA-256 (rows from before the key), 2 = HMAC-SHA256 under AUDIT_HMAC_KEY' }
+        keyed_from_seq: { type: integer, format: int64, description: First sequence number that must be keyed; held outside the database (AUDIT_KEYED_FROM_SEQ or the anchor file) }
+        anchors_checked: { type: integer, description: Anchors from the external anchor file the chain was compared against }

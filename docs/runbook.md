@@ -86,10 +86,11 @@ Keycloak data stays in the same database (`keycloak` schema), so one dump still 
 
 ## Audit chain key and anchors
 
-New audit rows are chained with HMAC-SHA256 under `AUDIT_HMAC_KEY` (`chain_version` 2). Rows from before the key existed stay version 1 (plain SHA-256); the first keyed row covers the last legacy hash, so the old rows cannot be rewritten without the key either. The app refuses to start without the key unless `DEMO_MODE` is on.
+New audit rows are chained with HMAC-SHA256 under `AUDIT_HMAC_KEY` (`chain_version` 2). Rows from before the key existed stay version 1 (plain SHA-256); the first keyed row covers the last legacy hash. The app refuses to start without the key unless `DEMO_MODE` is on.
 
+- **Keyed cutover, held outside the database.** `AUDIT_KEYED_FROM_SEQ` is the first sequence number that must be keyed (1 on a fresh install). Verify refuses any version 1 row at or after it, so someone with the owner login cannot rewrite the whole log as the old unkeyed chain. `upgrade-live.sh` sets it once, in `.env`, to the sequence of the first keyed row already in the database (or the next row if there is none) and never overwrites it. The value is also written into every anchor, and a mismatch between `.env` and the anchor file fails verification. If the variable is missing on a database that has version 1 rows, verification fails (loudly) rather than guessing.
+- **Anchors outside the database.** Every 24 hours (and at start) the app appends the head (sequence, hash, chain version, cutover, time) to `AUDIT_ANCHOR_FILE`, `/data/anchors/audit-anchors.jsonl` on the `anchors` volume, signed with the audit key, and logs it (`{"msg":"audit anchor",...}`, also the gauge `preflight_audit_anchor_seq{head_hash}` on the Grafana overview). Verify compares the chain with every anchor in the file: an anchored entry that is gone or has another hash fails, and so does an edited or unsigned line. Copy the file off the host now and then (`docker run --rm -v preflight_anchors:/a alpine cat /a/audit-anchors.jsonl`); a deleted file removes the evidence it held, so the Loki log is the second copy.
 - Keep `AUDIT_HMAC_KEY` outside the database and outside database backups. Losing it makes the keyed rows unverifiable; changing it makes verification fail at the first keyed row. There is no rotation procedure other than a new chain version, so treat it as permanent.
-- The app writes an anchor (head hash and sequence) to its log at start and every 24 hours: `{"msg":"audit anchor","seq":...,"head_hash":"..."}`. It is also the gauge `preflight_audit_anchor_seq{head_hash}` in Grafana (Preflight overview, "Audit anchor"). Copy the anchor somewhere the database administrator cannot write (the Loki log is one such place). Someone with the owner password and the key can still forge a chain; an anchor older than the forgery is what exposes it.
 - Tamper detection can be shown on a local stack with `scripts/audit-tamper-demo.sh`. It needs the owner credential and refuses to run against anything but the local dev stack.
 
 ## Rotating secrets
@@ -134,12 +135,12 @@ What the script does, in order, and stops at the first failure (a re-run is safe
 
 1. `pg_dump -Fc` into `/opt/preflight/backups/pre-upgrade-<date>.dump`, verified with `pg_restore -l`.
 2. Copies `compose.yml`, `keycloak/`, `grafana/`, `postgres/`, `caddy/`; loads the image; saves the old `.env` as `.env.pre-upgrade`.
-3. Adds the new `.env` values if missing (`APP_DB_PASSWORD`, `KEYCLOAK_DB_PASSWORD`, `AUDIT_HMAC_KEY`, `MAILPIT_BASIC_AUTH`) and sets `PREFLIGHT_TAG`. Keep `AUDIT_HMAC_KEY` somewhere outside the database; it cannot be rotated.
+3. Adds the new `.env` values if missing (`APP_DB_PASSWORD`, `KEYCLOAK_DB_PASSWORD`, `AUDIT_HMAC_KEY`, `MAILPIT_BASIC_AUTH`), records the audit cutover `AUDIT_KEYED_FROM_SEQ` (first keyed row, once) and sets `PREFLIGHT_TAG`. Keep `AUDIT_HMAC_KEY` somewhere outside the database; it cannot be rotated.
 4. Runs `postgres/10-roles.sh` inside the running Postgres (creates `preflight_app` and `keycloak`, hands the `keycloak` schema to its own role).
 5. Recreates only Keycloak, now logging in as `keycloak`, and waits until it is healthy.
 6. Switches off Direct access grants on `preflight-web` and `preflight-mcp` and turns brute-force protection on in the live realm (the realm file is only imported into an empty Keycloak database).
 7. Recreates only the app (migrations run as the owner, the app runs as `preflight_app`), Mailpit, Grafana, LGTM and NATS where their definition changed, and waits for `/readyz`.
-8. Checks `/version` and that `preflight_app` is refused `UPDATE audit_log`.
+8. Checks `/version`, that the audit chain verifies (`preflight audit-verify`) and that `preflight_app` is refused `UPDATE audit_log`.
 
 Postgres itself is not recreated, so its container keeps the old definition until its next restart; the data and roles are already in place. After the script: apply the Caddy snippet (`caddy/Caddyfile.snippet`, the `auth` host now returns 404 for `/admin` and `/realms/master`), sign in, open Audit and press Verify, then run the smoke e2e `BASE_URL=https://preflight.atrix.dev make e2e`.
 

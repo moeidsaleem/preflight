@@ -61,9 +61,17 @@ type AuditFilter struct {
 	Limit     int
 }
 
+// MaxAuditRows is the most rows one audit search or export page reads.
+const MaxAuditRows = 1000
+
+// MaxExportRows caps one CSV export; the response says when it was cut (X-Export-Truncated) and the filters narrow it.
+var MaxExportRows = 20000
+
 type AuditPage struct {
 	Items []AuditEntry `json:"items"`
 	Next  *int64       `json:"next"`
+	// Scanned is how many log rows this call read, which with a text search is more than the matches returned.
+	Scanned int `json:"scanned"`
 }
 
 // SearchAudit lists the log. Rows about a sensitive request the viewer may not read keep who, what and when,
@@ -72,8 +80,11 @@ func (a *App) SearchAudit(ctx context.Context, viewer User, f AuditFilter) (Audi
 	if !viewer.Has("finance") && !viewer.Has("coo") && !viewer.Has("admin") && !viewer.Has("auditor") {
 		return AuditPage{}, Forbidden("The audit log is for Finance, the COO, administrators and auditors")
 	}
-	if f.Limit <= 0 || f.Limit > 500 {
+	if f.Limit <= 0 {
 		f.Limit = 100
+	}
+	if f.Limit > MaxAuditRows {
+		f.Limit = MaxAuditRows
 	}
 	snap, err := a.Snapshot(ctx)
 	if err != nil {
@@ -84,40 +95,38 @@ func (a *App) SearchAudit(ctx context.Context, viewer User, f AuditFilter) (Audi
 	q := strings.ToLower(trimmed(f.Q))
 	f.Q = ""
 	where, args := auditWhere(f)
-	cursor := f.After
+	// One call reads at most MaxAuditRows rows. With a text search the rows read are the ones before the page is cut down to
+	// the matches, so a search over a long log comes back in several calls: `next` continues from the last row examined.
 	batch := f.Limit + 1
 	if q != "" {
-		batch = 500
+		batch = MaxAuditRows
 	}
-	var found []AuditEntry
-	for pass := 0; pass < 40; pass++ { // at most 20 000 rows examined per call
-		w, as := where, append([]any{}, args...)
-		if cursor > 0 {
-			as = append(as, cursor)
-			w += fmt.Sprintf(" AND a.seq < $%d", len(as))
-		}
-		items, err := a.queryAudit(ctx, snap, "WHERE "+w, as, batch, false)
-		if err != nil {
-			return AuditPage{}, err
-		}
-		a.redactAudit(ctx, viewer, snap, items)
-		for _, it := range items {
-			if q == "" || strings.Contains(strings.ToLower(it.Summary), q) {
-				found = append(found, it)
-			}
-			if len(found) > f.Limit {
-				break
-			}
-		}
-		if q == "" || len(found) > f.Limit || len(items) < batch {
-			break
-		}
-		cursor = items[len(items)-1].Seq
+	w, as := where, append([]any{}, args...)
+	if f.After > 0 {
+		as = append(as, f.After)
+		w += fmt.Sprintf(" AND a.seq < $%d", len(as))
 	}
-	page := AuditPage{Items: found}
-	if len(found) > f.Limit {
-		page.Items = found[:f.Limit]
+	items, err := a.queryAudit(ctx, snap, "WHERE "+w, as, batch, false)
+	if err != nil {
+		return AuditPage{}, err
+	}
+	a.redactAudit(ctx, viewer, snap, items)
+	page := AuditPage{Scanned: len(items)}
+	for _, it := range items {
+		if q == "" || strings.Contains(strings.ToLower(it.Summary), q) {
+			page.Items = append(page.Items, it)
+		}
+	}
+	if page.Items == nil {
+		page.Items = []AuditEntry{}
+	}
+	switch {
+	case len(page.Items) > f.Limit:
+		page.Items = page.Items[:f.Limit]
 		n := page.Items[len(page.Items)-1].Seq
+		page.Next = &n
+	case q != "" && len(items) == batch:
+		n := items[len(items)-1].Seq
 		page.Next = &n
 	}
 	return page, nil
@@ -187,19 +196,18 @@ func (u *UserRef) nameOr(def string) string {
 	return u.DisplayName
 }
 
-// ExportAuditCSV writes the filtered log for auditors.
-func (a *App) ExportAuditCSV(ctx context.Context, viewer User, f AuditFilter) ([][]string, error) {
-	f.Limit = 500
+// ExportAuditCSV writes the filtered log for auditors, newest first. It reads at most MaxExportRows log rows; the second
+// result is true when the export was cut there (narrow it with from and to, or export in pieces).
+func (a *App) ExportAuditCSV(ctx context.Context, viewer User, f AuditFilter) ([][]string, bool, error) {
+	f.Limit = MaxAuditRows
 	rows := [][]string{{"seq", "time_utc", "actor", "on_behalf_of", "role", "action", "entity", "request", "summary", "prev_hash", "hash"}}
-	snap, err := a.Snapshot(ctx)
-	if err != nil {
-		return nil, err
-	}
+	scanned := 0
 	for {
 		p, err := a.SearchAudit(ctx, viewer, f)
 		if err != nil {
-			return nil, err
+			return nil, false, err
 		}
+		scanned += p.Scanned
 		for _, e := range p.Items {
 			num := ""
 			if e.RequestID != nil {
@@ -212,10 +220,11 @@ func (a *App) ExportAuditCSV(ctx context.Context, viewer User, f AuditFilter) ([
 			rows = append(rows, []string{fmt.Sprint(e.Seq), e.TS.UTC().Format(time.RFC3339), e.Actor.nameOr("System"), e.OnBehalfOf.nameOr(""), role, e.Action, e.EntityType, num, e.Summary, e.PrevHash, e.Hash})
 		}
 		if p.Next == nil {
-			break
+			return rows, false, nil
+		}
+		if scanned >= MaxExportRows {
+			return rows, true, nil
 		}
 		f.After = *p.Next
 	}
-	_ = snap
-	return rows, nil
 }

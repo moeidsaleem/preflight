@@ -1955,6 +1955,8 @@ export interface components {
             items: components["schemas"]["AuditEntry"][];
             /** Format: int64 */
             next?: number | null;
+            /** @description Log rows this call read (more than items when q filters) */
+            scanned?: number;
         };
         ChainVerification: {
             ok: boolean;
@@ -1967,6 +1969,10 @@ export interface components {
             head_seq?: number;
             /** @description 1 = unkeyed SHA-256 (rows from before the key), 2 = HMAC-SHA256 under AUDIT_HMAC_KEY */
             chain_version?: number;
+            /** Format: int64. First sequence number that must be keyed; held outside the database */
+            keyed_from_seq?: number;
+            /** @description Anchors from the external anchor file the chain was compared against */
+            anchors_checked?: number;
         };
     };
     responses: {
@@ -3338,6 +3344,8 @@ export interface operations {
                 from?: string;
                 to?: string;
                 /** @description seq cursor */
+                /** @description Text search on the summary as shown to the caller. One call reads at most 1000 log rows; `next` continues from the last row examined even when fewer than `limit` matched. */
+                q?: string;
                 after?: number;
                 limit?: number;
             };

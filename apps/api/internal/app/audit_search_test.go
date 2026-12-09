@@ -38,3 +38,46 @@ func TestAuditSearchMatchesRedactedTextOnly(t *testing.T) {
 	require.Positive(t, hits(admin, "acted on a sensitive request"), "the redacted wording is what matches")
 	require.Positive(t, hits("tom.becker", "zanzibar"), "an entitled viewer still finds it")
 }
+
+// One call reads at most MaxAuditRows rows, a text search pages on with `next`, and the CSV export is cut at its cap.
+func TestAuditSearchAndExportAreCapped(t *testing.T) {
+	w := newWorld(t)
+	for i := 0; i < 30; i++ {
+		_, err := w.pool.Exec(w.ctx, `INSERT INTO audit_log (action, entity_type, prev_hash, hash, summary) VALUES ('t.row','t','p','h', $1)`, "marker row "+map[bool]string{true: "odd", false: "even"}[i%2 == 1])
+		require.NoError(t, err)
+	}
+	tom := w.user("tom.becker")
+
+	p, err := w.app.SearchAudit(w.ctx, tom, app.AuditFilter{Limit: 5000})
+	require.NoError(t, err)
+	require.LessOrEqual(t, len(p.Items), app.MaxAuditRows+0, "a limit above the cap is cut to it")
+	require.Equal(t, len(p.Items), p.Scanned)
+
+	// a text search that matches little still reports how far it read and how to go on
+	p, err = w.app.SearchAudit(w.ctx, tom, app.AuditFilter{Q: "marker row odd", Limit: 10})
+	require.NoError(t, err)
+	require.Len(t, p.Items, 10)
+	require.NotNil(t, p.Next, "more matches exist than the page holds")
+	require.GreaterOrEqual(t, p.Scanned, 10)
+	p2, err := w.app.SearchAudit(w.ctx, tom, app.AuditFilter{Q: "marker row odd", Limit: 10, After: *p.Next})
+	require.NoError(t, err)
+	require.Len(t, p2.Items, 5, "15 odd rows in all: 10, then 5")
+	require.Nil(t, p2.Next)
+
+	prev := app.MaxExportRows
+	t.Cleanup(func() { app.MaxExportRows = prev })
+	rows, truncated, err := w.app.ExportAuditCSV(w.ctx, tom, app.AuditFilter{})
+	require.NoError(t, err)
+	require.False(t, truncated)
+	require.Greater(t, len(rows), 30)
+	app.MaxExportRows = 1 // any page read reaches the cap
+	// make a second page exist: the cap applies between pages
+	for i := 0; i < app.MaxAuditRows+5-30; i++ {
+		_, err := w.pool.Exec(w.ctx, `INSERT INTO audit_log (action, entity_type, prev_hash, hash, summary) VALUES ('t.row','t','p','h','filler')`)
+		require.NoError(t, err)
+	}
+	rows, truncated, err = w.app.ExportAuditCSV(w.ctx, tom, app.AuditFilter{})
+	require.NoError(t, err)
+	require.True(t, truncated, "more rows than one page: the export stops at the cap and says so")
+	require.LessOrEqual(t, len(rows), app.MaxAuditRows+2)
+}

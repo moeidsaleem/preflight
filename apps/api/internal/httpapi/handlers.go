@@ -748,9 +748,12 @@ func (s *Server) verifyAudit(c fiber.Ctx) error {
 }
 
 func (s *Server) exportAudit(c fiber.Ctx) error {
-	rows, err := s.App.ExportAuditCSV(c.Context(), me(c), auditFilter(c))
+	rows, truncated, err := s.App.ExportAuditCSV(c.Context(), me(c), auditFilter(c))
 	if err != nil {
 		return err
+	}
+	if truncated {
+		c.Set("X-Export-Truncated", "true")
 	}
 	c.Set("Content-Type", "text/csv; charset=utf-8")
 	c.Set("Content-Disposition", `attachment; filename="preflight-audit-`+time.Now().UTC().Format("2006-01-02")+`.csv"`)

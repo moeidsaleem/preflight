@@ -11,16 +11,23 @@ import (
 )
 
 type Config struct {
-	Addr               string
-	DatabaseURL        string
-	NatsURL            string
-	PublicURL          string
-	OIDCIssuer         string
-	OIDCInternalURL    string
-	OIDCClientID       string
-	OIDCMCPClientID    string // second accepted audience for bearer tokens (the MCP client)
-	SessionSecret      string
-	AuditHMACKey       string // keys the audit hash chain (AUDIT_HMAC_KEY)
+	Addr            string
+	DatabaseURL     string
+	NatsURL         string
+	PublicURL       string
+	OIDCIssuer      string
+	OIDCInternalURL string
+	OIDCClientID    string
+	OIDCMCPClientID string // second accepted audience for bearer tokens (the MCP client)
+	SessionSecret   string
+	AuditHMACKey    string // keys the audit hash chain (AUDIT_HMAC_KEY)
+	// AuditKeyedFromSeq is the first audit sequence number written with the keyed chain (AUDIT_KEYED_FROM_SEQ). It is
+	// recorded outside the database: every row from it on must be keyed, so the chain cannot be rewritten as unkeyed.
+	// 0 means: take it from the anchor file, else 1 (a fresh install keyed from the first row).
+	AuditKeyedFromSeq int64
+	// AuditAnchorFile is an append-only file on a volume outside the database where each daily anchor is also written
+	// (AUDIT_ANCHOR_FILE). Verification compares the chain against it. Empty disables it.
+	AuditAnchorFile    string
 	MigrateDatabaseURL string // owner credential for migrations; empty = DatabaseURL
 	SMTPAddr           string
 	SCIMToken          string
@@ -50,6 +57,8 @@ func Load() Config {
 		OIDCMCPClientID:    env("OIDC_MCP_CLIENT_ID", "preflight-mcp"),
 		SessionSecret:      env("SESSION_SECRET", DefaultSessionSecret),
 		AuditHMACKey:       strings.TrimSpace(os.Getenv("AUDIT_HMAC_KEY")),
+		AuditKeyedFromSeq:  int64Env("AUDIT_KEYED_FROM_SEQ"),
+		AuditAnchorFile:    strings.TrimSpace(os.Getenv("AUDIT_ANCHOR_FILE")),
 		MigrateDatabaseURL: strings.TrimSpace(os.Getenv("MIGRATE_DATABASE_URL")),
 		SMTPAddr:           env("SMTP_ADDR", "localhost:1025"),
 		SCIMToken:          os.Getenv("SCIM_TOKEN"),
@@ -121,6 +130,14 @@ func env(k, def string) string {
 		return v
 	}
 	return def
+}
+
+func int64Env(k string) int64 {
+	n, err := strconv.ParseInt(strings.TrimSpace(os.Getenv(k)), 10, 64)
+	if err != nil || n < 0 {
+		return 0
+	}
+	return n
 }
 
 func boolEnv(k string, def bool) bool {

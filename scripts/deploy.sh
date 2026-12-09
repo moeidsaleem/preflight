@@ -27,7 +27,7 @@ cat > "$OUT/HANDOFF.md" <<EOF
 
 Everything lands in /opt/preflight (compose project name \`preflight\`, never \`down -v\`).
 
-**Existing install (the live site): run the script and stop reading.** From the unpacked bundle: \`DEPLOY_DIR=/opt/preflight ./upgrade-live.sh\`. It backs up with pg_dump, loads the image, adds the new .env values (APP_DB_PASSWORD, KEYCLOAK_DB_PASSWORD, AUDIT_HMAC_KEY, MAILPIT_BASIC_AUTH, PREFLIGHT_TAG=$TAG), creates the database roles inside the running Postgres, restarts Keycloak (about a minute without sign-in), switches off direct access grants and turns on brute-force protection in the live realm, then restarts only the app. Postgres is not restarted, no volume is touched. Afterwards do step 7 (Caddy) and step 9. Details and rollback: docs/runbook.md, "Upgrading".
+**Existing install (the live site): run the script and stop reading.** From the unpacked bundle: \`DEPLOY_DIR=/opt/preflight ./upgrade-live.sh\`. It backs up with pg_dump, loads the image, adds the new .env values (APP_DB_PASSWORD, KEYCLOAK_DB_PASSWORD, AUDIT_HMAC_KEY, AUDIT_KEYED_FROM_SEQ worked out from the database once, MAILPIT_BASIC_AUTH, PREFLIGHT_TAG=$TAG), creates the database roles inside the running Postgres, restarts Keycloak (about a minute without sign-in), switches off direct access grants and turns on brute-force protection in the live realm, then restarts only the app. Postgres is not restarted, no volume is touched. Afterwards do step 7 (Caddy) and step 9. Details and rollback: docs/runbook.md, "Upgrading".
 
 **Fresh install**:
 
