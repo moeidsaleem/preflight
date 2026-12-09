@@ -32,7 +32,7 @@ export function NotificationBell() {
         {unread > 0 && <span className="num absolute -end-0.5 -top-0.5 min-w-4 rounded-[3px] bg-accent px-1 text-center text-[10px] leading-4 text-on-accent">{unread > 99 ? '99+' : unread}</span>}
       </Popover.Trigger>
       <Popover.Portal>
-        <Popover.Content align="end" sideOffset={6} className="z-50 w-[min(94vw,24rem)] rounded-md border border-line-strong bg-surface shadow-[var(--shadow-float)]">
+        <Popover.Content align="end" sideOffset={6} className="z-50 w-[min(94vw,24rem)] rounded-md border border-line-strong bg-surface">
           <div className="flex items-center justify-between border-b border-line px-4 py-2.5"><h3 className="text-[14px]">Notifications</h3><span className="text-[12px] text-muted">{unread} unread</span></div>
           <ul className="scroll-y max-h-[60vh] divide-y divide-line">
             {(data ?? []).length === 0 && <li className="px-4 py-6 text-center text-[13px] text-muted">Nothing yet.</li>}

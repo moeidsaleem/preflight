@@ -45,7 +45,7 @@ function ToastView({ t, reduce }: { t: ToastItem; reduce: boolean }) {
       transition={{ type: 'spring', stiffness: 500, damping: 36 }}
       role={t.kind === 'error' ? 'alert' : 'status'}
       data-testid={t.testId}
-      className="pointer-events-auto relative w-full max-w-sm overflow-hidden rounded-md border border-line-strong bg-ink text-bg shadow-[var(--shadow-float)]"
+      className="pointer-events-auto relative w-full max-w-sm overflow-hidden rounded-md border border-line-strong bg-ink text-bg"
       onAnimationComplete={() => undefined}
     >
       <div className="flex items-start gap-3 px-4 py-3">

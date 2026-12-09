@@ -22,6 +22,8 @@ const BASE = '/api/v1'
 export interface Receipt { user_id: string; name: string; step_kind?: string; notified_at?: string | null; first_seen_at?: string | null; last_seen_at?: string | null; via?: string | null; seen_count?: number }
 export interface AdminNotification { id?: string; channel?: string; kind?: string; subject?: string; status?: string; recipient?: string; recipient_name?: string; request_number?: string; error?: string | null; created_at?: string; sent_at?: string | null; read_at?: string | null; attempts?: number }
 
+export interface VersionInfo { version?: string; commit?: string; ai_enabled?: boolean; ai_mode?: string; demo_mode?: boolean; bus?: string }
+
 export interface Meta {
   key?: string
   version?: number | string
@@ -68,6 +70,7 @@ const get = <R,>(p: string, q?: Q) => call<R>('GET', p, { q })
 export const httpApi = {
   mode: 'live' as 'live' | 'mock',
 
+  version: () => get<VersionInfo>('/version'),
   me: () => get<T.Me>('/me'),
   demoPeople: () => get<T.DemoPerson[]>('/demo/people'),
   users: (q?: { q?: string; role?: string; active?: boolean }) => get<T.User[]>('/users', q),

@@ -33,7 +33,7 @@ export function Dialog({ open, onOpenChange, title, description, children, class
             </D.Overlay>
             <D.Content asChild forceMount aria-describedby={description ? undefined : undefined}>
               <motion.div
-                className={cn('fixed start-1/2 top-1/2 z-50 w-[min(92vw,30rem)] -translate-x-1/2 -translate-y-1/2 rounded-lg border border-line-strong bg-surface p-5 shadow-[var(--shadow-float)] rtl:translate-x-1/2', className)}
+                className={cn('fixed start-1/2 top-1/2 z-50 w-[min(92vw,30rem)] -translate-x-1/2 -translate-y-1/2 rounded-lg border border-line-strong bg-surface p-5 rtl:translate-x-1/2', className)}
                 initial={reduce ? { opacity: 0 } : { opacity: 0, scale: 0.97 }}
                 animate={{ opacity: 1, scale: 1 }}
                 exit={reduce ? { opacity: 0 } : { opacity: 0, scale: 0.98 }}
@@ -72,7 +72,7 @@ export function Sheet({ open, onOpenChange, title, description, children, footer
             <D.Content asChild forceMount>
               <motion.div
                 className={cn(
-                  'fixed z-50 flex flex-col border-line-strong bg-surface shadow-[var(--shadow-float)]',
+                  'fixed z-50 flex flex-col border-line-strong bg-surface',
                   isBottom ? 'inset-x-0 bottom-0 max-h-[88dvh] rounded-t-lg border-t' : 'inset-y-0 end-0 w-[min(100vw,34rem)] border-s max-md:inset-x-0 max-md:bottom-0 max-md:top-auto max-md:max-h-[90dvh] max-md:w-full max-md:rounded-t-lg max-md:border-s-0 max-md:border-t',
                   className,
                 )}

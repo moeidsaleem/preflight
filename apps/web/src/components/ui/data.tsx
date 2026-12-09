@@ -92,7 +92,7 @@ export function CountUp({ to, format = (n) => Math.round(n).toLocaleString('en-U
   const from = useRef(reduce ? to : 0)
   useEffect(() => {
     if (reduce) { setV(to); from.current = to; return }
-    const c = animate(from.current, to, { duration: 0.6, ease: [0.22, 1, 0.36, 1], onUpdate: (n) => { from.current = n; setV(n) } })
+    const c = animate(from.current, to, { duration: 0.28, ease: [0.22, 1, 0.36, 1], onUpdate: (n) => { from.current = n; setV(n) } })
     return () => c.stop()
   }, [to, reduce])
   return <span data-value={to}>{format(v)}</span>

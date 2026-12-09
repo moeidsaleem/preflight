@@ -3,6 +3,7 @@ import { ArrowRight, ShieldCheck } from 'lucide-react'
 import { useEffect } from 'react'
 import { api } from '@/api'
 import { bootDone } from '@/lib/time'
+import { DemoChip } from '@/components/demo-chip'
 import { Button } from '@/components/ui/button'
 import { Wordmark } from '@/components/ui/logo'
 import { useI18n } from '@/lib/i18n'
@@ -31,7 +32,7 @@ export default function SignIn() {
             <p className="text-[13px] text-muted">{t('signin.demo')} <Link to="/demo" className="underline underline-offset-4">Open the demo switcher</Link></p>
           </div>
         </div>
-        <p className="text-[12px] text-muted">Orvane Group is a fictional company. All data shown is invented.</p>
+        <div className="space-y-2"><DemoChip /><p className="text-[12px] text-muted">Orvane Group is a fictional company. All data shown is invented.</p></div>
       </section>
       <section className="relative hidden overflow-hidden bg-surface md:block" aria-hidden>
         <div className="absolute inset-0 grid grid-rows-3 divide-y divide-line">

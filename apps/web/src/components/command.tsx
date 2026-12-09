@@ -31,7 +31,7 @@ export function CommandPalette({ helpOpen, setHelpOpen }: { helpOpen: boolean; s
       <D.Root open={open} onOpenChange={setOpen}>
         <D.Portal>
           <D.Overlay className="fixed inset-0 z-[60] bg-[color-mix(in_srgb,var(--text-1)_45%,transparent)]" />
-          <D.Content aria-label="Command palette" className="fixed start-1/2 top-[12vh] z-[61] w-[min(94vw,36rem)] -translate-x-1/2 rounded-lg border border-line-strong bg-surface shadow-[var(--shadow-float)] rtl:translate-x-1/2">
+          <D.Content aria-label="Command palette" className="fixed start-1/2 top-[12vh] z-[61] w-[min(94vw,36rem)] -translate-x-1/2 rounded-lg border border-line-strong bg-surface rtl:translate-x-1/2">
             <D.Title className="sr-only">Command palette</D.Title>
             <D.Description className="sr-only">Search requests and run commands</D.Description>
             <Command label="Command palette" loop>

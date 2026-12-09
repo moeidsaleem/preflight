@@ -5,8 +5,9 @@ import { Check, ChevronDown, Search } from 'lucide-react'
 import { forwardRef, useId, useMemo, useState, type InputHTMLAttributes, type ReactNode, type TextareaHTMLAttributes } from 'react'
 import { cn } from '@/lib/cn'
 
+/* Bottom-line field, like the Auremin form: a hairline underline only, no box. */
 const fieldBase =
-  'w-full rounded-sm border border-line-strong bg-surface px-3 text-[14px] text-ink placeholder:text-muted outline-none transition-colors focus:border-accent focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-[var(--focus)] disabled:opacity-60 aria-[invalid=true]:border-bad'
+  'w-full rounded-none border-0 border-b border-field bg-transparent px-0 text-[14px] text-ink placeholder:text-muted outline-none transition-colors duration-150 focus:border-accent focus:shadow-[0_1px_0_0_var(--accent)] focus-visible:outline-none disabled:opacity-60 aria-[invalid=true]:border-bad aria-[invalid=true]:shadow-[0_1px_0_0_var(--bad)]'
 
 export const Input = forwardRef<HTMLInputElement, InputHTMLAttributes<HTMLInputElement>>(function Input({ className, ...p }, ref) {
   return <input ref={ref} className={cn(fieldBase, 'h-10 max-md:h-11', className)} {...p} />
@@ -37,7 +38,7 @@ export function Select({ value, onValueChange, options, placeholder, id, 'aria-l
         <RSelect.Icon><ChevronDown size={14} strokeWidth={1.5} /></RSelect.Icon>
       </RSelect.Trigger>
       <RSelect.Portal>
-        <RSelect.Content position="popper" sideOffset={4} className="z-50 max-h-72 min-w-[var(--radix-select-trigger-width)] overflow-hidden rounded-md border border-line-strong bg-surface shadow-[var(--shadow-float)]">
+        <RSelect.Content position="popper" sideOffset={4} className="z-50 max-h-72 min-w-[var(--radix-select-trigger-width)] overflow-hidden rounded-md border border-line-strong bg-surface">
           <RSelect.Viewport className="p-1">
             {options.map((o) => (
               <RSelect.Item key={o.value} value={o.value} className="relative flex min-h-9 cursor-pointer select-none items-center gap-2 rounded-sm py-1.5 ps-7 pe-3 text-[14px] text-ink outline-none data-[highlighted]:bg-accent-wash">
@@ -66,7 +67,7 @@ export function Combobox({ value, onValueChange, options, placeholder, searchPla
         <ChevronDown size={14} strokeWidth={1.5} />
       </Popover.Trigger>
       <Popover.Portal>
-        <Popover.Content align="start" sideOffset={4} className="z-50 w-[var(--radix-popover-trigger-width)] min-w-56 rounded-md border border-line-strong bg-surface shadow-[var(--shadow-float)]">
+        <Popover.Content align="start" sideOffset={4} className="z-50 w-[var(--radix-popover-trigger-width)] min-w-56 rounded-md border border-line-strong bg-surface">
           <div className="flex items-center gap-2 border-b border-line px-3">
             <Search size={14} strokeWidth={1.5} className="text-muted" />
             <input autoFocus value={q} onChange={(e) => setQ(e.target.value)} placeholder={searchPlaceholder} aria-label={searchPlaceholder} className="h-10 w-full bg-transparent text-[14px] outline-none placeholder:text-muted" />

@@ -78,7 +78,7 @@ export function ApprovalRail({ detail, className }: { detail: Pick<RequestDetail
                 <Node status={n.node} />
                 {!last && (
                   <div className="absolute top-6 bottom-[-20px] w-[2px] overflow-hidden bg-line">
-                    <motion.div className="h-full w-full origin-top bg-accent" initial={{ scaleY: reduce ? fill : 0 }} animate={{ scaleY: fill }} transition={reduce ? { duration: 0 } : { type: 'spring', stiffness: 120, damping: 22, delay: i * 0.08 }} />
+                    <motion.div className="h-full w-full origin-top bg-accent" initial={{ scaleY: reduce ? fill : 0 }} animate={{ scaleY: fill }} transition={reduce ? { duration: 0 } : { type: 'spring', stiffness: 420, damping: 40, delay: i * 0.04 }} />
                   </div>
                 )}
               </div>

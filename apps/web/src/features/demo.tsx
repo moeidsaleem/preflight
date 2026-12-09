@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import { ArrowRight } from 'lucide-react'
 import { api } from '@/api'
+import { DemoChip } from '@/components/demo-chip'
 import { Avatar, Badge, RowsSkeleton } from '@/components/ui/data'
 import { Wordmark } from '@/components/ui/logo'
 import { Button } from '@/components/ui/button'
@@ -14,6 +15,7 @@ export default function Demo() {
     <div className="min-h-dvh bg-bg">
       <header className="flex items-center justify-between border-b border-line px-5 py-4 md:px-12"><Link to="/sign-in" aria-label="Preflight"><Wordmark /></Link><Button asChild variant="ghost" size="sm"><Link to="/sign-in">Back to sign-in</Link></Button></header>
       <main className="mx-auto max-w-6xl px-5 py-8 md:px-12">
+        <DemoChip className="mb-6" />
         <span className="eyebrow">For reviewers</span>
         <h1 className="mt-3">Demo switcher</h1>
         <p className="mt-2 max-w-2xl text-[14px] text-muted">Every seeded person and role at Orvane Group, with one-click sign-in through the identity provider. The password for every demo account is <span className="num rounded-[3px] bg-surface-2 px-1.5 ring-1 ring-line">preflight</span>.</p>

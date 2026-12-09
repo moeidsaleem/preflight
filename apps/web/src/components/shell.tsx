@@ -8,6 +8,7 @@ import { api } from '@/api'
 import { useMe } from '@/api/hooks'
 import { CommandPalette } from '@/components/command'
 import { NotificationBell } from '@/components/notifications'
+import { DemoChip } from '@/components/demo-chip'
 import { Avatar } from '@/components/ui/data'
 import { Wordmark } from '@/components/ui/logo'
 import { Sheet } from '@/components/ui/overlay'
@@ -146,7 +147,7 @@ export function AppShell() {
       </aside>}
 
       <div className="flex min-w-0 flex-col">
-        <header className="sticky top-0 z-30 flex h-14 items-center gap-2 border-b border-line bg-bg/95 px-4 backdrop-blur md:px-8">
+        <header className="sticky top-0 z-30 flex h-14 items-center gap-2 border-b border-line bg-bg px-4 md:px-8">
           <Link to="/" className="md:hidden" aria-label="Preflight home"><Wordmark /></Link>
           <button onClick={() => window.dispatchEvent(new Event('pf:palette'))} className="ms-auto hidden h-9 w-72 items-center gap-2 rounded-sm border border-line-strong bg-surface px-3 text-[13px] text-muted hover:border-accent md:ms-0 md:flex">
             <Search size={14} strokeWidth={1.5} /> Search or run a command <kbd className="num ms-auto rounded-[2px] border border-line px-1 text-[11px]">⌘K</kbd>
@@ -156,7 +157,7 @@ export function AppShell() {
             <NotificationBell />
             <Popover.Root open={langOpen} onOpenChange={setLangOpen}>
               <Popover.Trigger className="grid size-10 place-items-center rounded-sm text-ink-2 hover:bg-accent-wash md:size-9" aria-label="Language" data-testid="lang-toggle"><Languages size={17} strokeWidth={1.5} /></Popover.Trigger>
-              <Popover.Portal><Popover.Content align="end" sideOffset={6} className="z-50 w-40 rounded-md border border-line-strong bg-surface p-1 shadow-[var(--shadow-float)]" role="listbox" aria-label="Language">
+              <Popover.Portal><Popover.Content align="end" sideOffset={6} className="z-50 w-40 rounded-md border border-line-strong bg-surface p-1" role="listbox" aria-label="Language">
                 {([['en', 'English'], ['ar', 'العربية']] as const).map(([v, l]) => (
                   <button key={v} role="option" aria-selected={lang === v} lang={v} onClick={() => { setLang(v); setLangOpen(false) }} className="flex min-h-10 w-full items-center justify-between rounded-sm px-3 text-start text-[14px] hover:bg-accent-wash aria-selected:font-medium">{l}{lang === v && <span aria-hidden>✓</span>}</button>
                 ))}
@@ -177,12 +178,13 @@ export function AppShell() {
             You are covering for {me!.delegations_in.map((d) => d.delegator.display_name).join(', ')}. Your decisions on their steps show as "on behalf of" in the audit trail.
           </div>
         )}
-        <main id="main" className="min-w-0 flex-1 pb-24 outline-none md:pb-0" tabIndex={-1}>
+        <main id="main" className="flex min-w-0 flex-1 flex-col pb-24 outline-none md:pb-0" tabIndex={-1}>
           <Outlet />
+          <div className="mt-auto"><DemoChip className="border-t border-line px-5 py-3 md:px-8" /></div>
         </main>
       </div>
 
-      {mobile && <nav className="safe-b fixed inset-x-0 bottom-0 z-40 border-t border-line bg-bg/95 pt-1.5 backdrop-blur" aria-label="Mobile">
+      {mobile && <nav className="safe-b fixed inset-x-0 bottom-0 z-40 border-t border-line bg-bg pt-1.5" aria-label="Mobile">
         <ul className="mx-auto flex max-w-md items-stretch justify-around px-2">
           {[main[0], main[1]].map((n) => n && (
             <li key={n.to} className="flex-1"><Link to={n.to} data-testid={n.id ? `nav-${n.id}` : undefined} aria-current={active(n.to) ? 'page' : undefined} className="relative flex min-h-12 flex-col items-center justify-center gap-0.5 rounded-sm text-[11px] text-muted aria-[current=page]:text-accent">
@@ -190,7 +192,7 @@ export function AppShell() {
               {n.to === '/inbox' && pending > 0 && <span className="num absolute end-[22%] top-0.5 rounded-[3px] bg-accent px-1 text-[10px] text-on-accent">{pending}</span>}
             </Link></li>
           ))}
-          <li className="flex-1"><Link to="/requests/new" data-testid="nav-new" className="mx-auto -mt-4 grid size-12 place-items-center rounded-sm bg-accent text-on-accent shadow-[var(--shadow-float)]" aria-label={t('nav.new')}><Plus size={22} strokeWidth={1.75} /></Link></li>
+          <li className="flex-1"><Link to="/requests/new" data-testid="nav-new" className="mx-auto -mt-4 grid size-12 place-items-center rounded-sm bg-accent text-on-accent" aria-label={t('nav.new')}><Plus size={22} strokeWidth={1.75} /></Link></li>
           {[main[2], main[3]].map((n) => n && (
             <li key={n.to} className="flex-1"><Link to={n.to} data-testid={n.id ? `nav-${n.id}` : undefined} aria-current={active(n.to) ? 'page' : undefined} className="flex min-h-12 flex-col items-center justify-center gap-0.5 rounded-sm text-[11px] text-muted aria-[current=page]:text-accent">{n.icon}<span>{n.label}</span></Link></li>
           ))}

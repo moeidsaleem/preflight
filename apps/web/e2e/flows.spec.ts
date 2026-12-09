@@ -320,6 +320,16 @@ test.describe('23. dashboard, map, reduced motion, dark, Arabic', () => {
   })
 })
 
+test('demo environment is named on sign-in and on every screen', async ({ page }) => {
+  await page.goto('/sign-in')
+  await expect(page.getByTestId('demo-banner')).toContainText('Reviewer demo environment')
+  await loginAs(page, 'Nadia Frost')
+  for (const p of ['/', '/inbox', '/dashboard']) {
+    await page.goto(p)
+    await expect(page.getByTestId('demo-banner')).toBeVisible()
+  }
+})
+
 test('keyboard: command palette opens and navigates', async ({ page }, info) => {
   desktopOnly(info)
   await loginAs(page, 'Nadia Frost')

@@ -300,6 +300,7 @@ export const mockApi: Api = {
 
   me: () => { const u = current(); const pending = [...rows].filter((r) => visible(r.d, u) && r.d.steps.some((s) => s.status === 'pending' && !s.superseded && (s.approver.id === u.id || delegatedTo(s.approver.id, u.id)))).length
     return done<T.Me>({ user: u, roles: u.roles, delegations_in: delegations.filter((d) => d.delegate.id === u.id && d.state === 'active'), unread_notifications: 2, pending_count: pending, policy: policies.find((p) => p.active)!.config }) },
+  version: () => done({ version: 'mock', commit: 'mock', ai_enabled: true, ai_mode: 'demo', demo_mode: true, bus: 'postgres' }),
   demoPeople: () => done(Object.entries(U).map(([key, u]) => ({ id: u.id, email: u.email, display_name: u.display_name, title: u.title ?? '', roles: u.roles, story: STORIES[key], password_hint: 'preflight', login_url: `/auth/login?login_hint=${u.email}` }))),
   users: (q) => done(Object.values(U).filter((u) => (!q?.q || u.display_name.toLowerCase().includes(q.q.toLowerCase())) && (!q?.role || u.roles.includes(q.role as T.Role)))),
   sites: () => done(SITES),

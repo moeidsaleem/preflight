@@ -36,7 +36,7 @@ export function AllClear() {
       <motion.svg width="84" height="84" viewBox="0 0 84 84" fill="none" initial="h" animate="v" aria-hidden>
         <rect x="1.5" y="1.5" width="81" height="81" rx="3" stroke="var(--line-strong)" />
         <motion.rect x="22" y="22" width="40" height="40" rx="3" fill="var(--accent)" variants={{ h: { scale: reduce ? 1 : 0.6, opacity: reduce ? 1 : 0 }, v: { scale: 1, opacity: 1 } }} transition={{ type: 'spring', stiffness: 260, damping: 18 }} style={{ transformOrigin: '42px 42px' }} />
-        <motion.path d="M32 43l7 7 14-15" stroke="var(--on-accent)" strokeWidth="3" strokeLinecap="square" variants={{ h: { pathLength: reduce ? 1 : 0 }, v: { pathLength: 1 } }} transition={{ delay: 0.25, duration: 0.45 }} />
+        <motion.path d="M32 43l7 7 14-15" stroke="var(--on-accent)" strokeWidth="3" strokeLinecap="square" variants={{ h: { pathLength: reduce ? 1 : 0 }, v: { pathLength: 1 } }} transition={{ delay: 0.1, duration: 0.28 }} />
       </motion.svg>
       <h2 className="mt-6 text-[28px] tracking-[-0.03em]">{t('inbox.allclear')}</h2>
       <p className="mt-2 max-w-sm text-[14px] text-muted">{t('inbox.allclear.body')}</p>
