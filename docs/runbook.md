@@ -44,7 +44,7 @@ docker run --rm -v preflight_storage:/data -v /opt/preflight/backups:/out alpine
 
 ## Restore
 
-1. Stop writers: `$COMPOSE stop app`.
+1. Stop writers: `$COMPOSE stop app keycloak` (both hold connections to the database).
 2. Restore into a fresh database (keeps the old one for comparison):
 
    ```bash
@@ -53,8 +53,20 @@ docker run --rm -v preflight_storage:/data -v /opt/preflight/backups:/out alpine
    ```
 
 3. Swap: rename `preflight` to `preflight_old`, `preflight_restore` to `preflight` (`ALTER DATABASE ... RENAME TO ...`, connect to `postgres` first, no active sessions).
-4. Start the app, sign in as `elena.petrova`, open Audit, press Verify. The chain must verify. Then drop `preflight_old` once everyone agrees.
-5. Restore storage if needed: `docker run --rm -v preflight_storage:/data -v /opt/preflight/backups:/in alpine tar xzf /in/storage-YYYY-MM-DD.tgz -C /data`.
+4. Close the database again. A newly created database lets every role connect, and a dump does not carry that setting; `10-roles.sh` revokes it, grants only the app and Keycloak, and gives Keycloak its tables back. It is safe to repeat:
+
+   ```bash
+   envval() { grep -E "^$1=" /opt/preflight/.env | tail -n1 | cut -d= -f2-; }
+   docker exec -i -e POSTGRES_USER=preflight -e POSTGRES_DB=preflight \
+     -e APP_DB_PASSWORD="$(envval APP_DB_PASSWORD)" -e KEYCLOAK_DB_PASSWORD="$(envval KEYCLOAK_DB_PASSWORD)" \
+     preflight-postgres sh -s < /opt/preflight/postgres/10-roles.sh
+   docker exec preflight-postgres psql -U preflight -d postgres -Atc "SELECT datacl FROM pg_database WHERE datname='preflight'"
+   ```
+
+   The last line must list `preflight_app=c` and `keycloak=c` and no entry that starts with `=` (that would be every role).
+
+5. Start Keycloak and the app, sign in as `elena.petrova`, open Audit, press Verify. The chain must verify. Then drop `preflight_old` once everyone agrees.
+6. Restore storage if needed: `docker run --rm -v preflight_storage:/data -v /opt/preflight/backups:/in alpine tar xzf /in/storage-YYYY-MM-DD.tgz -C /data`.
 
 Run the drill once before go-live and note the date at the bottom of this file.
 
