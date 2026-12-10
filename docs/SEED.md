@@ -41,7 +41,9 @@ Trips: Mining Indaba Cape Town (Joseph) · Kolwezi Site Visit Q1 (Amara) · DXB 
 ## Policy v1 (seed)
 coo_threshold_usd_minor 500000, travel_threshold_usd_minor 200000, delegate_cap_usd_minor 2500000, split_window_days 30, reminder_hours 24, escalation_hours 48, hold_to_confirm_usd_minor 500000, quote_required true. Policy v2 seeded later by the e2e "change test" (COO threshold to 7,500).
 
-## FX (usd_per_unit, as_of 2026-12-01, illustrative)
+## FX (usd_per_unit, demo values)
+
+The seed publishes these as month-end rates for the months before the day it runs. They are demo values, not market rates.
 AED 0.2723 · CDF 0.00035 · TZS 0.00039 · KES 0.00775 · ZAR 0.0560 · USD 1
 
 ## Requests
