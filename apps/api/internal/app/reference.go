@@ -45,11 +45,14 @@ func (a *App) ListSites(ctx context.Context) ([]Site, error) {
 type FxRate struct {
 	Currency   string `json:"currency"`
 	USDPerUnit string `json:"usd_per_unit"`
-	AsOf       string `json:"as_of"`
+	AsOf       string `json:"as_of"` // the last day of the month
+	Month      string `json:"month"` // "2026-11"
 }
 
+// ListFxRates is the latest published month-end rate per currency: what a request submitted now would lock.
 func (a *App) ListFxRates(ctx context.Context) ([]FxRate, error) {
-	rows, err := a.Q(ctx).Query(ctx, `SELECT DISTINCT ON (currency) currency, usd_per_unit::text, as_of::text FROM fx_rates ORDER BY currency, as_of DESC`)
+	rows, err := a.Q(ctx).Query(ctx, `SELECT DISTINCT ON (currency) currency, usd_per_unit::text, as_of::text, to_char(as_of,'YYYY-MM') FROM fx_rates
+WHERE as_of <= $1::date AND `+monthEnd+` ORDER BY currency, as_of DESC`, a.Clock.Now())
 	if err != nil {
 		return nil, err
 	}
@@ -57,7 +60,7 @@ func (a *App) ListFxRates(ctx context.Context) ([]FxRate, error) {
 	out := []FxRate{}
 	for rows.Next() {
 		var f FxRate
-		if err := rows.Scan(&f.Currency, &f.USDPerUnit, &f.AsOf); err != nil {
+		if err := rows.Scan(&f.Currency, &f.USDPerUnit, &f.AsOf, &f.Month); err != nil {
 			return nil, err
 		}
 		if r, err := money.ParseRate(f.USDPerUnit); err == nil {
@@ -68,25 +71,41 @@ func (a *App) ListFxRates(ctx context.Context) ([]FxRate, error) {
 	return out, rows.Err()
 }
 
-// PutFxRate: Finance or an administrator. It never touches rates already locked on requests.
+// PutFxRate: Finance publishes the month-end rate for a currency. It never touches rates already locked on requests.
 func (a *App) PutFxRate(ctx context.Context, actor User, in FxRate) (FxRate, error) {
-	if !actor.Has("finance") && !actor.Has("admin") {
-		return FxRate{}, Forbidden("Only Finance or an administrator can change exchange rates")
+	if !actor.Has("finance") {
+		return FxRate{}, Forbidden("Only Finance can publish exchange rates")
 	}
 	in.Currency = strings.ToUpper(trimmed(in.Currency))
 	rate, err := money.ParseRate(in.USDPerUnit)
 	if err != nil || !money.ValidCurrency(in.Currency) || in.Currency == "USD" {
 		return FxRate{}, Invalid("Enter a currency and a rate above zero")
 	}
-	if in.AsOf == "" {
-		in.AsOf = a.Clock.Now().Format("2006-01-02")
+	first, err := time.Parse("2006-01", trimmed(in.Month))
+	if err != nil {
+		return FxRate{}, Invalid("Say which month the rate is for", FieldError{"month", "Months look like 2026-11"})
 	}
+	end := first.AddDate(0, 1, -1)
+	if end.Format("2006-01-02") > a.Clock.Now().UTC().Format("2006-01-02") {
+		return FxRate{}, Invalid("That month has not ended yet", FieldError{"month", "Choose a month that has ended"})
+	}
+	in.AsOf, in.Month = end.Format("2006-01-02"), first.Format("2006-01")
 	err = a.WithTx(ctx, func(ctx context.Context, tx pgx.Tx) error {
+		var used bool
+		if err := tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM fx_rates x JOIN request_revisions v ON v.currency = x.currency AND v.fx_month = x.as_of
+  JOIN requests r ON r.id = v.request_id AND r.status <> 'draft'
+  WHERE x.currency=$1 AND x.as_of=$3::date AND x.usd_per_unit <> $2::numeric)`, in.Currency, rate.Decimal(), in.AsOf).Scan(&used); err != nil {
+			return err
+		}
+		if used {
+			return Conflict("rate_in_use", fmt.Sprintf("Requests already use the %s rate for %s, so it cannot be changed.", first.Format("January 2006"), in.Currency))
+		}
 		if _, err := tx.Exec(ctx, `INSERT INTO fx_rates (currency, usd_per_unit, as_of) VALUES ($1,$2::numeric,$3::date) ON CONFLICT (currency, as_of) DO UPDATE SET usd_per_unit=EXCLUDED.usd_per_unit`, in.Currency, rate.Decimal(), in.AsOf); err != nil {
 			return err
 		}
 		return a.Audit(ctx, tx, AuditInput{ActorID: actor.ID, ActorRole: primaryRole(actor), Action: "fx.rate_set", EntityType: "fx_rate",
-			Summary: fmt.Sprintf("%s set %s to %s USD from %s", actor.Name, in.Currency, rate.String(), in.AsOf), Data: map[string]any{"currency": in.Currency, "usd_per_unit": rate.String(), "as_of": in.AsOf}})
+			Summary: fmt.Sprintf("%s published the %s month-end rate for %s: %s USD", actor.Name, first.Format("January 2006"), in.Currency, rate.String()),
+			Data:    map[string]any{"currency": in.Currency, "usd_per_unit": rate.String(), "as_of": in.AsOf}})
 	})
 	in.USDPerUnit = rate.String()
 	return in, err
@@ -118,6 +137,9 @@ func (a *App) ListCategories(ctx context.Context, includeInactive bool) ([]Categ
 func (a *App) ReplaceCategories(ctx context.Context, actor User, in []Category) ([]Category, error) {
 	if !actor.Has("admin") {
 		return nil, Forbidden("Only an administrator can change the category list")
+	}
+	if err := a.notWhileCovering(ctx, actor, "the category list"); err != nil {
+		return nil, err
 	}
 	if len(in) == 0 {
 		return nil, Invalid("The list cannot be empty")
@@ -225,7 +247,7 @@ func (a *App) GetProject(ctx context.Context, viewer User, id string) (ProjectDe
 	if err != nil {
 		return ProjectDetail{}, err
 	}
-	page, err := a.ListRequests(ctx, viewer, ListFilter{ProjectID: id, Limit: 200})
+	page, err := a.ListRequests(ctx, viewer, ListFilter{ProjectID: id, Limit: 200, ownRightOnly: true})
 	if err != nil {
 		return ProjectDetail{}, err
 	}
@@ -350,6 +372,9 @@ func (a *App) CreatePolicyVersion(ctx context.Context, actor User, in PolicyInpu
 	if !actor.Has("admin") {
 		return Policy{}, Forbidden("Only an administrator can publish a policy version")
 	}
+	if err := a.notWhileCovering(ctx, actor, "the policy or its thresholds"); err != nil {
+		return Policy{}, err
+	}
 	cfg := in.Config.Normalize()
 	if probs := cfg.Validate(); len(probs) > 0 {
 		return Policy{}, Invalid(probs[0])
@@ -371,7 +396,7 @@ func (a *App) CreatePolicyVersion(ctx context.Context, actor User, in PolicyInpu
 		}
 		return a.Audit(ctx, tx, AuditInput{ActorID: actor.ID, ActorRole: primaryRole(actor), Action: "policy.created", EntityType: "policy", Summary: fmt.Sprintf("%s published approval policy v%d: %s", actor.Name, version, trimmed(in.Note)),
 			Data: map[string]any{"version": version, "coo_threshold_usd_minor": cfg.COOThresholdUSDMinor, "travel_threshold_usd_minor": cfg.TravelThresholdUSDMinor,
-				"revision_tolerance_pct": cfg.RevisionTolerancePct, "note": trimmed(in.Note)}})
+				"delegate_cap_usd_minor": cfg.DelegateCapUSDMinor, "note": trimmed(in.Note)}})
 	})
 	if err != nil {
 		return Policy{}, err
@@ -469,6 +494,9 @@ var validRoles = map[string]bool{"requester": true, "manager": true, "dept_head"
 func (a *App) UpdateUser(ctx context.Context, actor User, id string, patch UserPatch, raw map[string]json.RawMessage) (UserDTO, error) {
 	if !actor.Has("admin") {
 		return UserDTO{}, Forbidden("Only an administrator can change people")
+	}
+	if err := a.notWhileCovering(ctx, actor, "people or their roles"); err != nil {
+		return UserDTO{}, err
 	}
 	err := a.WithTx(ctx, func(ctx context.Context, tx pgx.Tx) error {
 		u, err := a.UserByID(ctx, id)

@@ -42,7 +42,6 @@ const (
 type RouteInput struct {
 	Requester     Person
 	Directory     Directory
-	ITApprover    Person // zero when none is configured
 	COO           Person
 	Fallback      Person // stands in when the requester has no manager (Head of Finance in the seed)
 	IsIT          bool
@@ -89,7 +88,7 @@ func TotalCommitment(amountMinor int64, perMonth bool, termMonths int) (int64, e
 	return amountMinor * int64(termMonths), nil
 }
 
-// BuildRoute applies the rules from the call, in order: line manager; IT for IT items at any amount;
+// BuildRoute applies the rules in order: line manager; then the COO for every IT item at any amount;
 // the COO when the total commitment reaches the threshold. Nobody approves their own request. An approver
 // who already appears earlier in the route is not asked again: their one approval covers the later step.
 func BuildRoute(in RouteInput) (Route, error) {
@@ -113,10 +112,10 @@ func BuildRoute(in RouteInput) (Route, error) {
 	wants = append(wants, want{LineManager, mgr, why})
 
 	if in.IsIT {
-		if in.ITApprover.Zero() {
-			return r, fmt.Errorf("%w: no IT approver is configured", ErrNoApprover)
+		if in.COO.Zero() {
+			return r, fmt.Errorf("%w: no COO is configured", ErrNoApprover)
 		}
-		wants = append(wants, want{IT, in.ITApprover, "IT items are reviewed by IT at any amount"})
+		wants = append(wants, want{IT, in.COO, "The COO approves every IT item, whatever the amount"})
 	}
 	if in.TotalUSDMinor >= r.ThresholdUSDMinor {
 		if in.COO.Zero() {

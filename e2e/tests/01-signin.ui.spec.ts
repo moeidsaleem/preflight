@@ -5,7 +5,7 @@ import { watchConsole, shot, openAccountMenu } from "../lib/ui";
 
 // Point 1: sign-in via Keycloak as each role; no password inside Preflight; sign-out.
 const ROLES: [string, string][] = [
-  ["leila.haddad", "requester"], ["amara.okafor", "manager"], ["daniel.reyes", "it_approver"], ["nadia.frost", "coo"],
+  ["leila.haddad", "requester"], ["amara.okafor", "manager"], ["daniel.reyes", "dept_head"], ["nadia.frost", "coo"],
   ["tom.becker", "finance"], ["karim.saleh", "admin"], ["elena.petrova", "auditor"],
 ];
 

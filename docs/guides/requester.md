@@ -18,7 +18,7 @@ You raise a request before you spend. This guide is for anyone at Orvane, at hea
 3. **Project or trip.** IT needs a project. Travel needs a trip. This is how Nadia sees what the finance system has cost in total.
 4. **Amount.** Enter it in your local currency (for example CDF at Lubumbashi). For a contract, enter the monthly price and the number of months, or the total. The approval thresholds use the **full value over the term**, not the monthly price.
 5. **Quote.** Upload a PDF or a photo. The AI reads the supplier, amount and dates and fills the form. Check every value. Values below 0.7 confidence are marked. If there is no quote, say why. A visa fee is a good reason. A missing quote for a laptop is not.
-6. **Sensitive.** Tick this if the request should be visible only to you, your approvers, Finance and the COO.
+6. **Subscription.** Mark it recurring: it is approved once a year on the annual total.
 7. **Route.** The Approval Rail shows who must approve and why. If the route looks wrong, change the category or project.
 8. **Submit for approval.**
 
@@ -33,13 +33,10 @@ Spend only after the status is **Approved**.
 
 ## Change a quote after approval
 
-Open the request and choose **Revise**. Enter the new amount and the reason.
-
 | Change | What happens |
 |---|---|
-| Lower | Recorded. Nothing else. |
-| Up to 10 percent higher | Finance acknowledges. Your approvers are not asked again. |
-| More than 10 percent higher | The approvers decide again on the new amount. |
+| Lower | Choose **Record a lower amount**. Nothing else. |
+| Higher, longer or different | Choose **Price went up: new request**. It is linked to the old one and goes through approval at the new full amount. |
 
 The approved amount is never edited in place. Every revision is kept and shown side by side.
 
@@ -57,7 +54,7 @@ Open the request and choose **Withdraw**. You can do this until it is approved. 
 
 **Who is my approver?** Your line manager from the company directory. You cannot choose it.
 
-**I cannot see someone else's request.** Visibility is limited. Managers see their team. Department heads see their department. Sensitive requests are limited further.
+**I cannot see someone else's request.** Visibility is limited. Managers see their team. Department heads see their department. Some older restricted requests are limited further.
 
 ## Screens
 

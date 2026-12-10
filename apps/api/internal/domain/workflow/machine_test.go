@@ -12,9 +12,6 @@ import (
 var guardCases = []Facts{
 	{MoreStepsPending: true},
 	{MoreStepsPending: false},
-	{Revision: Decrease},
-	{Revision: WithinTol},
-	{Revision: AboveTol},
 }
 
 // Every state x command pair: either the table allows it and Next lands in a declared target,
@@ -64,7 +61,7 @@ func TestTerminalStatesHaveNoExit(t *testing.T) {
 			t.Errorf("%s must be terminal", s)
 		}
 		for _, c := range AllCommands {
-			if _, err := Next(s, c, Facts{MoreStepsPending: true, Revision: Decrease}); err == nil {
+			if _, err := Next(s, c, Facts{MoreStepsPending: true}); err == nil {
 				t.Errorf("%s accepted %s", s, c)
 			}
 		}
@@ -166,10 +163,10 @@ func TestTranscriptScenarios(t *testing.T) {
 		{"Daniel: manager approves, IT still to come", Submitted, ApproveStep, Facts{MoreStepsPending: true}, InReview},
 		{"Nadia: and then it is approved, that is it", InReview, ApproveStep, Facts{}, Approved},
 		{"Tom: if it is rejected they need to say why (state only; reason is checked by the service)", InReview, Reject, Facts{}, Rejected},
-		{"Tom: somebody changes it after it is approved, 5000 then 8: revision pending, amount stays locked", Approved, Revise, Facts{Revision: AboveTol}, RevisionPending},
-		{"Tom: quotes do change, a small bump needs only Finance", Approved, Revise, Facts{Revision: WithinTol}, RevisionPending},
-		{"Tom: a cheaper quote is recorded, nobody is asked again", Approved, Revise, Facts{Revision: Decrease}, Approved},
-		{"Tom: approved amount stands if the larger quote is refused", RevisionPending, Reject, Facts{}, Approved},
+		{"Nadia 3: a lower quote is recorded, nobody is asked again", Approved, Revise, Facts{}, Approved},
+		{"Nadia 3: an approved linked request replaces the old one", Approved, Replace, Facts{}, Cancelled},
+		{"Nadia 3: also when the higher invoice had already arrived", Invoiced, Replace, Facts{}, Cancelled},
+		{"Nadia 3: money already paid is never replaced", Paid, Replace, Facts{}, ""},
 		{"Tom: when the invoice comes in we can release the payment", Approved, RecordInvoice, Facts{}, Invoiced},
 		{"Tom: what has been paid", Invoiced, MarkPaid, Facts{}, Paid},
 		{"Tom: you cannot pay what has not been invoiced", Approved, MarkPaid, Facts{}, ""},

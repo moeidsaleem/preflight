@@ -1,6 +1,6 @@
 username,first_name,last_name,title,department,site,manager,roles
 amara.okafor,Amara,Okafor,"Site Manager, Kolwezi",Operations,KWZ,priya.nair,requester|manager
-daniel.reyes,Daniel,Reyes,Technology Lead,Technology,DXB,nadia.frost,requester|it_approver|dept_head|manager
+daniel.reyes,Daniel,Reyes,Technology Lead,Technology,DXB,nadia.frost,requester|dept_head|manager
 elena.petrova,Elena,Petrova,Internal Auditor,Legal and Compliance,DXB,nadia.frost,requester|auditor
 emmanuel.kabila,Emmanuel,Kabila,"Site Manager, Lubumbashi",Operations,LUB,priya.nair,requester|manager
 fatima.alzaabi,Fatima,Al Zaabi,Head of People,People,DXB,nadia.frost,requester|manager|dept_head

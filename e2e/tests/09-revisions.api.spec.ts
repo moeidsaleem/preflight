@@ -18,39 +18,34 @@ async function approvedRequest(title: string, usd: number): Promise<Json> {
   return done;
 }
 
-test("9a. +5% needs Finance acknowledgement only; amount stays locked until then; diff is shown", async () => {
+test("Nadia 3: any increase after approval is blocked and becomes a new linked request", async () => {
   const d = await approvedRequest("Customs broker retainer", 3_000);
-  const r = await req.post(`/requests/${d.id}/revisions`, { amount: { amount_minor: USD(3_150), currency: "USD" }, term_months: 1, change_reason: "Added one shipment" }, { ifMatch: d.version });
-  expect(r.status, JSON.stringify(r.body)).toBe(200);
-  expect(r.body.status).toBe("revision_pending");
-  expect(r.body.steps.filter((s: Json) => s.status === "pending"), "no approver is asked again for a small increase").toHaveLength(0);
-  expect(JSON.stringify((await fin.get("/finance/queue")).body.pending_acknowledgements), "waits for Finance acknowledgement").toContain(d.id);
-  expect(r.body.approved_revision_no, "amount stays locked at the approved revision").toBe(d.revision.rev_no);
-  const diff = await req.get(`/requests/${d.id}/revisions/diff`, { from: d.revision.rev_no, to: r.body.revision.rev_no });
-  expect(diff.status).toBe(200);
-  expect(diff.body.classification).toBe("within_tolerance");
-  expect(diff.body.changes.some((c: Json) => /amount/i.test(c.field))).toBe(true);
-  const ack = await fin.post(`/finance/requests/${d.id}/acknowledge`, undefined, { ifMatch: r.body.version });
-  expect(ack.status, JSON.stringify(ack.body)).toBe(200);
-  expect(ack.body.status).toBe("approved");
-  expect(ack.body.revision.amount.amount_minor).toBe(USD(3_150));
+  const r = await req.post(`/requests/${d.id}/revisions`, { amount: { amount_minor: USD(3_001), currency: "USD" }, term_months: 1, change_reason: "Added one shipment" }, { ifMatch: d.version });
+  expect(r.status, JSON.stringify(r.body)).toBe(409);
+  expect(r.body.type).toBe("new_request_required");
+  const next = await req.post(`/requests/${d.id}/follow-up`);
+  expect(next.status, JSON.stringify(next.body)).toBe(201);
+  expect(next.body.replaces.id).toBe(d.id);
+  const body = { title: next.body.title, category_id: next.body.category.id, amount: { amount_minor: USD(3_600), currency: "USD" }, term_months: 1, no_quote_reason: "Updated fee letter." };
+  const edited = await req.req("PATCH", `/requests/${next.body.id}`, { body, ifMatch: next.body.version });
+  expect(edited.status, JSON.stringify(edited.body)).toBe(200);
+  expect((await req.post(`/requests/${next.body.id}/submit`, undefined, { ifMatch: edited.body.version })).status).toBe(200);
+  expect((await req.detail(d.id)).status, "the old approval stands meanwhile").toBe("approved");
+  expect((await approveAll(req, next.body.id)).status).toBe("approved");
+  const old = await req.detail(d.id);
+  expect(old.status).toBe("cancelled");
+  expect(old.replaced_by.id).toBe(next.body.id);
 });
 
-test("9b. +60% re-runs approval (revision_pending); a decrease is simply recorded", async () => {
-  const d = await approvedRequest("Legal review of offtake terms", 4_000);
-  const r = await req.post(`/requests/${d.id}/revisions`, { amount: { amount_minor: USD(6_400), currency: "USD" }, term_months: 1, change_reason: "Scope grew" }, { ifMatch: d.version });
-  expect(r.status, JSON.stringify(r.body)).toBe(200);
-  expect(r.body.status).toBe("revision_pending");
-  expect(r.body.steps.some((s: Json) => s.status === "pending")).toBe(true);
-  const done = await approveAll(req, d.id);
-  expect(done.status).toBe("approved");
-  expect(done.revisions.length).toBeGreaterThanOrEqual(2);
-
+test("Nadia 3: a decrease is allowed and recorded", async () => {
   const dec = await approvedRequest("Translation services", 2_000);
   const r2 = await req.post(`/requests/${dec.id}/revisions`, { amount: { amount_minor: USD(1_500), currency: "USD" }, term_months: 1, change_reason: "Smaller scope" }, { ifMatch: dec.version });
   expect(r2.status, JSON.stringify(r2.body)).toBe(200);
   expect(r2.body.status).toBe("approved");
   expect(r2.body.revisions.length).toBe(2);
+  const diff = await req.get(`/requests/${dec.id}/revisions/diff`, { from: 1, to: 2 });
+  expect(diff.body.classification).toBe("decrease");
+  expect(diff.body.changes.some((c: Json) => /amount/i.test(c.field))).toBe(true);
 });
 
 test("9c. approving a stale version fails with 412", async () => {

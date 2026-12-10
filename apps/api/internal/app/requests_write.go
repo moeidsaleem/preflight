@@ -2,6 +2,7 @@ package app
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"strings"
 	"time"
@@ -27,7 +28,8 @@ type RequestInput struct {
 	TermMonths         int         `json:"term_months"`
 	Recurring          bool        `json:"recurring"`
 	RenewalDate        *string     `json:"renewal_date"`
-	Sensitive          bool        `json:"sensitive"`
+	Sensitive          bool        `json:"-"`         // parked: only copies of an already restricted request carry it
+	SensitiveAsked     bool        `json:"sensitive"` // refused: nobody may think a request is restricted when it is not
 	AfterTheFact       bool        `json:"after_the_fact"`
 	AfterTheFactReason *string     `json:"after_the_fact_reason"`
 	NeededBy           *string     `json:"needed_by"`
@@ -41,6 +43,10 @@ func (in *RequestInput) normalize() {
 	in.Description = trimmed(in.Description)
 	if in.TermMonths == 0 {
 		in.TermMonths = 1
+	}
+	// A subscription is approved once a year, on the annual total.
+	if in.Recurring && in.TermMonths <= 12 {
+		in.TermMonths = 12
 	}
 	in.Amount.Currency = strings.ToUpper(trimmed(in.Amount.Currency))
 }
@@ -62,6 +68,12 @@ func (in RequestInput) validate() []FieldError {
 	}
 	if in.TermMonths < 1 || in.TermMonths > 120 {
 		add("term_months", "Term must be between 1 and 120 months")
+	}
+	if in.SensitiveAsked {
+		add("sensitive", "Restricting a request is parked for now, so it would be visible as normal")
+	}
+	if in.Recurring && in.TermMonths > 12 {
+		add("term_months", "A subscription is approved one year at a time")
 	}
 	if in.CategoryID == "" {
 		add("category_id", "Choose a category")
@@ -85,10 +97,45 @@ type priced struct {
 	AmountUSD  int64
 	TotalUSD   int64
 	TotalLocal int64
+	Month      *time.Time // month-end the rate belongs to
 }
 
 func (a *App) price(ctx context.Context, amount money.Money, perMonth bool, term int, at time.Time) (priced, error) {
-	rate, err := a.fxRate(ctx, amount.Currency, at)
+	rate, month, err := a.fxRate(ctx, amount.Currency, at)
+	if err != nil {
+		return priced{}, err
+	}
+	total, err := approval.TotalCommitment(amount.Amount, perMonth, term)
+	if err != nil {
+		return priced{}, Invalid("That commitment is too large", FieldError{"amount.amount_minor", "That commitment is too large"})
+	}
+	usd, err := rate.ToUSD(amount)
+	if err != nil {
+		return priced{}, err
+	}
+	totalUSD, err := rate.ToUSD(money.Money{Amount: total, Currency: amount.Currency})
+	if err != nil {
+		return priced{}, err
+	}
+	return priced{Rate: rate, AmountUSD: usd.Amount, TotalUSD: totalUSD.Amount, TotalLocal: total, Month: month}, nil
+}
+
+// draftPrice prices a draft, which must be saveable before Finance has published a rate: it then uses the latest
+// rate on file, or none, and names no month. Submitting needs the month-end rate.
+func (a *App) draftPrice(ctx context.Context, amount money.Money, perMonth bool, term int, at time.Time) (priced, error) {
+	pr, err := a.price(ctx, amount, perMonth, term, at)
+	var p *Problem
+	if !errors.As(err, &p) || p.Code != "no_fx_rate" {
+		return pr, err
+	}
+	var onFile string
+	if err := a.Q(ctx).QueryRow(ctx, `SELECT usd_per_unit::text FROM fx_rates WHERE currency=$1 ORDER BY as_of DESC LIMIT 1`, amount.Currency).Scan(&onFile); err != nil {
+		if !isNoRows(err) {
+			return priced{}, err
+		}
+		return priced{Rate: money.Rate{}}, nil
+	}
+	rate, err := money.ParseRate(onFile)
 	if err != nil {
 		return priced{}, err
 	}
@@ -152,7 +199,7 @@ func (a *App) CreateRequest(ctx context.Context, actor User, in RequestInput) (R
 		if err != nil {
 			return err
 		}
-		pr, err := a.price(ctx, in.Amount, in.AmountIsPerMonth, in.TermMonths, a.Clock.Now())
+		pr, err := a.draftPrice(ctx, in.Amount, in.AmountIsPerMonth, in.TermMonths, a.Clock.Now())
 		if err != nil {
 			return err
 		}
@@ -186,7 +233,7 @@ VALUES ($1,$2,$2,NULLIF($3,'')::uuid,NULLIF($4,'')::uuid,$5,NULLIF($6,'')::uuid,
 		}
 		rev := revRow{ID: revID, RequestID: id, RevNo: 1, Title: in.Title, Description: in.Description, Vendor: in.Vendor, AmountMinor: in.Amount.Amount,
 			Currency: in.Amount.Currency, FxRate: pr.Rate.Decimal(), AmountUSD: pr.AmountUSD, TotalUSD: pr.TotalUSD, Term: in.TermMonths, PerMonth: in.AmountIsPerMonth,
-			NoQuoteReason: derefStr(in.NoQuoteReason), QuoteID: quote}
+			NoQuoteReason: derefStr(in.NoQuoteReason), QuoteID: quote, FxMonth: monthText(pr.Month)}
 		rev.Hash = revision.Hash(rev.content(cat.ID, pid))
 		if err := a.insertRevision(ctx, tx, rev, actor.ID, "original", "current", nil, false); err != nil {
 			return err
@@ -196,7 +243,7 @@ VALUES ($1,$2,$2,NULLIF($3,'')::uuid,NULLIF($4,'')::uuid,$5,NULLIF($6,'')::uuid,
 		}
 		return a.Audit(ctx, tx, AuditInput{ActorID: actor.ID, ActorRole: primaryRole(actor), Action: "request.created", EntityType: "request", EntityID: id, RequestID: id,
 			Summary: fmt.Sprintf("%s started a draft: %s", actor.Name, in.Title),
-			Data:    map[string]any{"title": in.Title, "amount_minor": in.Amount.Amount, "currency": in.Amount.Currency, "category": cat.Name, "sensitive": in.Sensitive}})
+			Data:    map[string]any{"title": in.Title, "amount_minor": in.Amount.Amount, "currency": in.Amount.Currency, "category": cat.Name}})
 	})
 	if err != nil {
 		return RequestDetail{}, err
@@ -211,6 +258,14 @@ func derefStr(s *string) string {
 	return *s
 }
 
+func monthText(t *time.Time) *string {
+	if t == nil {
+		return nil
+	}
+	s := t.Format("2006-01")
+	return &s
+}
+
 func primaryRole(u User) string {
 	for _, r := range []string{"coo", "finance", "it_approver", "admin", "auditor", "dept_head", "manager"} {
 		if u.Has(r) {
@@ -223,10 +278,10 @@ func primaryRole(u User) string {
 func (a *App) insertRevision(ctx context.Context, tx pgx.Tx, r revRow, createdBy, kind, status string, delta *int, ack bool) error {
 	_, err := tx.Exec(ctx, `
 INSERT INTO request_revisions (id, request_id, rev_no, title, description, vendor, amount_minor, currency, fx_rate, amount_usd_minor, term_months, amount_is_per_month,
-  total_usd_minor, no_quote_reason, quote_attachment_id, change_reason, created_by, content_hash, kind, status, delta_bps, ack_required, created_at)
-VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9::numeric,$10,$11,$12,$13,NULLIF($14,''),NULLIF($15,'')::uuid,$16,$17,$18,$19,$20,$21,$22,$23)`,
+  total_usd_minor, no_quote_reason, quote_attachment_id, change_reason, created_by, content_hash, kind, status, delta_bps, ack_required, created_at, fx_month)
+VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9::numeric,$10,$11,$12,$13,NULLIF($14,''),NULLIF($15,'')::uuid,$16,$17,$18,$19,$20,$21,$22,$23, CASE WHEN $24::text IS NULL THEN NULL ELSE (to_date($24,'YYYY-MM') + interval '1 month - 1 day')::date END)`,
 		r.ID, r.RequestID, r.RevNo, r.Title, r.Description, r.Vendor, r.AmountMinor, r.Currency, r.FxRate, r.AmountUSD, r.Term, r.PerMonth,
-		r.TotalUSD, r.NoQuoteReason, r.QuoteID, r.ChangeReason, createdBy, r.Hash, kind, status, delta, ack, a.Clock.Now())
+		r.TotalUSD, r.NoQuoteReason, r.QuoteID, r.ChangeReason, createdBy, r.Hash, kind, status, delta, ack, a.Clock.Now(), r.FxMonth)
 	return err
 }
 
@@ -289,7 +344,7 @@ func (a *App) UpdateRequest(ctx context.Context, actor User, id string, ifMatch 
 		if err != nil {
 			return err
 		}
-		pr, err := a.price(ctx, in.Amount, in.AmountIsPerMonth, in.TermMonths, a.Clock.Now())
+		pr, err := a.draftPrice(ctx, in.Amount, in.AmountIsPerMonth, in.TermMonths, a.Clock.Now())
 		if err != nil {
 			return err
 		}
@@ -311,7 +366,7 @@ func (a *App) UpdateRequest(ctx context.Context, actor User, id string, ifMatch 
 		}
 		next := revRow{ID: cur.ID, RequestID: r.ID, RevNo: cur.RevNo, Title: in.Title, Description: in.Description, Vendor: in.Vendor, AmountMinor: in.Amount.Amount,
 			Currency: in.Amount.Currency, FxRate: pr.Rate.Decimal(), AmountUSD: pr.AmountUSD, TotalUSD: pr.TotalUSD, Term: in.TermMonths, PerMonth: in.AmountIsPerMonth,
-			NoQuoteReason: derefStr(in.NoQuoteReason), QuoteID: quote}
+			NoQuoteReason: derefStr(in.NoQuoteReason), QuoteID: quote, FxMonth: monthText(pr.Month)}
 		next.Hash = revision.Hash(next.content(cat.ID, pid))
 		frozen, err := a.revisionFrozen(ctx, cur.ID)
 		if err != nil {
@@ -333,16 +388,16 @@ func (a *App) UpdateRequest(ctx context.Context, actor User, id string, ifMatch 
 		} else {
 			if _, err := tx.Exec(ctx, `
 UPDATE request_revisions SET title=$2, description=$3, vendor=$4, amount_minor=$5, currency=$6, fx_rate=$7::numeric, amount_usd_minor=$8, term_months=$9,
-  amount_is_per_month=$10, total_usd_minor=$11, no_quote_reason=NULLIF($12,''), quote_attachment_id=NULLIF($13,'')::uuid, content_hash=$14 WHERE id=$1`,
+  amount_is_per_month=$10, total_usd_minor=$11, no_quote_reason=NULLIF($12,''), quote_attachment_id=NULLIF($13,'')::uuid, content_hash=$14, fx_month=$15::date WHERE id=$1`,
 				cur.ID, next.Title, next.Description, next.Vendor, next.AmountMinor, next.Currency, next.FxRate, next.AmountUSD, next.Term, next.PerMonth,
-				next.TotalUSD, next.NoQuoteReason, next.QuoteID, next.Hash); err != nil {
+				next.TotalUSD, next.NoQuoteReason, next.QuoteID, next.Hash, pr.Month); err != nil {
 				return err
 			}
 		}
 		if _, err := tx.Exec(ctx, `
-UPDATE requests SET category_id=$2, project_id=NULLIF($3,'')::uuid, sensitive=$4, after_the_fact=$5, after_the_fact_reason=NULLIF($6,''), recurring=$7, renewal_date=$8,
-  needed_by=$9, site_id=COALESCE(NULLIF($10,'')::uuid, site_id), version=version+1, updated_at=now() WHERE id=$1`,
-			r.ID, cat.ID, pid, in.Sensitive, in.AfterTheFact, afterReason, in.Recurring, renewal, needed, derefStr(in.SiteID)); err != nil {
+UPDATE requests SET category_id=$2, project_id=NULLIF($3,'')::uuid, after_the_fact=$4, after_the_fact_reason=NULLIF($5,''), recurring=$6, renewal_date=$7,
+  needed_by=$8, site_id=COALESCE(NULLIF($9,'')::uuid, site_id), version=version+1, updated_at=now() WHERE id=$1`,
+			r.ID, cat.ID, pid, in.AfterTheFact, afterReason, in.Recurring, renewal, needed, derefStr(in.SiteID)); err != nil {
 			return err
 		}
 		return a.Audit(ctx, tx, AuditInput{ActorID: actor.ID, ActorRole: primaryRole(actor), Action: "request.edited", EntityType: "request", EntityID: r.ID, RequestID: r.ID,
@@ -378,13 +433,12 @@ func (a *App) buildRoute(ctx context.Context, requester User, cat categoryRow, t
 		return approval.Route{}, nil, err
 	}
 	in := approval.RouteInput{Requester: requester.Person(), Directory: snap, IsIT: cat.IsIT, IsTravel: cat.travel(), TotalUSDMinor: totalUSD, Policy: pol.Config}
-	if u, ok := snap.First("it_approver"); ok {
-		in.ITApprover = u.Person()
-	}
 	if u, ok := snap.First("coo"); ok {
 		in.COO = u.Person()
 	}
-	if u, ok := snap.First("finance", "dept_head", "manager"); ok {
+	if u, ok, err := a.headOfFinance(ctx, snap); err != nil {
+		return approval.Route{}, nil, err
+	} else if ok {
 		in.Fallback = u.Person()
 	}
 	route, err := approval.BuildRoute(in)
@@ -410,6 +464,15 @@ func (a *App) Submit(ctx context.Context, actor User, id string, ifMatch int) (R
 		res, err := workflow.Next(workflow.State(r.Status), workflow.Submit, workflow.Facts{})
 		if err != nil {
 			return illegal(err)
+		}
+		if r.ReplacesID != "" {
+			old, err := a.loadRequestRow(ctx, r.ReplacesID)
+			if err != nil {
+				return err
+			}
+			if old.Status == string(workflow.Paid) || old.Status == string(workflow.Closed) {
+				return Conflict("replaced_request_settled", old.Number+" is already paid, so this cannot replace it. Raise a request for the extra amount only.")
+			}
 		}
 		cat, err := a.loadCategory(ctx, r.CategoryID)
 		if err != nil {
@@ -440,14 +503,25 @@ func (a *App) Submit(ctx context.Context, actor User, id string, ifMatch int) (R
 			return err
 		}
 		now := a.Clock.Now()
+		if r.Recurring && rev.Term < 12 { // a draft written before subscriptions were annual
+			rev.Term = 12
+			if _, err := tx.Exec(ctx, `UPDATE request_revisions SET term_months=12 WHERE id=$1`, rev.ID); err != nil {
+				return err
+			}
+		}
+		if r.Recurring && r.RenewalDate == nil {
+			if _, err := tx.Exec(ctx, `UPDATE requests SET renewal_date=$2 WHERE id=$1`, r.ID, now.AddDate(1, 0, 0)); err != nil {
+				return err
+			}
+		}
 		pr, err := a.price(ctx, rev.Money(), rev.PerMonth, rev.Term, now)
 		if err != nil {
 			return err
 		}
 		rev.FxRate, rev.AmountUSD, rev.TotalUSD = pr.Rate.Decimal(), pr.AmountUSD, pr.TotalUSD
 		rev.Hash = revision.Hash(rev.content(r.CategoryID, r.ProjectID))
-		if _, err := tx.Exec(ctx, `UPDATE request_revisions SET fx_rate=$2::numeric, amount_usd_minor=$3, total_usd_minor=$4, content_hash=$5 WHERE id=$1`,
-			rev.ID, rev.FxRate, rev.AmountUSD, rev.TotalUSD, rev.Hash); err != nil {
+		if _, err := tx.Exec(ctx, `UPDATE request_revisions SET fx_rate=$2::numeric, amount_usd_minor=$3, total_usd_minor=$4, content_hash=$5, fx_month=$6::date WHERE id=$1`,
+			rev.ID, rev.FxRate, rev.AmountUSD, rev.TotalUSD, rev.Hash, pr.Month); err != nil {
 			return err
 		}
 		requester, err := a.routingRequester(ctx, r)
@@ -517,6 +591,9 @@ func (a *App) submitProblems(ctx context.Context, r reqRow, rev revRow, cat cate
 	}
 	if len([]rune(rev.Title)) < 3 {
 		f = append(f, FieldError{"title", "Give the request a short title"})
+	}
+	if r.Recurring && rev.Term > 12 {
+		f = append(f, FieldError{"term_months", "A subscription is approved one year at a time"})
 	}
 	if cat.RequiresTag != "" && r.ProjectID == "" {
 		f = append(f, FieldError{"project_id", "Tag this request to a " + cat.RequiresTag})

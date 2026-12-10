@@ -14,7 +14,7 @@ const err = (status: number, type: string, detail: string) => new ApiError(statu
 const delay = <R,>(v: R, ms = 40): Promise<R> => new Promise((r) => setTimeout(() => r(structuredClone(v)), ms))
 
 const policy: T.PolicyConfig = {
-  coo_threshold_usd_minor: 500000, travel_threshold_usd_minor: 1000000, revision_tolerance_pct: 10,
+  coo_threshold_usd_minor: 500000, travel_threshold_usd_minor: 200000, delegate_cap_usd_minor: 2500000,
   split_window_days: 30, reminder_hours: 24, escalation_hours: 48, hold_to_confirm_usd_minor: 500000, quote_required: true,
 }
 let policies: T.Policy[] = [{ version: 1, effective_from: iso(-24 * 30), created_by_name: 'Karim Saleh', note: 'Initial draft policy', config: { ...policy }, active: true }]
@@ -57,7 +57,7 @@ function route(requester: T.User, c: T.Category, totalUsd: number): { steps: T.S
   const wanted: { kind: T.StepKind; user: T.User | undefined; why: string }[] = []
   const mgr = requester.manager_id ? byId(requester.manager_id) : undefined
   wanted.push({ kind: 'line_manager', user: mgr, why: 'Line manager approves every request' })
-  if (c.is_it) wanted.push({ kind: 'it', user: U.daniel, why: 'IT category: reviewed at any amount' })
+  if (c.is_it) wanted.push({ kind: 'it', user: U.nadia, why: 'The COO approves every IT item, whatever the amount' })
   if (totalUsd >= threshold) wanted.push({ kind: 'coo', user: U.nadia, why: `Total commitment is at or above ${threshold / 100} USD` })
   const steps: T.Step[] = []
   const seen = new Map<string, number>()
@@ -84,7 +84,7 @@ function summarize(d: T.RequestDetail): T.RequestSummary {
   const cur = live.find((s) => s.status === 'pending')
   return {
     id: d.id, number: d.number, title: d.title, status: d.status, version: d.version, requester: d.requester, amount: d.amount,
-    total_usd_minor: d.total_usd_minor, category: d.category, project: d.project, sensitive: d.sensitive,
+    total_usd_minor: d.total_usd_minor, category: d.category, project: d.project,
     rail: { done, total: live.length, current: cur?.approver.display_name ?? null }, created_at: d.created_at, submitted_at: d.submitted_at,
   }
 }
@@ -98,7 +98,7 @@ function permissions(d: T.RequestDetail, me: T.User): T.RequestDetail['permissio
     can_withdraw: own && ['submitted', 'in_review', 'changes_requested', 'draft'].includes(d.status),
     can_revise: own && d.status === 'approved',
     can_approve_step_id: mine && !own ? mine.id : null,
-    can_acknowledge: me.roles.includes('finance') && !!d.timeline.length && d.status === 'approved' && d.steps.some((s) => s.kind === 'finance_ack' && s.status === 'pending'),
+    can_follow_up: own && (d.status === 'approved' || d.status === 'invoiced'),
     can_pay: me.roles.includes('finance') && !own && ['approved', 'invoiced'].includes(d.status),
     can_cancel: (own || me.roles.includes('finance')) && d.status === 'approved',
     can_record_invoice: me.roles.includes('finance') && d.status === 'approved',
@@ -114,13 +114,11 @@ let delegations: T.Delegation[] = [{
   id: uid('de1e', 1), delegator: ref(U.nadia!), delegate: ref(U.omar!), starts_at: iso(-24), ends_at: iso(24 * 3), reason: 'Away: Dubai to Johannesburg', state: 'active',
 }]
 const delegatedTo = (fromId: string, toId: string) => delegations.some((d) => d.state === 'active' && d.delegator.id === fromId && d.delegate.id === toId)
-const allowed: Record<string, string[]> = { [U.nadia!.id]: [U.omar!.id, U.priya!.id] }
 
 function visible(d: T.RequestDetail, me: T.User): boolean {
   const r = me.roles
   const isApprover = d.steps.some((s) => s.approver.id === me.id || delegatedTo(s.approver.id, me.id))
   const own = d.requester.id === me.id
-  if (d.sensitive) return own || isApprover || r.includes('finance') || r.includes('coo')
   if (r.includes('coo') || r.includes('finance') || r.includes('admin') || r.includes('auditor')) return true
   if (own || isApprover) return true
   const requester = byId(d.requester.id)
@@ -130,7 +128,7 @@ function visible(d: T.RequestDetail, me: T.User): boolean {
   return false
 }
 
-interface Seed { n: number; title: string; who: string; cat: string; proj?: number; amount: [number, string]; term?: number; perMonth?: boolean; vendor: string; status: T.RequestStatus; ageH: number; approvedSteps?: number; rejectReason?: string; sensitive?: boolean; noQuote?: string; recurring?: boolean; flags?: { split?: boolean; atf?: boolean }; paid?: string; revisionPct?: number; comment?: string }
+interface Seed { n: number; title: string; who: string; cat: string; proj?: number; amount: [number, string]; term?: number; perMonth?: boolean; vendor: string; status: T.RequestStatus; ageH: number; approvedSteps?: number; rejectReason?: string; noQuote?: string; recurring?: boolean; flags?: { split?: boolean; atf?: boolean }; paid?: string; revisionPct?: number; comment?: string }
 
 function build(s: Seed): void {
   const requester = U[s.who]!
@@ -152,7 +150,7 @@ function build(s: Seed): void {
   }
   const d: T.RequestDetail = {
     id: uid('4e01', s.n), number: `PF-${2600 + s.n}`, title: s.title, status: s.status, version: 1, requester: ref(requester), amount: rev.amount,
-    total_usd_minor: total, category: c, project, sensitive: !!s.sensitive, created_at: created, submitted_at: created, revision: rev,
+    total_usd_minor: total, category: c, project, created_at: created, submitted_at: created, revision: rev,
     description: `${s.title}. Raised from ${siteOf(requester).name}.`, vendor: s.vendor, site_id: requester.site_id ?? undefined, policy_version: 1,
     split_flag: !!s.flags?.split, after_the_fact: !!s.flags?.atf, recurring: !!s.recurring, renewal_date: s.recurring ? '2027-03-01' : null, approved_revision_no: null,
     steps, revisions: [rev], comments: [], attachments: [], payments: [], invoice_matches: [], timeline: [],
@@ -191,15 +189,6 @@ function build(s: Seed): void {
     const nextAmount = Math.round(minor * (1 + s.revisionPct / 100))
     const r2: T.Revision = { ...rev, id: uid('7e72', s.n), rev_no: 2, amount: money(nextAmount, s.amount[1]), amount_usd_minor: Math.round(usd * (1 + s.revisionPct / 100)), total_usd_minor: Math.round(total * (1 + s.revisionPct / 100)), change_reason: 'Supplier updated the quote', created_at: iso(-s.ageH + 30), content_hash: hashOf('rev2' + s.n) }
     d.revisions.push(r2); d.revision = r2; d.amount = r2.amount; d.total_usd_minor = r2.total_usd_minor
-    if (s.revisionPct > 10) {
-      d.status = 'revision_pending'
-      d.steps.forEach((x) => { x.superseded = true })
-      const r = route(requester, c, r2.total_usd_minor)
-      r.steps.forEach((x) => { x.seq += 10 })
-      d.steps.push(...r.steps)
-    } else {
-      d.steps.push({ id: uid('5e0f', s.n), seq: 20, kind: 'finance_ack', approver: ref(U.tom!), status: 'pending', why: 'Increase within tolerance: Finance acknowledges', covers_step_ids: [] })
-    }
     d.version = 2
     log('revision.created', requester, d, { rev_no: 2, delta_pct: s.revisionPct }, null, iso(-s.ageH + 30))
   }
@@ -233,11 +222,11 @@ const SEEDS: Seed[] = [
   { n: 8, title: 'Visa fees, Lubumbashi to Dubai transfer', who: 'leila', cat: 'other', amount: [350, 'USD'], vendor: 'Dubai Immigration', status: 'approved', ageH: 90, noQuote: 'Official fee, no quote issued' },
   { n: 9, title: 'Freight, copper cathode, Dar es Salaam', who: 'grace', cat: 'logi', amount: [31000, 'USD'], vendor: 'Maersk Logistics', status: 'paid', ageH: 300, paid: 'MSK-88231' },
   { n: 10, title: 'Site network switch replacement', who: 'lucas', cat: 'it-hw', amount: [2400, 'USD'], vendor: 'Cisco Partner', status: 'invoiced', ageH: 200 },
-  { n: 11, title: 'Executive coaching programme', who: 'fatima', cat: 'prof', amount: [8800, 'USD'], vendor: 'Kestrel Partners', status: 'approved', ageH: 80, sensitive: true },
+  { n: 11, title: 'Executive coaching programme', who: 'fatima', cat: 'prof', amount: [8800, 'USD'], vendor: 'Kestrel Partners', status: 'approved', ageH: 80 },
   { n: 12, title: 'Marketing booth, Indaba', who: 'hassan', cat: 'mkt', amount: [6400, 'USD'], vendor: 'Expo Display Co', status: 'rejected', ageH: 70, rejectReason: 'Need a second quote and the event budget owner.' },
   { n: 13, title: 'Cloud hosting, process historian', who: 'karim', cat: 'it-sw', proj: 1, amount: [1100, 'USD'], term: 12, perMonth: true, vendor: 'Azure', status: 'approved', ageH: 400, recurring: true },
-  { n: 14, title: 'Safety audit, tailings dam', who: 'amara', cat: 'prof', amount: [4800, 'USD'], vendor: 'Golder Associates', status: 'approved', ageH: 240, revisionPct: 5 },
-  { n: 15, title: 'Crusher liner set', who: 'amara', cat: 'equip', amount: [4200, 'USD'], vendor: 'Metso', status: 'approved', ageH: 220, revisionPct: 60 },
+  { n: 14, title: 'Safety audit, tailings dam', who: 'amara', cat: 'prof', amount: [4800, 'USD'], vendor: 'Golder Associates', status: 'approved', ageH: 240, revisionPct: -5 },
+  { n: 15, title: 'Crusher liner set', who: 'amara', cat: 'equip', amount: [4200, 'USD'], vendor: 'Metso', status: 'approved', ageH: 220, revisionPct: -10 },
   { n: 16, title: 'Trading mission, Nairobi, four travellers', who: 'hassan', cat: 'travel', proj: 7, amount: [9600, 'USD'], vendor: 'Kenya Airways', status: 'in_review', ageH: 14 },
   { n: 17, title: 'Procurement software seats', who: 'leila', cat: 'it-sw', proj: 4, amount: [2400, 'USD'], term: 12, perMonth: true, vendor: 'Coupa', status: 'in_review', ageH: 9, flags: { split: true } },
   { n: 18, title: 'Emergency generator hire, after the fact', who: 'amara', cat: 'equip', amount: [3800, 'USD'], vendor: 'Aggreko', status: 'approved', ageH: 150, flags: { atf: true } },
@@ -304,7 +293,7 @@ export const mockApi: Api = {
   demoPeople: () => done(Object.entries(U).map(([key, u]) => ({ id: u.id, email: u.email, display_name: u.display_name, title: u.title ?? '', roles: u.roles, story: STORIES[key], password_hint: 'preflight', login_url: `/auth/login?login_hint=${u.email}` }))),
   users: (q) => done(Object.values(U).filter((u) => (!q?.q || u.display_name.toLowerCase().includes(q.q.toLowerCase())) && (!q?.role || u.roles.includes(q.role as T.Role)))),
   sites: () => done(SITES),
-  fxRates: () => done(Object.entries(FX).map(([currency, r]) => ({ currency, usd_per_unit: String(r), as_of: '2026-12-01' }))),
+  fxRates: () => done(Object.entries(FX).map(([currency, r]) => ({ currency, usd_per_unit: String(r), as_of: '2026-11-30', month: '2026-11' }))),
   categories: () => done(CATEGORIES),
 
   requests: (q) => {
@@ -331,7 +320,7 @@ export const mockApi: Api = {
     const total = input.amount_is_per_month ? usd * input.term_months : usd
     const id = uid('4e01', ++seq)
     const rev: T.Revision = { id: uid('7e71', seq), rev_no: 1, title: input.title, description: input.description ?? '', vendor: input.vendor ?? '', amount: input.amount, amount_is_per_month: !!input.amount_is_per_month, fx_rate: String(rate), amount_usd_minor: usd, total_usd_minor: total, term_months: input.term_months, no_quote_reason: input.no_quote_reason ?? null, quote_attachment_id: input.quote_attachment_id ?? null, change_reason: 'Initial request', created_by: me.id, created_at: iso(0), content_hash: hashOf('r' + seq) }
-    const d: T.RequestDetail = { id, number: `PF-${2600 + seq}`, title: input.title, status: 'draft', version: 1, requester: ref(me), amount: input.amount, total_usd_minor: total, category: c, project: PROJECTS.find((p) => p.id === input.project_id) ?? null, sensitive: !!input.sensitive, created_at: iso(0), submitted_at: null, revision: rev, description: input.description ?? '', vendor: input.vendor ?? '', site_id: me.site_id ?? undefined, policy_version: 1, split_flag: false, after_the_fact: !!input.after_the_fact, recurring: !!input.recurring, renewal_date: input.renewal_date ?? null, approved_revision_no: null, steps: [], revisions: [rev], comments: [], attachments: [], payments: [], invoice_matches: [], timeline: [], consequence: null, recommendation: { verdict: 'within_policy', checks: [] }, permissions: {} }
+    const d: T.RequestDetail = { id, number: `PF-${2600 + seq}`, title: input.title, status: 'draft', version: 1, requester: ref(me), amount: input.amount, total_usd_minor: total, category: c, project: PROJECTS.find((p) => p.id === input.project_id) ?? null, created_at: iso(0), submitted_at: null, revision: rev, description: input.description ?? '', vendor: input.vendor ?? '', site_id: me.site_id ?? undefined, policy_version: 1, split_flag: false, after_the_fact: !!input.after_the_fact, recurring: !!input.recurring, renewal_date: input.renewal_date ?? null, approved_revision_no: null, steps: [], revisions: [rev], comments: [], attachments: [], payments: [], invoice_matches: [], timeline: [], consequence: null, recommendation: { verdict: 'within_policy', checks: [] }, permissions: {} }
     const same = rows.filter((r) => r.d.requester.id === me.id && r.d.vendor === d.vendor && r.d.id !== id)
     const thr = policies.find((p) => p.active)!.config.coo_threshold_usd_minor
     d.split_flag = same.length > 0 && same.reduce((a, r) => a + r.d.total_usd_minor, total) >= thr && total < thr
@@ -364,15 +353,9 @@ export const mockApi: Api = {
     const approved = d.revisions.find((r) => r.rev_no === d.approved_revision_no) ?? d.revision
     const pct = ((total - approved.total_usd_minor) / approved.total_usd_minor) * 100
     const rev: T.Revision = { ...d.revision, id: uid('7e72', ++seq), rev_no: d.revisions.length + 1, amount: input.amount, amount_usd_minor: usd, total_usd_minor: total, term_months: input.term_months, change_reason: input.change_reason, created_at: iso(0), created_by: me.id, content_hash: hashOf('r' + seq) }
+    if (pct > 0) throw err(409, 'new_request_required', 'Once approved, it is approved. A higher amount needs a new request linked to this one.')
     d.revisions.push(rev); d.revision = rev; d.version += 1
-    const tol = policies.find((p) => p.active)!.config.revision_tolerance_pct
-    if (pct <= 0) log('revision.created', me, d, { rev_no: rev.rev_no, outcome: 'decrease', delta_pct: pct })
-    else if (pct <= tol) { d.steps.push({ id: uid('5e0f', ++seq), seq: 20, kind: 'finance_ack', approver: ref(U.tom!), status: 'pending', why: `Increase of ${pct.toFixed(1)}% is within the ${tol}% tolerance: Finance acknowledges`, covers_step_ids: [] }); log('revision.created', me, d, { rev_no: rev.rev_no, outcome: 'finance_ack', delta_pct: pct }) }
-    else {
-      d.status = 'revision_pending'; d.steps.forEach((s) => { s.superseded = true })
-      const r = route(byId(d.requester.id), d.category, total); r.steps.forEach((s) => { s.seq += 10 }); d.steps.push(...r.steps)
-      log('revision.created', me, d, { rev_no: rev.rev_no, outcome: 'reapproval', delta_pct: pct })
-    }
+    log('revision.created', me, d, { rev_no: rev.rev_no, outcome: 'decrease', delta_pct: pct })
     return withPerms(d, me)
   }),
   diffRevisions: (id, from, to) => {
@@ -382,7 +365,7 @@ export const mockApi: Api = {
     if (a.amount.amount_minor !== b.amount.amount_minor) changes.push({ field: 'Amount', before: `${a.amount.currency} ${a.amount.amount_minor}`, after: `${b.amount.currency} ${b.amount.amount_minor}` })
     if (a.term_months !== b.term_months) changes.push({ field: 'Term', before: `${a.term_months} months`, after: `${b.term_months} months` })
     if (a.total_usd_minor !== b.total_usd_minor) changes.push({ field: 'Total commitment (USD)', before: String(a.total_usd_minor), after: String(b.total_usd_minor) })
-    return done<T.RevisionDiff>({ from: a, to: b, delta_pct: pct, classification: pct === 0 ? 'unchanged' : pct < 0 ? 'decrease' : pct <= 10 ? 'within_tolerance' : 'above_tolerance', changes })
+    return done<T.RevisionDiff>({ from: a, to: b, delta_pct: pct, classification: pct === 0 ? 'unchanged' : pct < 0 ? 'decrease' : 'increase', changes })
   },
   addComment: (id, body) => { const d = find(id); const c: T.Comment = { id: uid('c0c1', ++seq), author: ref(current()), body, created_at: iso(0) }; d.comments.push(c); log('comment.added', current(), d); return done(c) },
   uploadAttachment: (id, file, kind) => { const d = find(id); const a: T.Attachment = { id: uid('a772', ++seq), request_id: id, kind, filename: file.name, content_type: file.type, size_bytes: file.size, extraction_status: 'done', created_at: iso(0) }; d.attachments.push(a); return done(a) },
@@ -442,14 +425,11 @@ export const mockApi: Api = {
   createDelegation: (input, meta) => once(meta, () => {
     const me = current()
     const from = input.delegator_id ?? me.id
-    if (!(allowed[from] ?? []).includes(input.delegate_id)) throw err(422, 'delegate_not_allowed', 'This person is not on the allowed delegate list for that approver')
     const dl: T.Delegation = { id: uid('de1e', ++seq), delegator: ref(byId(from)), delegate: ref(byId(input.delegate_id)), starts_at: input.starts_at, ends_at: input.ends_at, reason: input.reason ?? '', state: new Date(input.starts_at).getTime() <= NOW ? 'active' : 'scheduled' }
     delegations = [dl, ...delegations]
     return dl
   }),
   revokeDelegation: (id) => { delegations = delegations.map((d) => (d.id === id ? { ...d, state: 'revoked' as const } : d)); return done(undefined) },
-  delegationAllowed: () => done(Object.entries(allowed).flatMap(([a, ds]) => ds.map((b) => ({ delegator_id: a, delegate_id: b })))),
-  putDelegationAllowed: () => done(undefined),
 
   financeQueue: (stage) => {
     const list = rows.map((r) => r.d).filter((d) => ['approved', 'invoiced', 'paid'].includes(d.status) && (!stage || stage === 'unpaid' ? d.status !== 'paid' : d.status === stage))
@@ -462,7 +442,6 @@ export const mockApi: Api = {
       rows: list.map(summarize),
     })
   },
-  acknowledge: (id, meta) => once(meta, () => { const d = find(id); const st = d.steps.find((s) => s.kind === 'finance_ack' && s.status === 'pending'); if (st) { st.status = 'approved'; st.decided_by = ref(current()); st.decided_at = iso(0) } d.version += 1; d.status = 'approved'; log('revision.acknowledged', current(), d); return withPerms(d) }),
   pay: (id, body, meta) => once(meta, () => {
     const me = current(); const d = find(id)
     if (d.requester.id === me.id) throw err(403, 'self_payment', 'The payer cannot be the requester')
@@ -536,12 +515,12 @@ export const mockApi: Api = {
   cancel: (id, reason, meta) => once(meta, () => { const d = find(id); d.status = 'cancelled'; d.version += 1; log('request.cancelled', current(), d, { reason }); return withPerms(d) }),
   clone: (id, meta) => once(meta, () => { const d = find(id); const me = current(); const copy = structuredClone(d); copy.id = uid('4e01', ++seq); copy.number = `PF-${2600 + seq}`; copy.status = 'draft'; copy.version = 1; copy.steps = []; copy.payments = []; copy.timeline = []; copy.requester = ref(me); copy.created_at = iso(0); copy.submitted_at = null; copy.approved_revision_no = null; rows.push({ d: copy, hash: 0 }); return withPerms(copy, me) }),
   close: (id, meta) => once(meta, () => { const d = find(id); d.status = 'closed'; d.version += 1; log('request.closed', current(), d); return withPerms(d) }),
-  withdrawRevision: (id, meta) => once(meta, () => { const d = find(id); if (d.revisions.length > 1) { d.revisions.pop(); d.revision = d.revisions[d.revisions.length - 1]!; d.amount = d.revision.amount; d.total_usd_minor = d.revision.total_usd_minor } d.steps = d.steps.filter((s) => !s.superseded).filter((s) => s.kind !== 'finance_ack'); d.steps.forEach((s) => { s.superseded = false }); d.status = 'approved'; d.version += 1; return withPerms(d) }),
   receipts: (id) => { const d = find(id); return done(d.steps.filter((s) => !s.superseded).map((s, i) => ({ user_id: s.approver.id, name: s.approver.display_name, step_kind: s.kind, notified_at: iso(-3 - i), first_seen_at: s.status === 'waiting' ? null : iso(-2 - i), seen_count: s.status === 'waiting' ? 0 : 1 }))) },
   markSeen: () => done(undefined),
   approval: async (stepId) => { const cards = await mockApi.approvals('waiting_for_me'); const c = cards.find((x) => x.step.id === stepId) ?? cards[0]; if (!c) throw err(404, 'not_found', 'Approval not found'); return c },
   openApproval: (stepId) => { const d = rows.map((r) => r.d).find((x) => x.steps.some((s) => s.id === stepId)); if (!d) throw err(404, 'not_found', 'Step not found'); return done(withPerms(d)) },
-  delegationCandidates: () => done((allowed[current().id] ?? []).map((i) => ref(byId(i)))),
+  delegationCandidates: () => done(Object.values(U).filter((u) => u!.id !== current().id).map((u) => ref(u!))),
+  followUp: (id, meta) => once(meta, () => { const d = find(id); const copy: T.RequestDetail = { ...d, id: uid('4e05', ++seq), number: `PF-${2600 + seq}`, status: 'draft', version: 1, steps: [], replaces: { id: d.id, number: d.number } }; rows.push({ d: copy, hash: seq }); d.replaced_by = { id: copy.id, number: copy.number }; return withPerms(copy) }),
   recordInvoice: (id, body, meta) => once(meta, () => { const d = find(id); d.status = 'invoiced'; d.version += 1; log('invoice.recorded', current(), d, { invoice_ref: body.invoice_ref }); return withPerms(d) }),
   putFxRate: (r) => { FX[r.currency] = Number(r.usd_per_unit); return done(r) },
   adminNotifications: () => done([{ id: 'n1', channel: 'email', kind: 'approval.assigned', subject: 'Starlink backhaul waits for you', status: 'sent', recipient_name: 'Nadia Frost', request_number: 'PF-2601', created_at: iso(-50), sent_at: iso(-50) }, { id: 'n2', channel: 'teams', kind: 'approval.assigned', subject: 'Starlink backhaul waits for you', status: 'sent', recipient_name: 'Nadia Frost', request_number: 'PF-2601', created_at: iso(-50), sent_at: iso(-50) }, { id: 'n3', channel: 'email', kind: 'reminder', subject: 'Reminder: Reprocessing study lab fees', status: 'failed', recipient_name: 'Nadia Frost', request_number: 'PF-2605', error: 'smtp: connection refused', created_at: iso(-3) }]),

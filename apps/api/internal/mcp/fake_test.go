@@ -11,6 +11,7 @@ import (
 // fakeBackend mimics the service layer's rules: visibility with sensitive requests, current
 // approver, self approval, optimistic version/hash, idempotency keys, and an audit trail.
 type fakeReq struct {
+	restricted bool
 	RequestDetail
 	requesterID string
 	approverID  string
@@ -42,9 +43,9 @@ func newFake() *fakeBackend {
 	f := &fakeBackend{reqs: map[string]*fakeReq{}, idem: map[string]DecisionResult{}, idemBody: map[string]string{},
 		roles: map[string][]string{"nadia": {"coo"}, "tom": {"finance"}, "daniel": {"it_approver"}, "leila": {}, "mallory": {}, "priya": {}}}
 	add := func(id, num, title, status, requester, approver string, usd int64, sensitive bool, proj string) {
-		f.reqs[id] = &fakeReq{requesterID: requester, approverID: approver, hash: "h-" + id + "-1",
+		f.reqs[id] = &fakeReq{restricted: sensitive, requesterID: requester, approverID: approver, hash: "h-" + id + "-1",
 			RequestDetail: RequestDetail{RequestSummary: RequestSummary{ID: id, Number: num, Title: title, Status: status, Requester: requester,
-				Amount: Money{usd, "USD"}, AmountUSDMinor: usd, Sensitive: sensitive, ProjectOrTrip: proj, Version: 1, Category: "IT Hardware", Department: "Technology"},
+				Amount: Money{usd, "USD"}, AmountUSDMinor: usd, ProjectOrTrip: proj, Version: 1, Category: "IT Hardware", Department: "Technology"},
 				Steps: []Step{{Order: 1, Label: "IT approver", Approver: approver, Status: "pending"}}}}
 	}
 	add("r1", "PF-2026-0001", "Laptops for Kolwezi", "in_review", "leila", "daniel", 250000, false, "KOLWEZI Plant Connectivity")
@@ -56,7 +57,7 @@ func newFake() *fakeBackend {
 }
 
 func (f *fakeBackend) visible(p Principal, r *fakeReq) bool {
-	if !r.Sensitive {
+	if !r.restricted {
 		return true
 	}
 	rl := f.roles[p.UserID]

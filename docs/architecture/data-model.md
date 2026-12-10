@@ -213,9 +213,23 @@ erDiagram
   delegation_endings {
     uuid delegation_id PK
   }
+  ai_read_usage {
+    text scope PK
+    date day PK
+  }
+  ai_read_events {
+    uuid actor_id PK
+    uuid idem_key PK
+    text sha256 PK
+  }
+  ai_read_cap_hits {
+    uuid actor_id PK
+    text scope PK
+    date day PK
+  }
 ```
 
-30 tables. The diagram shows keys only. Every column is listed below.
+33 tables. The diagram shows keys only. Every column is listed below.
 
 #### sites
 
@@ -358,6 +372,7 @@ erDiagram
 | `closed_at` | `timestamptz` | nullable |
 | `created_at` | `timestamptz` |  |
 | `updated_at` | `timestamptz` |  |
+| `replaces_request_id` | `uuid` |  |
 
 #### request_revisions
 
@@ -382,6 +397,8 @@ erDiagram
 | `created_by` | `uuid` | references users |
 | `created_at` | `timestamptz` |  |
 | `content_hash` | `text` |  |
+| `fx_month` | `date` |  |
+| `approval_fx_fallback` | `boolean` |  |
 
 #### attachments
 
@@ -653,4 +670,31 @@ erDiagram
 |---|---|---|
 | `delegation_id` | `uuid` | primary key, references delegations, nullable |
 | `ended_at` | `timestamptz` |  |
+
+#### ai_read_usage
+
+| Column | Type | Notes |
+|---|---|---|
+| `scope` | `text` | primary key |
+| `day` | `date` | primary key |
+| `reads` | `int` |  |
+
+#### ai_read_events
+
+| Column | Type | Notes |
+|---|---|---|
+| `actor_id` | `uuid` | primary key |
+| `idem_key` | `uuid` | primary key |
+| `sha256` | `text` | primary key |
+| `day` | `date` |  |
+| `created_at` | `timestamptz` |  |
+
+#### ai_read_cap_hits
+
+| Column | Type | Notes |
+|---|---|---|
+| `actor_id` | `uuid` | primary key |
+| `scope` | `text` | primary key |
+| `day` | `date` | primary key |
+| `hits` | `int` |  |
 <!-- erd:end -->

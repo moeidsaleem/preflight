@@ -34,15 +34,13 @@ func TestLeila_ITRequestInCongoleseFrancs(t *testing.T) {
 	d := w.raise("leila.haddad", "IT_HW", app_money("CDF", 2_000_000_000), func(in *app.RequestInput) { in.Title = "Ruggedised laptops for the Lubumbashi lab" })
 	require.Equal(t, int64(700_000), d.TotalUSDMinor, "CDF 20,000,000 at 0.00035 is USD 7,000")
 	require.Equal(t, "0.0003500000", d.Revision.FxRate)
-	require.Len(t, d.Steps, 3, "manager, IT, then COO because 7,000 is over 5,000")
+	require.Equal(t, []string{"line_manager:Emmanuel Kabila", "it:Nadia Frost"}, kinds(d), "manager, then the COO once for IT and for 7,000")
 	d = w.approve("emmanuel.kabila", d)
-	require.Equal(t, "in_review", d.Status)
-	d = w.approve("daniel.reyes", d)
 	require.Equal(t, "in_review", d.Status)
 	d = w.approve("nadia.frost", d)
 	require.Equal(t, "approved", d.Status)
 	for _, s := range d.Steps {
-		require.Equal(t, "approved", s.Status)
+		require.Contains(t, []string{"approved", "skipped"}, s.Status)
 	}
 }
 

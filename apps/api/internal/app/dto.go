@@ -65,7 +65,7 @@ type RequestSummary struct {
 	TotalUSDMinor int64       `json:"total_usd_minor"`
 	Category      Category    `json:"category"`
 	Project       *Project    `json:"project"`
-	Sensitive     bool        `json:"sensitive"`
+	Sensitive     bool        `json:"-"` // parked: enforced in visibility, shown nowhere
 	Rail          Rail        `json:"rail"`
 	CreatedAt     time.Time   `json:"created_at"`
 	SubmittedAt   *time.Time  `json:"submitted_at"`
@@ -113,6 +113,8 @@ type Revision struct {
 	ApprovalAmountUSDMinor *int64     `json:"approval_amount_usd_minor"`
 	ApprovalTotalUSDMinor  *int64     `json:"approval_total_usd_minor"`
 	ApprovalFxAt           *time.Time `json:"approval_fx_at"`
+	FxMonth                *string    `json:"fx_month"`             // "2026-11": the month-end rate locked on this revision
+	ApprovalFxFallback     bool       `json:"approval_fx_fallback"` // no month-end rate on the day: approval_fx_rate repeats the submission rate
 }
 
 type Step struct {
@@ -185,13 +187,14 @@ type Recommendation struct {
 }
 
 type Permissions struct {
-	CanEdit          bool    `json:"can_edit"`
-	CanSubmit        bool    `json:"can_submit"`
-	CanWithdraw      bool    `json:"can_withdraw"`
-	CanRevise        bool    `json:"can_revise"`
-	CanApproveStepID *string `json:"can_approve_step_id"`
-	CanAcknowledge   bool    `json:"can_acknowledge"`
-	CanPay           bool    `json:"can_pay"`
+	CanEdit            bool    `json:"can_edit"`
+	CanSubmit          bool    `json:"can_submit"`
+	CanWithdraw        bool    `json:"can_withdraw"`
+	CanRevise          bool    `json:"can_revise"`
+	CanApproveStepID   *string `json:"can_approve_step_id"`
+	CanFollowUp        bool    `json:"can_follow_up"`
+	CoverBlockedReason *string `json:"cover_blocked_reason"`
+	CanPay             bool    `json:"can_pay"`
 	// additive
 	CanCancel        bool              `json:"can_cancel"`
 	CanRecordInvoice bool              `json:"can_record_invoice"`
@@ -237,23 +240,26 @@ type RequestDetail struct {
 	RenewalDate        *string  `json:"renewal_date"`
 	ApprovedRevisionNo *int     `json:"approved_revision_no"`
 	// additive
-	NeedsBy            *string        `json:"needed_by"`
-	AfterTheFactReason *string        `json:"after_the_fact_reason"`
-	RejectionReason    *string        `json:"rejection_reason"`
-	SplitRelated       []RequestRef   `json:"split_related"`
-	RenewalOf          *RequestRef    `json:"renewal_of"`
-	RenewalRequest     *RequestRef    `json:"renewal_request"`
-	PendingRevision    *Revision      `json:"pending_revision"`
-	Steps              []Step         `json:"steps"`
-	Revisions          []Revision     `json:"revisions"`
-	Comments           []Comment      `json:"comments"`
-	Attachments        []Attachment   `json:"attachments"`
-	Payments           []Payment      `json:"payments"`
-	InvoiceMatches     []InvoiceMatch `json:"invoice_matches"`
-	Timeline           []AuditEntry   `json:"timeline"`
-	Consequence        *string        `json:"consequence"`
-	Recommendation     Recommendation `json:"recommendation"`
-	Permissions        Permissions    `json:"permissions"`
+	NeedsBy            *string      `json:"needed_by"`
+	AfterTheFactReason *string      `json:"after_the_fact_reason"`
+	RejectionReason    *string      `json:"rejection_reason"`
+	SplitRelated       []RequestRef `json:"split_related"`
+	RenewalOf          *RequestRef  `json:"renewal_of"`
+	RenewalRequest     *RequestRef  `json:"renewal_request"`
+	// A higher amount after approval is a new request: it replaces the old one once approved.
+	Replaces        *RequestRef    `json:"replaces"`
+	ReplacedBy      *RequestRef    `json:"replaced_by"`
+	PendingRevision *Revision      `json:"pending_revision"`
+	Steps           []Step         `json:"steps"`
+	Revisions       []Revision     `json:"revisions"`
+	Comments        []Comment      `json:"comments"`
+	Attachments     []Attachment   `json:"attachments"`
+	Payments        []Payment      `json:"payments"`
+	InvoiceMatches  []InvoiceMatch `json:"invoice_matches"`
+	Timeline        []AuditEntry   `json:"timeline"`
+	Consequence     *string        `json:"consequence"`
+	Recommendation  Recommendation `json:"recommendation"`
+	Permissions     Permissions    `json:"permissions"`
 }
 
 type RequestRef struct {

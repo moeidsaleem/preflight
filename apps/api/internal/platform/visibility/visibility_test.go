@@ -58,5 +58,6 @@ func TestRules(t *testing.T) {
 	require.False(t, can(org.Leila, open))
 	// an active delegate sees what the delegator sees as approver
 	testkit.Exec(t, pool, `INSERT INTO delegations (delegator_id, delegate_id, starts_at, ends_at, created_by) VALUES ($1,$2, now()-interval '1 day', now()+interval '1 day', $1)`, org.Daniel, org.Omar)
-	require.True(t, can(org.Omar, sens), "delegate of an approver")
+	require.True(t, can(org.Omar, open), "delegate of an approver")
+	require.False(t, can(org.Omar, sens), "cover opens a restricted request only through the API, where the read is recorded")
 }

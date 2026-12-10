@@ -1,7 +1,7 @@
 // Package mcp serves Preflight over the Model Context Protocol (streamable HTTP at /mcp).
 //
 // It owns no business rules. Every tool calls Backend, which worker core implements over the same
-// service layer the REST handlers use, so permission checks, visibility (sensitive requests),
+// service layer the REST handlers use, so permission checks, visibility (restricted requests),
 // idempotency keys, optimistic concurrency and the audit chain are identical to the REST API.
 // This package adds: bearer auth with the API's OIDC verifier, tool schemas, and the two-call
 // confirmation flow for approve and reject.
@@ -57,7 +57,6 @@ type RequestSummary struct {
 	Requester      string `json:"requester,omitempty"`
 	Amount         Money  `json:"amount"`
 	AmountUSDMinor int64  `json:"amount_usd_minor"`
-	Sensitive      bool   `json:"sensitive,omitempty"`
 	SubmittedAt    string `json:"submitted_at,omitempty"`
 	WaitingOnMe    bool   `json:"waiting_on_me,omitempty"`
 	Version        int    `json:"version"`

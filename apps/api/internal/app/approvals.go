@@ -8,16 +8,15 @@ import (
 	"encoding/hex"
 	"fmt"
 	"net/http"
-	"strings"
 	"time"
 
 	"github.com/jackc/pgx/v5"
 
 	"github.com/moeidsaleem/preflight/apps/api/internal/domain/approval"
-	"github.com/moeidsaleem/preflight/apps/api/internal/domain/delegation"
 	"github.com/moeidsaleem/preflight/apps/api/internal/domain/money"
 	"github.com/moeidsaleem/preflight/apps/api/internal/domain/workflow"
 	"github.com/moeidsaleem/preflight/apps/api/internal/platform/cloudevent"
+	"github.com/moeidsaleem/preflight/apps/api/internal/platform/cover"
 )
 
 type ApproveInput struct {
@@ -110,18 +109,24 @@ func (a *App) prepareDecision(ctx context.Context, actor User, stepID string, if
 	if hash != "" && hash != d.rev.Hash {
 		return d, Stale("stale_revision", "The request changed after you opened it. Look at the new version before deciding.")
 	}
-	ds, err := a.loadDelegationsFor(ctx, actor.ID)
+	snap, err := a.Snapshot(ctx)
 	if err != nil {
 		return d, err
 	}
-	d.dec, err = approval.CanDecideFor(approval.StepRef{ID: d.step.ID, Seq: d.step.Seq, Kind: approval.Kind(d.step.Kind), ApproverID: d.step.ApproverID,
-		Status: approval.StepStatus(d.step.Status), EscalatedToID: d.step.EscalatedTo}, d.r.askers(), actor.ID, ds.ds, delegation.Allowlist(ds.allow), a.Clock.Now())
+	ref, facts, err := cover.Facts(ctx, a.Q(ctx), actor.ID, d.step.ID, a.Clock.Now())
+	if err != nil {
+		return d, err
+	}
+	d.dec, err = approval.CanDecide(ref, facts)
 	switch err {
 	case nil:
 	case approval.ErrSelfApproval:
 		return d, problem(http.StatusForbidden, "self_approval", "Not allowed", "You raised this request, so you cannot approve it.")
 	case approval.ErrNotApprover:
 		return d, problem(http.StatusForbidden, "not_approver", "Not allowed", "This step is not yours to decide.")
+	case approval.ErrPaysDelegate, approval.ErrOwnLine, approval.ErrOverCap:
+		code, why := coverRefusal(err, facts, snap.Users[d.step.ApproverID].Name)
+		return d, problem(http.StatusForbidden, code, "Not delegated", why)
 	case approval.ErrStepNotActive:
 		return d, Conflict("step_not_active", "This step is not waiting for a decision.")
 	default:
@@ -182,6 +187,11 @@ func (a *App) Approve(ctx context.Context, actor User, stepID string, ifMatch in
 		}
 		set := "status=$2, version=version+1, updated_at=$3"
 		if res.To == workflow.Approved {
+			if d.r.ReplacesID != "" {
+				if err := a.replaceOld(ctx, tx, actor, d.r); err != nil {
+					return err
+				}
+			}
 			set += ", approved_at=$3, approved_revision_id=current_revision_id"
 		}
 		if _, err := tx.Exec(ctx, `UPDATE requests SET `+set+` WHERE id=$1`, d.r.ID, string(res.To), now); err != nil {
@@ -231,7 +241,7 @@ func (a *App) Approve(ctx context.Context, actor User, stepID string, ifMatch in
 	if err != nil {
 		return RequestDetail{}, err
 	}
-	return a.GetRequest(ctx, actor, reqID)
+	return a.afterDecision(ctx, actor, reqID)
 }
 
 func plural(n int) string {
@@ -258,8 +268,9 @@ func (a *App) promoteRevision(ctx context.Context, tx pgx.Tx, r reqRow, rev revR
 // the amounts that routing and totals use stay at the submission rate. A missing rate never blocks an approval.
 func (a *App) recordApprovalRate(ctx context.Context, tx pgx.Tx, rev revRow) error {
 	now := a.Clock.Now()
-	rate, err := a.fxRate(ctx, rev.Currency, now)
-	if err != nil {
+	rate, _, err := a.fxRate(ctx, rev.Currency, now)
+	fallback := err != nil
+	if fallback {
 		rate, err = money.ParseRate(rev.FxRate)
 		if err != nil {
 			return nil
@@ -274,8 +285,8 @@ func (a *App) recordApprovalRate(ctx context.Context, tx pgx.Tx, rev revRow) err
 	if err1 != nil || err2 != nil {
 		return nil
 	}
-	_, err = tx.Exec(ctx, `UPDATE request_revisions SET approval_fx_rate=$2::numeric, approval_amount_usd_minor=$3, approval_total_usd_minor=$4, approval_fx_at=$5 WHERE id=$1`,
-		rev.ID, rate.Decimal(), amt.Amount, tot.Amount, now)
+	_, err = tx.Exec(ctx, `UPDATE request_revisions SET approval_fx_rate=$2::numeric, approval_amount_usd_minor=$3, approval_total_usd_minor=$4, approval_fx_at=$5, approval_fx_fallback=$6 WHERE id=$1`,
+		rev.ID, rate.Decimal(), amt.Amount, tot.Amount, now, fallback)
 	return err
 }
 
@@ -318,16 +329,9 @@ func (a *App) Reject(ctx context.Context, actor User, stepID string, ifMatch int
 		case res.To == workflow.Rejected:
 			set += ", rejection_reason=$4"
 			args = append(args, reason)
-		case res.To == workflow.Approved: // a revision was refused: the approved amount stands
-			set += ", current_revision_id=approved_revision_id"
 		}
 		if _, err := tx.Exec(ctx, `UPDATE requests SET `+set+` WHERE id=$1`, args...); err != nil {
 			return err
-		}
-		if d.r.Status == string(workflow.RevisionPending) && !in.RequestChanges {
-			if _, err := tx.Exec(ctx, `UPDATE request_revisions SET status='rejected' WHERE id=$1`, d.rev.ID); err != nil {
-				return err
-			}
 		}
 		if in.RequestChanges {
 			if _, err := tx.Exec(ctx, `INSERT INTO comments (id, request_id, author_id, body) VALUES ($1,$2,$3,$4)`, newID(), d.r.ID, actor.ID, "Changes requested: "+reason); err != nil {
@@ -357,7 +361,45 @@ func (a *App) Reject(ctx context.Context, actor User, stepID string, ifMatch int
 	if err != nil {
 		return RequestDetail{}, err
 	}
-	return a.GetRequest(ctx, actor, reqID)
+	return a.afterDecision(ctx, actor, reqID)
+}
+
+// afterDecision answers a decision. Someone who decided in another's place may no longer read the request, because
+// nothing there waits on that person any more: they get the outcome and none of the content.
+func (a *App) afterDecision(ctx context.Context, actor User, id string) (RequestDetail, error) {
+	ok, err := a.canViewRequest(ctx, actor, id)
+	if err != nil {
+		return RequestDetail{}, err
+	}
+	if ok {
+		return a.GetRequest(ctx, actor, id)
+	}
+	d, err := a.loadDetail(ctx, actor, id)
+	if err != nil {
+		return RequestDetail{}, err
+	}
+	return withheld(d), nil
+}
+
+const withheldTitle = "Decision recorded"
+
+func withheld(d RequestDetail) RequestDetail {
+	zero := money.Money{Amount: 0, Currency: "USD"}
+	out := RequestDetail{}
+	out.ID, out.Number, out.Status, out.Version, out.Title = d.ID, d.Number, d.Status, d.Version, withheldTitle
+	out.CreatedAt, out.SubmittedAt, out.UpdatedAt = d.CreatedAt, d.SubmittedAt, d.UpdatedAt
+	out.Requester = d.Requester
+	out.Requester.DisplayName, out.Requester.Title = "Withheld", ""
+	out.Category = Category{ID: d.Category.ID, Code: "WITHHELD", Name: "Withheld"}
+	out.Amount = zero
+	out.Rail = Rail{Done: d.Rail.Done, Total: d.Rail.Total, Steps: []RailStep{}}
+	out.Revision = Revision{ID: d.Revision.ID, RevNo: d.Revision.RevNo, Title: withheldTitle, Amount: zero, FxRate: "1", TermMonths: 1,
+		CreatedAt: d.Revision.CreatedAt, CreatedBy: d.Revision.CreatedBy, Kind: d.Revision.Kind, Status: d.Revision.Status}
+	out.Revisions, out.Steps, out.Comments, out.Attachments = []Revision{}, []Step{}, []Comment{}, []Attachment{}
+	out.Timeline, out.Payments, out.InvoiceMatches, out.SplitRelated = []AuditEntry{}, []Payment{}, []InvoiceMatch{}, []RequestRef{}
+	out.Recommendation = Recommendation{Verdict: "within_policy", Checks: []Check{}}
+	out.Permissions = Permissions{WhyNot: map[string]string{}}
+	return out
 }
 
 // OpenStep records that the approver saw the request (read receipt). The first read moves submitted to in_review.
@@ -560,18 +602,23 @@ func sentence(d RequestDetail) string {
 
 // ListApprovals returns steps waiting for the person (and for those they cover), or what they decided recently.
 func (a *App) ListApprovals(ctx context.Context, actor User, state string) ([]ApprovalCard, error) {
-	var q string
-	args := []any{actor.ID, a.Clock.Now()}
+	var rows pgx.Rows
+	var err error
 	if state == "decided" {
-		q = `SELECT s.id::text FROM approval_steps s WHERE (s.decided_by=$1::uuid OR s.approver_id=$1::uuid) AND s.decided_at IS NOT NULL AND s.status IN ('approved','rejected') ORDER BY s.decided_at DESC LIMIT 30`
+		rows, err = a.Q(ctx).Query(ctx, `SELECT s.id::text FROM approval_steps s WHERE (s.decided_by=$1::uuid OR s.approver_id=$1::uuid) AND s.decided_at IS NOT NULL AND s.status IN ('approved','rejected') ORDER BY s.decided_at DESC LIMIT 30`, actor.ID)
 	} else {
-		q = `SELECT s.id::text FROM approval_steps s JOIN requests r ON r.id=s.request_id AND r.current_revision_id=s.revision_id
- WHERE s.status='pending' AND r.status IN ('submitted','in_review','revision_pending') AND (s.approver_id=$1::uuid OR s.escalated_to=$1::uuid
-   OR EXISTS (SELECT 1 FROM delegations d JOIN delegation_allowed al ON al.delegator_id=d.delegator_id AND al.delegate_id=d.delegate_id
-        WHERE d.delegator_id=s.approver_id AND d.delegate_id=$1::uuid AND d.revoked_at IS NULL AND d.starts_at<=$2::timestamptz AND d.ends_at>$2::timestamptz))
- ORDER BY s.activated_at ASC NULLS LAST`
+		hits, herr := a.covered(ctx, actor, "")
+		if herr != nil {
+			return nil, herr
+		}
+		steps := make([]string, len(hits))
+		for i, h := range hits {
+			steps[i] = h.StepID
+		}
+		rows, err = a.Q(ctx).Query(ctx, `SELECT s.id::text FROM approval_steps s JOIN requests r ON r.id=s.request_id AND r.current_revision_id=s.revision_id
+ WHERE s.status='pending' AND r.status IN ('submitted','in_review') AND (s.approver_id=$1::uuid OR s.id = ANY($2::uuid[]))
+ ORDER BY s.activated_at ASC NULLS LAST`, actor.ID, steps)
 	}
-	rows, err := a.Q(ctx).Query(ctx, q, args[:argCount(state)]...)
 	if err != nil {
 		return nil, err
 	}
@@ -599,16 +646,7 @@ func (a *App) ListApprovals(ctx context.Context, actor User, state string) ([]Ap
 	return out, nil
 }
 
-func argCount(state string) int {
-	if state == "decided" {
-		return 1
-	}
-	return 2
-}
-
 // GetApprovalCard is one card by step id, for the confirm screen.
 func (a *App) GetApprovalCard(ctx context.Context, actor User, stepID string) (ApprovalCard, error) {
 	return a.approvalCard(ctx, actor, stepID)
 }
-
-var _ = strings.TrimSpace

@@ -99,6 +99,11 @@ func main() {
 		}
 		return
 	}
+	// Rules that changed since the database was written are applied once, through the audit chain, before anything serves.
+	if err := app.New(pool, cfg, nil).ApplyUpgrades(ctx); err != nil {
+		log.Error("upgrade", "err", err)
+		os.Exit(1)
+	}
 	if cfg.SeedOnStart {
 		if res, err := seed.Run(ctx, pool, cfg, seed.Options{History: true}, log); err != nil {
 			log.Error("seed on start", "err", err)

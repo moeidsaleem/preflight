@@ -4,34 +4,24 @@ import (
 	"testing"
 
 	. "github.com/moeidsaleem/preflight/apps/api/internal/domain/revision"
-	"github.com/moeidsaleem/preflight/apps/api/internal/domain/workflow"
 )
 
 func TestClassify(t *testing.T) {
 	cases := []struct {
-		name      string
-		old, new  int64
-		tol       int
-		want      Class
-		wantGuard workflow.Guard
+		name     string
+		old, new int64
+		want     Class
 	}{
-		{"Tom: approved for 5000 then someone makes it 8 (+60%) re-runs approval", 500_000, 800_000, 10, AboveTolerance, workflow.AboveTol},
-		{"Tom: quotes do change, +5% needs Finance only", 500_000, 525_000, 10, WithinTolerance, workflow.WithinTol},
-		{"exactly +10% is still within tolerance", 500_000, 550_000, 10, WithinTolerance, workflow.WithinTol},
-		{"one cent over +10% re-runs approval", 500_000, 550_001, 10, AboveTolerance, workflow.AboveTol},
-		{"cheaper quote is recorded only", 500_000, 450_000, 10, Decreased, workflow.Decrease},
-		{"same amount, other text edit", 500_000, 500_000, 10, Unchanged, workflow.Decrease},
-		{"tolerance 0 means any increase re-runs approval", 500_000, 500_001, 0, AboveTolerance, workflow.AboveTol},
-		{"tolerance is configurable: 25% allows +20%", 500_000, 600_000, 25, WithinTolerance, workflow.WithinTol},
+		{"Nadia 3: once approved it is approved, +60% is an increase", 500_000, 800_000, Increased},
+		{"Nadia 3: one cent more is an increase", 500_000, 500_001, Increased},
+		{"cheaper quote is recorded only", 500_000, 450_000, Decreased},
+		{"same amount, other text edit", 500_000, 500_000, Unchanged},
+		{"nothing approved yet", 0, 100, Increased},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
-			got, _ := Classify(c.old, c.new, c.tol)
-			if got != c.want {
+			if got, _ := Classify(c.old, c.new); got != c.want {
 				t.Fatalf("got %s want %s", got, c.want)
-			}
-			if got.Guard() != c.wantGuard {
-				t.Fatalf("guard %s want %s", got.Guard(), c.wantGuard)
 			}
 		})
 	}

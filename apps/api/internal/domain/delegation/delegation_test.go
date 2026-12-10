@@ -9,19 +9,7 @@ import (
 
 var now = time.Date(2026, 12, 8, 9, 0, 0, 0, time.UTC)
 
-func allow(pairs ...[2]string) Allowlist {
-	return func(a, b string) bool {
-		for _, p := range pairs {
-			if p[0] == a && p[1] == b {
-				return true
-			}
-		}
-		return false
-	}
-}
-
 func TestValidate(t *testing.T) {
-	al := allow([2]string{"nadia", "omar"}, [2]string{"nadia", "priya"})
 	d := func(n int) time.Time { return now.Add(time.Duration(n) * 24 * time.Hour) }
 	cases := []struct {
 		name       string
@@ -30,7 +18,7 @@ func TestValidate(t *testing.T) {
 		want       error
 	}{
 		{"Nadia: I am on a flight half of next month, Omar covers", "nadia", "omar", d(1), d(10), nil},
-		{"Nadia: not just anyone, Daniel is not on my list", "nadia", "daniel", d(1), d(10), ErrNotAllowed},
+		{"Nadia 4: one person I pick, whoever that is", "nadia", "daniel", d(1), d(10), nil},
 		{"cannot cover for yourself", "nadia", "nadia", d(1), d(10), ErrSelf},
 		{"end before start", "nadia", "omar", d(5), d(2), ErrWindow},
 		{"a window that already ended", "nadia", "omar", d(-5), d(-1), ErrWindow},
@@ -38,7 +26,7 @@ func TestValidate(t *testing.T) {
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
-			if err := Validate(c.from, c.to, c.start, c.end, now, al); err != c.want {
+			if err := Validate(c.from, c.to, c.start, c.end, now); err != c.want {
 				t.Fatalf("got %v want %v", err, c.want)
 			}
 		})
@@ -46,28 +34,24 @@ func TestValidate(t *testing.T) {
 }
 
 func TestStateAndCovering(t *testing.T) {
-	al := allow([2]string{"nadia", "omar"})
 	revoked := now.Add(-time.Hour)
 	d := Delegation{DelegatorID: "nadia", DelegateID: "omar", StartsAt: now.Add(-24 * time.Hour), EndsAt: now.Add(72 * time.Hour)}
 	if d.StateAt(now) != Active {
 		t.Fatal("should be active")
 	}
-	if _, ok := Covering("omar", "nadia", []Delegation{d}, al, now); !ok {
+	if _, ok := Covering("omar", "nadia", []Delegation{d}, now); !ok {
 		t.Fatal("omar covers nadia now")
 	}
-	if _, ok := Covering("omar", "nadia", []Delegation{d}, al, now.Add(73*time.Hour)); ok {
+	if _, ok := Covering("omar", "nadia", []Delegation{d}, now.Add(73*time.Hour)); ok {
 		t.Fatal("ends on its date")
 	}
 	if d.StateAt(now.Add(-48*time.Hour)) != Scheduled {
 		t.Fatal("scheduled before start")
 	}
-	if _, ok := Covering("omar", "nadia", []Delegation{d}, allow(), now); ok {
-		t.Fatal("removed from allowlist: cover stops at once")
-	}
-	if _, ok := Covering("daniel", "nadia", []Delegation{d}, al, now); ok {
+	if _, ok := Covering("daniel", "nadia", []Delegation{d}, now); ok {
 		t.Fatal("someone else must not inherit")
 	}
-	if _, ok := Covering("nadia", "omar", []Delegation{d}, al, now); ok {
+	if _, ok := Covering("nadia", "omar", []Delegation{d}, now); ok {
 		t.Fatal("cover is one-directional")
 	}
 	r := d
@@ -75,7 +59,33 @@ func TestStateAndCovering(t *testing.T) {
 	if r.StateAt(now) != Revoked {
 		t.Fatal("revoked")
 	}
-	if _, ok := Covering("omar", "nadia", []Delegation{r}, al, now); ok {
+	if _, ok := Covering("omar", "nadia", []Delegation{r}, now); ok {
 		t.Fatal("revoked delegation must not cover")
+	}
+}
+
+func TestOverlaps(t *testing.T) {
+	d := Delegation{StartsAt: now, EndsAt: now.Add(48 * time.Hour)}
+	if !d.Overlaps(now.Add(24*time.Hour), now.Add(72*time.Hour)) || d.Overlaps(now.Add(48*time.Hour), now.Add(72*time.Hour)) {
+		t.Fatal("overlap is half-open")
+	}
+	d.RevokedAt = &d.StartsAt
+	if d.Overlaps(now, now.Add(time.Hour)) {
+		t.Fatal("a revoked delegation frees its dates")
+	}
+}
+
+func TestNadia4_Pays(t *testing.T) {
+	cases := []struct {
+		supplier string
+		want     bool
+	}{
+		{"Omar Haddad", true}, {"HADDAD, Omar (consulting)", true}, {"omar.haddad@orvane.example", true},
+		{"Haddad Trading LLC", false}, {"Omar Brothers", false}, {"", false},
+	}
+	for _, c := range cases {
+		if got := Pays(c.supplier, "Omar Haddad", "omar.haddad@orvane.example"); got != c.want {
+			t.Errorf("%q: got %v", c.supplier, got)
+		}
 	}
 }

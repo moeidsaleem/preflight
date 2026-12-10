@@ -139,8 +139,8 @@ paths:
       tags: [requests]
       operationId: reviseRequest
       summary: |
-        Revise an approved request. Decrease: recorded. Increase within tolerance: Finance acknowledgement only.
-        Larger increase: approval re-runs (status revision_pending). Amount of the approved revision stays locked until then.
+        Record a lower figure on an approved request (or a new quote at the same amount). A higher amount, a longer term
+        or a different description answers 409 new_request_required: use /requests/{id}/follow-up.
       parameters: [{ $ref: '#/components/parameters/IdempotencyKey' }, { $ref: '#/components/parameters/IfMatch' }]
       requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/RevisionInput' } } } }
       responses:
@@ -321,16 +321,6 @@ paths:
       responses:
         default: { $ref: '#/components/responses/Problem' }
         '200': { description: ok, content: { application/json: { schema: { $ref: '#/components/schemas/FinanceQueue' } } } }
-  /finance/requests/{id}/acknowledge:
-    parameters: [{ $ref: '#/components/parameters/Id' }]
-    post:
-      tags: [finance]
-      operationId: acknowledgeRevision
-      summary: Finance acknowledgement for an increase within tolerance
-      parameters: [{ $ref: '#/components/parameters/IdempotencyKey' }, { $ref: '#/components/parameters/IfMatch' }]
-      responses:
-        default: { $ref: '#/components/responses/Problem' }
-        '200': { description: ok, content: { application/json: { schema: { $ref: '#/components/schemas/RequestDetail' } } } }
   /finance/requests/{id}/pay:
     parameters: [{ $ref: '#/components/parameters/Id' }]
     post:
@@ -455,7 +445,7 @@ paths:
     put:
       tags: [admin]
       operationId: putFxRate
-      summary: Finance or admin sets a rate. Rates already locked on requests never change.
+      summary: Finance publishes the month-end rate for a currency and a month that has ended. Locked rates never change.
       parameters: [{ $ref: '#/components/parameters/IdempotencyKey' }]
       requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/FxRate' } } } }
       responses:
@@ -487,21 +477,6 @@ paths:
       responses:
         default: { $ref: '#/components/responses/Problem' }
         '200': { description: ok, content: { application/json: { schema: { $ref: '#/components/schemas/User' } } } }
-  /admin/delegation-allowed:
-    get:
-      tags: [admin]
-      operationId: listDelegationAllowed
-      responses:
-        default: { $ref: '#/components/responses/Problem' }
-        '200': { description: ok, content: { application/json: { schema: { type: array, items: { type: object, required: [delegator_id, delegate_id], properties: { delegator_id: { type: string, format: uuid }, delegate_id: { type: string, format: uuid } } } } } } }
-    put:
-      tags: [admin]
-      operationId: replaceDelegationAllowed
-      parameters: [{ $ref: '#/components/parameters/IdempotencyKey' }]
-      requestBody: { required: true, content: { application/json: { schema: { type: array, items: { type: object, required: [delegator_id, delegate_id], properties: { delegator_id: { type: string, format: uuid }, delegate_id: { type: string, format: uuid } } } } } } }
-      responses:
-        default: { $ref: '#/components/responses/Problem' }
-        '204': { description: ok }
   /admin/notification-settings:
     get:
       tags: [admin]
@@ -658,22 +633,22 @@ paths:
       responses:
         default: { $ref: '#/components/responses/Problem' }
         '201': { description: created, content: { application/json: { schema: { $ref: '#/components/schemas/RequestDetail' } } } }
+  /requests/{id}/follow-up:
+    parameters: [{ $ref: '#/components/parameters/Id' }]
+    post:
+      tags: [requests]
+      operationId: followUpRequest
+      summary: New draft linked to an approved, unpaid request of yours. Once approved it replaces the old one.
+      parameters: [{ $ref: '#/components/parameters/IdempotencyKey' }]
+      responses:
+        default: { $ref: '#/components/responses/Problem' }
+        '201': { description: created, content: { application/json: { schema: { $ref: '#/components/schemas/RequestDetail' } } } }
   /requests/{id}/close:
     parameters: [{ $ref: '#/components/parameters/Id' }]
     post:
       tags: [finance]
       operationId: closeRequest
       summary: Finance closes a paid request
-      parameters: [{ $ref: '#/components/parameters/IdempotencyKey' }, { $ref: '#/components/parameters/IfMatch' }]
-      responses:
-        default: { $ref: '#/components/responses/Problem' }
-        '200': { description: ok, content: { application/json: { schema: { $ref: '#/components/schemas/RequestDetail' } } } }
-  /requests/{id}/revisions/withdraw:
-    parameters: [{ $ref: '#/components/parameters/Id' }]
-    post:
-      tags: [requests]
-      operationId: withdrawRevision
-      summary: Drop a pending revision; the approved amount stands
       parameters: [{ $ref: '#/components/parameters/IdempotencyKey' }, { $ref: '#/components/parameters/IfMatch' }]
       responses:
         default: { $ref: '#/components/responses/Problem' }
@@ -878,11 +853,12 @@ components:
         is_hq: { type: boolean }
     FxRate:
       type: object
-      required: [currency, usd_per_unit, as_of]
+      required: [currency, usd_per_unit, month]
       properties:
         currency: { type: string }
         usd_per_unit: { type: string, description: decimal string }
-        as_of: { type: string, format: date }
+        as_of: { type: string, format: date, readOnly: true, description: last day of the month }
+        month: { type: string, description: 'YYYY-MM' }
     Category:
       type: object
       required: [code, name, is_it]
@@ -933,16 +909,16 @@ components:
             requests: { type: array, items: { $ref: '#/components/schemas/RequestSummary' } }
     PolicyConfig:
       type: object
-      required: [coo_threshold_usd_minor, travel_threshold_usd_minor, revision_tolerance_pct]
+      required: [coo_threshold_usd_minor, travel_threshold_usd_minor]
       properties:
         coo_threshold_usd_minor: { type: integer, format: int64 }
         travel_threshold_usd_minor: { type: integer, format: int64 }
-        revision_tolerance_pct: { type: integer }
         split_window_days: { type: integer }
         reminder_hours: { type: integer }
         escalation_hours: { type: integer }
         hold_to_confirm_usd_minor: { type: integer, format: int64 }
         quote_required: { type: boolean }
+        delegate_cap_usd_minor: { type: integer, format: int64, description: a commitment above this is not delegated }
     Policy:
       type: object
       required: [version, effective_from, config]
@@ -978,7 +954,6 @@ components:
         term_months: { type: integer, minimum: 1, maximum: 120 }
         recurring: { type: boolean }
         renewal_date: { type: [string, 'null'], format: date }
-        sensitive: { type: boolean }
         after_the_fact: { type: boolean }
         needed_by: { type: [string, 'null'], format: date }
         quote_attachment_id: { type: [string, 'null'], format: uuid }
@@ -1024,6 +999,8 @@ components:
         approval_amount_usd_minor: { type: [integer, 'null'], format: int64, description: 'amount at approval_fx_rate' }
         approval_total_usd_minor: { type: [integer, 'null'], format: int64, description: 'total commitment at approval_fx_rate' }
         approval_fx_at: { type: [string, 'null'], format: date-time }
+        approval_fx_fallback: { type: boolean, description: no month-end rate on the approval day; approval_fx_rate repeats the submission rate }
+        fx_month: { type: [string, 'null'], description: 'the month (YYYY-MM) whose month-end rate is locked' }
     RevisionDiff:
       type: object
       required: [from, to, changes]
@@ -1031,7 +1008,7 @@ components:
         from: { $ref: '#/components/schemas/Revision' }
         to: { $ref: '#/components/schemas/Revision' }
         delta_pct: { type: number }
-        classification: { type: string, enum: [decrease, within_tolerance, above_tolerance, unchanged] }
+        classification: { type: string, enum: [decrease, increase, unchanged] }
         changes: { type: array, items: { type: object, required: [field, before, after], properties: { field: { type: string }, before: { type: string }, after: { type: string } } } }
     Step:
       type: object
@@ -1078,7 +1055,6 @@ components:
         total_usd_minor: { type: integer, format: int64 }
         category: { $ref: '#/components/schemas/Category' }
         project: { oneOf: [{ $ref: '#/components/schemas/Project' }, { type: 'null' }] }
-        sensitive: { type: boolean }
         rail: { $ref: '#/components/schemas/RailSummary' }
         created_at: { type: string, format: date-time }
         submitted_at: { type: [string, 'null'], format: date-time }
@@ -1154,6 +1130,8 @@ components:
             split_related: { type: array, items: { type: object, properties: { id: { type: string }, number: { type: string }, title: { type: string }, status: { type: string } } } }
             renewal_of: { type: [object, 'null'] }
             renewal_request: { type: [object, 'null'] }
+            replaces: { type: [object, 'null'], description: the approved request this one will replace, properties: { id: { type: string }, number: { type: string }, title: { type: string }, status: { type: string } } }
+            replaced_by: { type: [object, 'null'], description: the linked new request, properties: { id: { type: string }, number: { type: string }, title: { type: string }, status: { type: string } } }
             pending_revision: { oneOf: [{ $ref: '#/components/schemas/Revision' }, { type: 'null' }] }
             recommendation: { $ref: '#/components/schemas/Recommendation' }
             permissions:
@@ -1164,7 +1142,8 @@ components:
                 can_withdraw: { type: boolean }
                 can_revise: { type: boolean }
                 can_approve_step_id: { type: [string, 'null'], format: uuid }
-                can_acknowledge: { type: boolean }
+                can_follow_up: { type: boolean }
+                cover_blocked_reason: { type: [string, 'null'], description: why someone covering cannot decide this one }
                 can_pay: { type: boolean }
                 can_cancel: { type: boolean }
                 can_record_invoice: { type: boolean }
@@ -1279,8 +1258,6 @@ components:
         invoice_attachment_id: { type: [string, 'null'], format: uuid }
         paid_amount: { $ref: '#/components/schemas/Money' }
         paid_at: { type: string, format: date-time }
-        acknowledge_variance: { type: boolean, description: 'Required, with variance_reason, to pay more than the approved total plus the policy tolerance (422 paid_exceeds_approved otherwise).' }
-        variance_reason: { type: string }
     InvoiceMatch:
       type: object
       required: [attachment_id, request_id, score, status]
@@ -1334,7 +1311,7 @@ components:
       type: object
       required: [delegate_id, starts_at, ends_at]
       properties:
-        delegator_id: { type: string, format: uuid, description: admin only; defaults to caller }
+        delegator_id: { type: string, format: uuid, description: must be the caller; the person away picks }
         delegate_id: { type: string, format: uuid }
         starts_at: { type: string, format: date-time }
         ends_at: { type: string, format: date-time }
@@ -1343,7 +1320,6 @@ components:
       type: object
       required: [counts, rows, ageing]
       properties:
-        pending_acknowledgements: { type: array, items: { $ref: '#/components/schemas/RequestSummary' }, description: increases within tolerance waiting for Finance }
         counts: { type: object, properties: { approved: { type: integer }, invoiced: { type: integer }, paid: { type: integer } } }
         totals_usd_minor: { type: object, properties: { approved: { type: integer, format: int64 }, invoiced: { type: integer, format: int64 }, paid: { type: integer, format: int64 } } }
         ageing:

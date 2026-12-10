@@ -46,10 +46,10 @@ func (s *Server) Routes(root fiber.Router) fiber.Router {
 	p.Post("/requests/:id/withdraw", s.withdraw)
 	p.Post("/requests/:id/cancel", s.cancel)
 	p.Post("/requests/:id/clone", s.clone)
+	p.Post("/requests/:id/follow-up", s.followUp)
 	p.Post("/requests/:id/close", s.closeRequest)
 	p.Post("/requests/:id/revisions", s.revise)
 	p.Get("/requests/:id/revisions/diff", s.diff)
-	p.Post("/requests/:id/revisions/withdraw", s.withdrawRevision)
 	p.Post("/requests/:id/comments", s.addComment)
 	p.Post("/requests/:id/attachments", s.uploadAttachment)
 	p.Get("/attachments/:id", s.getAttachment)
@@ -69,7 +69,6 @@ func (s *Server) Routes(root fiber.Router) fiber.Router {
 	p.Get("/delegations/candidates", s.delegationCandidates)
 
 	p.Get("/finance/queue", s.financeQueue)
-	p.Post("/finance/requests/:id/acknowledge", s.acknowledge)
 	p.Post("/finance/requests/:id/invoice", s.recordInvoice)
 	p.Post("/finance/requests/:id/pay", s.markPaid)
 	p.Post("/finance/invoices", s.uploadInvoice)
@@ -86,8 +85,6 @@ func (s *Server) Routes(root fiber.Router) fiber.Router {
 	p.Get("/admin/policies", s.listPolicies)
 	p.Post("/admin/policies", admin, s.createPolicy)
 	p.Patch("/admin/users/:id", admin, s.patchUser)
-	p.Get("/admin/delegation-allowed", admin, s.listAllowed)
-	p.Put("/admin/delegation-allowed", admin, s.replaceAllowed)
 	return p
 }
 

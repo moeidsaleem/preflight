@@ -11,34 +11,28 @@ Open **Finance**. The top shows approved but unpaid spend, paid spend and the ag
 - **Invoiced**: waiting for payment.
 - **Paid**.
 
-Revisions that went up within the tolerance wait for your acknowledgement on the request page.
-
 ## Match an invoice
 
 1. Choose **Upload invoice** and add the PDF or photo.
 2. The AI reads supplier, amount, dates and reference, and ranks approved requests that fit. Each suggestion shows reasons: supplier, amount, reference, date and project.
 3. Check the suggestion. **Confirm match** or **Not a match**. The AI never confirms, and never pays.
-4. If the invoice is above the approved amount, the suggestion says a revision is needed first. The requester revises. If it is within 10 percent, you acknowledge.
+4. If the invoice is above the approved amount, it cannot be paid. The requester raises a new request linked to the old one.
 
 ## Record payment
 
 1. Open the request and choose **Mark as paid**.
-2. Enter the invoice reference, the paid amount, currency and date. The paid amount can differ from the approved amount, for example because of the exchange rate. Both are kept.
+2. Enter the invoice reference, the paid amount, currency and date. The paid amount can be lower than the approved amount, never higher. Both are kept.
 3. Choose **Record payment**. The person who records it cannot be the requester.
-
-## Acknowledge a small revision
-
-When a requester raises an approved amount by up to 10 percent, your acknowledgement is the only approval needed. Review the old and new amounts side by side and **Acknowledge**.
 
 ## Exchange rates
 
-USD amounts use the rate locked on each revision. Rates in the demo are illustrative. Admin can update rates and categories.
+At the bottom of the Finance page, publish a month-end rate for each currency once the month has ended. A request locks the latest published rate when it is submitted and shows which month it is. Only Finance can publish. A month that submitted requests already use cannot be changed. Rates in the demo are illustrative.
 
 ## Questions
 
 **Why is a request not in my queue?** It may still be waiting for approval. Only approved requests appear.
 
-**Can I see sensitive requests?** Yes. Finance sees them.
+**Can I see sensitive requests?** The flag is parked in this version. Requests restricted earlier are still visible to Finance.
 
 ## Screens
 

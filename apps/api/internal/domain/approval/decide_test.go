@@ -11,45 +11,52 @@ import (
 
 var t0 = time.Date(2026, 12, 8, 9, 0, 0, 0, time.UTC)
 
-func allowed(pairs ...[2]string) delegation.Allowlist {
-	return func(a, b string) bool {
-		for _, p := range pairs {
-			if p[0] == a && p[1] == b {
-				return true
-			}
-		}
-		return false
-	}
-}
-
 func TestCanDecide(t *testing.T) {
 	step := StepRef{ID: "s1", Seq: 1, Kind: COO, ApproverID: "nadia", Status: Pending}
-	away := delegation.Delegation{DelegatorID: "nadia", DelegateID: "omar", StartsAt: t0.Add(-time.Hour), EndsAt: t0.Add(72 * time.Hour)}
-	al := allowed([2]string{"nadia", "omar"})
+	cover := func(to string) []delegation.Delegation {
+		return []delegation.Delegation{{DelegatorID: "nadia", DelegateID: to, StartsAt: t0.Add(-time.Hour), EndsAt: t0.Add(72 * time.Hour)}}
+	}
+	ended := []delegation.Delegation{{DelegatorID: "nadia", DelegateID: "omar", StartsAt: t0.Add(-48 * time.Hour), EndsAt: t0.Add(-time.Hour)}}
+	by := func(actor, asker string, mods ...func(*Facts)) Facts {
+		f := Facts{AskerIDs: []string{asker}, ActorID: actor, Now: t0, TotalUSDMinor: 600_000, CapUSDMinor: 2_500_000}
+		for _, m := range mods {
+			m(&f)
+		}
+		return f
+	}
+	omar := func(f *Facts) { f.Delegations = cover("omar") }
+	big := func(f *Facts) { f.TotalUSDMinor = 2_500_001 }
+	tomAway := func(f *Facts) { f.ActorIsHeadOfFinance, f.ApproverIsCOO, f.ApproverAway = true, true, true }
+	escalated := StepRef{ID: "s1", ApproverID: "amara", Status: Pending, EscalatedToID: "priya"}
 	cases := []struct {
 		name     string
 		step     StepRef
-		req      string
-		actor    string
-		ds       []delegation.Delegation
-		al       delegation.Allowlist
+		facts    Facts
 		want     error
 		onBehalf string
 	}{
-		{"the approver decides", step, "lucas", "nadia", nil, al, nil, ""},
-		{"Tom: nobody approves their own request", step, "nadia", "nadia", nil, al, ErrSelfApproval, ""},
-		{"a stranger cannot decide", step, "lucas", "tom", nil, al, ErrNotApprover, ""},
-		{"Nadia: Omar covers while I am on the flight, and the record says on behalf of", step, "lucas", "omar", []delegation.Delegation{away}, al, nil, "nadia"},
-		{"Nadia: not just anyone, Daniel is not on my list", step, "lucas", "daniel", []delegation.Delegation{{DelegatorID: "nadia", DelegateID: "daniel", StartsAt: t0.Add(-time.Hour), EndsAt: t0.Add(time.Hour)}}, al, ErrNotApprover, ""},
-		{"cover has ended", step, "lucas", "omar", []delegation.Delegation{{DelegatorID: "nadia", DelegateID: "omar", StartsAt: t0.Add(-48 * time.Hour), EndsAt: t0.Add(-time.Hour)}}, al, ErrNotApprover, ""},
-		{"a delegate cannot approve their own request through cover", step, "omar", "omar", []delegation.Delegation{away}, al, ErrSelfApproval, ""},
-		{"overdue and escalated: the manager it went to may decide, on behalf of the approver", StepRef{ID: "s1", ApproverID: "nadia", Status: Pending, EscalatedToID: "priya"}, "lucas", "priya", nil, al, nil, "nadia"},
-		{"already decided", StepRef{ID: "s1", ApproverID: "nadia", Status: Approved}, "lucas", "nadia", nil, al, ErrStepNotActive, ""},
-		{"not their turn yet", StepRef{ID: "s2", ApproverID: "nadia", Status: Waiting}, "lucas", "nadia", nil, al, ErrStepNotActive, ""},
+		{"the approver decides", step, by("nadia", "lucas"), nil, ""},
+		{"nobody approves their own request", step, by("nadia", "nadia"), ErrSelfApproval, ""},
+		{"a stranger cannot decide", step, by("tom", "lucas"), ErrNotApprover, ""},
+		{"the person she picked decides, on her behalf", step, by("omar", "lucas", omar), nil, "nadia"},
+		{"cover has ended", step, by("omar", "lucas", func(f *Facts) { f.Delegations = ended }), ErrNotApprover, ""},
+		{"never delegated: what they raised", step, by("omar", "omar", omar), ErrSelfApproval, ""},
+		{"never delegated: what pays them", step, by("omar", "lucas", omar, func(f *Facts) { f.PaysActor = true }), ErrPaysDelegate, ""},
+		{"never delegated: their own reporting line", step, by("omar", "lucas", omar, func(f *Facts) { f.AskerInActorLine = true }), ErrOwnLine, ""},
+		{"never delegated: above the cap", step, by("omar", "lucas", omar, big), ErrOverCap, ""},
+		{"the cap itself is delegated", step, by("omar", "lucas", omar, func(f *Facts) { f.TotalUSDMinor = 2_500_000 }), nil, "nadia"},
+		{"above the cap she can still decide", step, by("nadia", "lucas", big), nil, ""},
+		{"above the cap goes to the Head of Finance while she is away", step, by("tom", "lucas", big, tomAway), nil, "nadia"},
+		{"under the cap the Head of Finance has no say", step, by("tom", "lucas", tomAway), ErrNotApprover, ""},
+		{"nor above it when she is not away", step, by("tom", "lucas", big, func(f *Facts) { f.ActorIsHeadOfFinance, f.ApproverIsCOO = true, true }), ErrNotApprover, ""},
+		{"overdue and escalated: the manager it went to may decide", escalated, by("priya", "lucas", func(f *Facts) { f.EscalationStands = true }), nil, "amara"},
+		{"an escalation to a delegate is worth nothing once cover ends", escalated, by("priya", "lucas"), ErrNotApprover, ""},
+		{"already decided", StepRef{ID: "s1", ApproverID: "nadia", Status: Approved}, by("nadia", "lucas"), ErrStepNotActive, ""},
+		{"not their turn yet", StepRef{ID: "s2", ApproverID: "nadia", Status: Waiting}, by("nadia", "lucas"), ErrStepNotActive, ""},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
-			d, err := CanDecide(c.step, c.req, c.actor, c.ds, c.al, t0)
+			d, err := CanDecide(c.step, c.facts)
 			if !errors.Is(err, c.want) {
 				t.Fatalf("got %v want %v", err, c.want)
 			}

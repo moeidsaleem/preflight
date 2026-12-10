@@ -128,6 +128,25 @@ func Pool(t testing.TB) *pgxpool.Pool {
 	return pool
 }
 
+// Empty returns the connection string of a new database with nothing in it, for tests that restore a dump.
+func Empty(t testing.TB) string {
+	t.Helper()
+	_ = Pool(t) // starts the container, or skips
+	mu.Lock()
+	counter++
+	name := fmt.Sprintf("e%d_%d", time.Now().UnixNano()%1_000_000, counter)
+	mu.Unlock()
+	admin, err := sql.Open("pgx", adminDS)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = admin.Close() }()
+	if _, err = admin.Exec(`CREATE DATABASE ` + name); err != nil {
+		t.Fatalf("create database: %v", err)
+	}
+	return withDB(adminDS, name)
+}
+
 // DSN returns the connection string of a fresh clone (for code that needs LISTEN on its own conn).
 func DSN(t testing.TB, pool *pgxpool.Pool) string {
 	return pool.Config().ConnString()

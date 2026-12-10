@@ -4,10 +4,13 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"slices"
 	"time"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
+
+	"github.com/moeidsaleem/preflight/apps/api/internal/platform/cover"
 
 	"github.com/moeidsaleem/preflight/apps/api/internal/domain/money"
 )
@@ -94,6 +97,40 @@ func (l lookup) activeDelegates(ctx context.Context, delegatorID string, at time
 		out = append(out, id)
 	}
 	return out, rows.Err()
+}
+
+// coverFor is who else is asked while the approver is away: whoever could actually decide this step in their place,
+// which is their delegate, or the Head of Finance above the cover limit on a COO step.
+func (l lookup) coverFor(ctx context.Context, approverID, stepID string, at time.Time) ([]string, error) {
+	cands, err := l.activeDelegates(ctx, approverID, at)
+	if err != nil || len(cands) == 0 {
+		return nil, err
+	}
+	hof, err := cover.HeadOfFinance(ctx, l.pool)
+	if err != nil {
+		return nil, err
+	}
+	if hof != "" && hof != approverID && !slices.Contains(cands, hof) {
+		cands = append(cands, hof)
+	}
+	var out []string
+	for _, id := range cands {
+		may, err := cover.MayDecide(ctx, l.pool, id, stepID, at)
+		if err != nil {
+			return nil, err
+		}
+		if may {
+			out = append(out, id)
+		}
+	}
+	return out, nil
+}
+
+// lastApprover is who made the latest approval on the request.
+func (l lookup) lastApprover(ctx context.Context, requestID string) (string, error) {
+	var id string
+	err := l.pool.QueryRow(ctx, `SELECT COALESCE((SELECT decided_by::text FROM approval_steps WHERE request_id=$1 AND status='approved' ORDER BY decided_at DESC LIMIT 1),'')`, requestID).Scan(&id)
+	return id, err
 }
 
 func (l lookup) request(ctx context.Context, id string) (ReqInfo, error) {

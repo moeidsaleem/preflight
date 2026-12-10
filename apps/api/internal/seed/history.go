@@ -245,13 +245,27 @@ func (c *Case) Revise(amt money.Money, reason string) *Case {
 	})
 }
 
-func (c *Case) Acknowledge(handle string) *Case {
+// FollowUp raises the new linked request a higher figure needs, and submits it.
+func (c *Case) FollowUp(amt money.Money, reason string) *Case {
 	return c.run(func() error {
-		d, err := c.h.App.Acknowledge(c.h.Ctx, c.h.user(handle), c.d.ID, c.d.Version)
-		if err == nil {
-			c.d = d
+		u := c.h.user(c.who)
+		d, err := c.h.App.FollowUp(c.h.Ctx, u, c.d.ID)
+		if err != nil {
+			return err
 		}
-		return err
+		in := app.RequestInput{Title: d.Revision.Title, Description: reason, Vendor: d.Revision.Vendor, CategoryID: d.Category.ID, Amount: amt,
+			AmountIsPerMonth: d.Revision.AmountIsPerMonth, TermMonths: d.Revision.TermMonths, Recurring: d.Recurring, NoQuoteReason: &reason}
+		if d.Project != nil {
+			in.ProjectID = &d.Project.ID
+		}
+		if d, err = c.h.App.UpdateRequest(c.h.Ctx, u, d.ID, d.Version, in); err != nil {
+			return err
+		}
+		if d, err = c.h.App.Submit(c.h.Ctx, u, d.ID, d.Version); err != nil {
+			return err
+		}
+		c.d = d
+		return nil
 	})
 }
 

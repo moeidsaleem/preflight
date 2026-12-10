@@ -3,6 +3,7 @@ package notify
 import (
 	"context"
 	"fmt"
+	"slices"
 	"strings"
 	"time"
 
@@ -119,7 +120,7 @@ func (n *Notifier) approvalAsk(ctx context.Context, p cloudevent.StepPayload, ki
 	}
 	badge := fmt.Sprintf("Step %d of %d · %s", seq, total, stepLabel(skind))
 	recipients := []string{p.ApproverID}
-	if cover, err := n.look.activeDelegates(ctx, p.ApproverID, n.now()); err == nil {
+	if cover, err := n.look.coverFor(ctx, p.ApproverID, p.StepID, n.now()); err == nil {
 		recipients = append(recipients, cover...)
 	}
 	approver, _ := n.look.user(ctx, p.ApproverID)
@@ -205,37 +206,42 @@ func (n *Notifier) onChanges(ctx context.Context, ev cloudevent.Event) ([]Intent
 		Reason: p.Reason, Facts: baseFacts(r), CTALabel: "Edit request", Footer: footerInfo}}}, nil
 }
 
+// onRevised: a decrease is recorded and nobody is asked. A new quote at the same amount changes what the approval
+// rests on, so Finance and whoever approved last are told.
 func (n *Notifier) onRevised(ctx context.Context, ev cloudevent.Event) ([]Intent, error) {
 	var p cloudevent.RevisedPayload
 	if err := ev.Decode(&p); err != nil {
 		return nil, err
 	}
+	if p.Classification != "unchanged" {
+		return nil, nil
+	}
 	r, err := n.look.request(ctx, p.RequestID)
 	if err != nil {
 		return nil, err
 	}
-	facts := append(baseFacts(r), Fact{Label: "Change", Value: fmt.Sprintf("revision %d to %d, %+.1f%%", p.FromRev, p.ToRev, p.DeltaPct), Mono: true})
-	switch p.Classification {
-	case "within_tolerance":
-		fin, err := n.look.usersWithRole(ctx, "finance")
-		if err != nil {
-			return nil, err
-		}
-		var out []Intent
-		for _, id := range fin {
-			out = append(out, Intent{Kind: "finance_ack", RecipientID: id, RequestID: r.ID, Msg: Message{
-				Subject: fmt.Sprintf("Acknowledge revision: %s", r.Number), Preheader: "A small increase after approval needs Finance acknowledgement.",
-				Heading: "A revision needs your acknowledgement", Lines: []string{"The amount rose within the approved tolerance. Finance acknowledgement is enough; approvers are not asked again."},
-				Facts: facts, CTALabel: "Review revision", Footer: footerInfo}})
-		}
-		return out, nil
-	case "above_tolerance":
-		return []Intent{{Kind: "reapproval", RecipientID: r.RequesterID, RequestID: r.ID, Msg: Message{
-			Subject: fmt.Sprintf("Approval runs again: %s", r.Number), Preheader: "The revision is above tolerance.",
-			Heading: "Your revision goes back for approval", Lines: []string{"The new amount is above the approved tolerance, so the approval steps run again on the new revision."},
-			Facts: facts, CTALabel: "View request", Footer: footerInfo}}}, nil
+	who, err := n.look.usersWithRole(ctx, "finance")
+	if err != nil {
+		return nil, err
 	}
-	return nil, nil // decreases are recorded, nobody is asked
+	last, err := n.look.lastApprover(ctx, p.RequestID)
+	if err != nil {
+		return nil, err
+	}
+	if last != "" && !slices.Contains(who, last) {
+		who = append(who, last)
+	}
+	var out []Intent
+	for _, id := range who {
+		if id == p.ActorID {
+			continue
+		}
+		out = append(out, Intent{Kind: "quote_replaced", RecipientID: id, RequestID: r.ID, Msg: Message{
+			Subject: fmt.Sprintf("New quote on an approved request: %s", r.Number), Preheader: "The amount is unchanged.",
+			Heading: "The quote on an approved request was replaced", Lines: []string{"The amount is unchanged, so no approval is needed. Check that the new quote is for the same thing."},
+			Facts: baseFacts(r), CTALabel: "View request", Footer: footerInfo}})
+	}
+	return out, nil
 }
 
 func (n *Notifier) onApproved(ctx context.Context, ev cloudevent.Event) ([]Intent, error) {

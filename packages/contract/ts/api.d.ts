@@ -158,8 +158,8 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Revise an approved request. Decrease: recorded. Increase within tolerance: Finance acknowledgement only.
-         *     Larger increase: approval re-runs (status revision_pending). Amount of the approved revision stays locked until then.
+         * Record a lower figure on an approved request (or a new quote at the same amount). A higher amount, a longer term
+         *     or a different description answers 409 new_request_required: use /requests/{id}/follow-up.
          */
         post: operations["reviseRequest"];
         delete?: never;
@@ -403,25 +403,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/finance/requests/{id}/acknowledge": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: components["parameters"]["Id"];
-            };
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Finance acknowledgement for an increase within tolerance */
-        post: operations["acknowledgeRevision"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/finance/requests/{id}/pay": {
         parameters: {
             query?: never;
@@ -603,7 +584,7 @@ export interface paths {
             cookie?: never;
         };
         get: operations["listFxRates"];
-        /** Finance or admin sets a rate. Rates already locked on requests never change. */
+        /** Finance publishes the month-end rate for a currency and a month that has ended. Locked rates never change. */
         put: operations["putFxRate"];
         post?: never;
         delete?: never;
@@ -645,22 +626,6 @@ export interface paths {
         options?: never;
         head?: never;
         patch: operations["updateUser"];
-        trace?: never;
-    };
-    "/admin/delegation-allowed": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["listDelegationAllowed"];
-        put: operations["replaceDelegationAllowed"];
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
         trace?: never;
     };
     "/admin/notification-settings": {
@@ -887,7 +852,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** End the session. GET redirects to the identity provider logout; POST returns the URL. */
+        /** End the session and return the identity provider logout URL. POST only; a GET is refused so another site cannot sign anyone out. */
         post: operations["authLogout"];
         delete?: never;
         options?: never;
@@ -933,6 +898,25 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/requests/{id}/follow-up": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** New draft linked to an approved, unpaid request of yours. Once approved it replaces the old one. */
+        post: operations["followUpRequest"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/requests/{id}/close": {
         parameters: {
             query?: never;
@@ -946,25 +930,6 @@ export interface paths {
         put?: never;
         /** Finance closes a paid request */
         post: operations["closeRequest"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/requests/{id}/revisions/withdraw": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: components["parameters"]["Id"];
-            };
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Drop a pending revision; the approved amount stands */
-        post: operations["withdrawRevision"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1197,6 +1162,20 @@ export interface components {
                 field?: string;
                 message?: string;
             }[];
+            /**
+             * @description on ai_read_cap_user / ai_read_cap_global (429): which daily cap was reached
+             * @enum {string}
+             */
+            scope?: "user" | "global";
+            /** @description on a 429 daily cap: the size of the cap */
+            limit?: number;
+            /** @description on a 429 daily cap: seconds until it resets (also the Retry-After header) */
+            retry_after_seconds?: number;
+            /**
+             * Format: date-time
+             * @description on a 429 daily cap: when it resets (next UTC midnight)
+             */
+            resets_at?: string;
         };
         Money: {
             /** Format: int64 */
@@ -1271,8 +1250,13 @@ export interface components {
             currency: string;
             /** @description decimal string */
             usd_per_unit: string;
-            /** Format: date */
-            as_of: string;
+            /**
+             * Format: date
+             * @description last day of the month
+             */
+            readonly as_of?: string;
+            /** @description YYYY-MM */
+            month: string;
         };
         Category: {
             /** Format: uuid */
@@ -1339,13 +1323,17 @@ export interface components {
             coo_threshold_usd_minor: number;
             /** Format: int64 */
             travel_threshold_usd_minor: number;
-            revision_tolerance_pct: number;
             split_window_days?: number;
             reminder_hours?: number;
             escalation_hours?: number;
             /** Format: int64 */
             hold_to_confirm_usd_minor?: number;
             quote_required?: boolean;
+            /**
+             * Format: int64
+             * @description a commitment above this is not delegated
+             */
+            delegate_cap_usd_minor?: number;
         };
         Policy: {
             version: number;
@@ -1381,7 +1369,6 @@ export interface components {
             recurring?: boolean;
             /** Format: date */
             renewal_date?: string | null;
-            sensitive?: boolean;
             after_the_fact?: boolean;
             /** Format: date */
             needed_by?: string | null;
@@ -1447,13 +1434,17 @@ export interface components {
             approval_total_usd_minor?: number | null;
             /** Format: date-time */
             approval_fx_at?: string | null;
+            /** @description no month-end rate on the approval day; approval_fx_rate repeats the submission rate */
+            approval_fx_fallback?: boolean;
+            /** @description the month (YYYY-MM) whose month-end rate is locked */
+            fx_month?: string | null;
         };
         RevisionDiff: {
             from: components["schemas"]["Revision"];
             to: components["schemas"]["Revision"];
             delta_pct?: number;
             /** @enum {string} */
-            classification?: "decrease" | "within_tolerance" | "above_tolerance" | "unchanged";
+            classification?: "decrease" | "increase" | "unchanged";
             changes: {
                 field: string;
                 before: string;
@@ -1511,7 +1502,6 @@ export interface components {
             total_usd_minor: number;
             category: components["schemas"]["Category"];
             project?: components["schemas"]["Project"] | null;
-            sensitive?: boolean;
             rail?: components["schemas"]["RailSummary"];
             /** Format: date-time */
             created_at: string;
@@ -1591,6 +1581,20 @@ export interface components {
             }[];
             renewal_of?: Record<string, never> | null;
             renewal_request?: Record<string, never> | null;
+            /** @description the approved request this one will replace */
+            replaces?: {
+                id?: string;
+                number?: string;
+                title?: string;
+                status?: string;
+            } | null;
+            /** @description the linked new request */
+            replaced_by?: {
+                id?: string;
+                number?: string;
+                title?: string;
+                status?: string;
+            } | null;
             pending_revision?: components["schemas"]["Revision"] | null;
             recommendation?: components["schemas"]["Recommendation"];
             permissions: {
@@ -1600,7 +1604,9 @@ export interface components {
                 can_revise?: boolean;
                 /** Format: uuid */
                 can_approve_step_id?: string | null;
-                can_acknowledge?: boolean;
+                can_follow_up?: boolean;
+                /** @description why someone covering cannot decide this one */
+                cover_blocked_reason?: string | null;
                 can_pay?: boolean;
                 can_cancel?: boolean;
                 can_record_invoice?: boolean;
@@ -1730,9 +1736,6 @@ export interface components {
             paid_amount: components["schemas"]["Money"];
             /** Format: date-time */
             paid_at?: string;
-            /** @description Required, with variance_reason, to pay more than the approved total plus the policy tolerance (422 paid_exceeds_approved otherwise). */
-            acknowledge_variance?: boolean;
-            variance_reason?: string;
         };
         InvoiceMatch: {
             /** Format: uuid */
@@ -1786,7 +1789,7 @@ export interface components {
         DelegationInput: {
             /**
              * Format: uuid
-             * @description admin only; defaults to caller
+             * @description must be the caller; the person away picks
              */
             delegator_id?: string;
             /** Format: uuid */
@@ -1798,8 +1801,6 @@ export interface components {
             reason?: string;
         };
         FinanceQueue: {
-            /** @description increases within tolerance waiting for Finance */
-            pending_acknowledgements?: components["schemas"]["RequestSummary"][];
             counts: {
                 approved?: number;
                 invoiced?: number;
@@ -1989,11 +1990,17 @@ export interface components {
             /** Format: int64 */
             first_bad_seq?: number | null;
             head_hash: string;
-            /** Format: int64. Sequence number of the newest entry */
+            /**
+             * Format: int64
+             * @description Sequence number of the newest entry
+             */
             head_seq?: number;
             /** @description 1 = unkeyed SHA-256 (rows from before the key), 2 = HMAC-SHA256 under AUDIT_HMAC_KEY */
             chain_version?: number;
-            /** Format: int64. First sequence number that must be keyed; held outside the database */
+            /**
+             * Format: int64
+             * @description First sequence number that must be keyed; held outside the database (AUDIT_KEYED_FROM_SEQ or the anchor file)
+             */
             keyed_from_seq?: number;
             /** @description Anchors from the external anchor file the chain was compared against */
             anchors_checked?: number;
@@ -2003,6 +2010,17 @@ export interface components {
         /** @description RFC 9457 problem details */
         Problem: {
             headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/problem+json": components["schemas"]["Problem"];
+            };
+        };
+        /** @description A daily cap on AI reads is used up (per person, or for everyone). Nothing was read or counted. Resets at the next UTC midnight. */
+        AiReadCap: {
+            headers: {
+                /** @description Seconds until the cap resets */
+                "Retry-After"?: number;
                 [name: string]: unknown;
             };
             content: {
@@ -2495,6 +2513,7 @@ export interface operations {
                     "application/json": components["schemas"]["Extraction"];
                 };
             };
+            429: components["responses"]["AiReadCap"];
             503: components["responses"]["Problem"];
             default: components["responses"]["Problem"];
         };
@@ -2726,33 +2745,6 @@ export interface operations {
             default: components["responses"]["Problem"];
         };
     };
-    acknowledgeRevision: {
-        parameters: {
-            query?: never;
-            header: {
-                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
-                /** @description the request version from the ETag, for example 7 */
-                "If-Match": components["parameters"]["IfMatch"];
-            };
-            path: {
-                id: components["parameters"]["Id"];
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description ok */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["RequestDetail"];
-                };
-            };
-            default: components["responses"]["Problem"];
-        };
-    };
     markPaid: {
         parameters: {
             query?: never;
@@ -2812,6 +2804,7 @@ export interface operations {
                     "application/json": components["schemas"]["InvoiceUpload"];
                 };
             };
+            429: components["responses"]["AiReadCap"];
             default: components["responses"]["Problem"];
         };
     };
@@ -3182,62 +3175,6 @@ export interface operations {
             default: components["responses"]["Problem"];
         };
     };
-    listDelegationAllowed: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description ok */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** Format: uuid */
-                        delegator_id: string;
-                        /** Format: uuid */
-                        delegate_id: string;
-                    }[];
-                };
-            };
-            default: components["responses"]["Problem"];
-        };
-    };
-    replaceDelegationAllowed: {
-        parameters: {
-            query?: never;
-            header: {
-                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
-            };
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": {
-                    /** Format: uuid */
-                    delegator_id: string;
-                    /** Format: uuid */
-                    delegate_id: string;
-                }[];
-            };
-        };
-        responses: {
-            /** @description ok */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            default: components["responses"]["Problem"];
-        };
-    };
     getNotificationSettings: {
         parameters: {
             query?: never;
@@ -3425,9 +3362,9 @@ export interface operations {
                 from?: string;
                 to?: string;
                 /** @description seq cursor */
+                after?: number;
                 /** @description Text search on the summary as shown to the caller. One call reads at most 1000 log rows; `next` continues from the last row examined even when fewer than `limit` matched. */
                 q?: string;
-                after?: number;
                 limit?: number;
             };
             header?: never;
@@ -3481,7 +3418,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description CSV */
+            /** @description CSV, at most 20000 log rows; header X-Export-Truncated is true when it was cut (narrow with from and to) */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -3636,13 +3573,11 @@ export interface operations {
             default: components["responses"]["Problem"];
         };
     };
-    closeRequest: {
+    followUpRequest: {
         parameters: {
             query?: never;
             header: {
                 "Idempotency-Key": components["parameters"]["IdempotencyKey"];
-                /** @description the request version from the ETag, for example 7 */
-                "If-Match": components["parameters"]["IfMatch"];
             };
             path: {
                 id: components["parameters"]["Id"];
@@ -3651,8 +3586,8 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description ok */
-            200: {
+            /** @description created */
+            201: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -3663,7 +3598,7 @@ export interface operations {
             default: components["responses"]["Problem"];
         };
     };
-    withdrawRevision: {
+    closeRequest: {
         parameters: {
             query?: never;
             header: {

@@ -87,6 +87,8 @@ docker exec preflight-keycloak sh -c '
     -s quickLoginCheckMilliSeconds=1000 -s minimumQuickLoginWaitSeconds=60'
 
 say "7/8 app (migrations run as the owner, the app runs as preflight_app) and the other changed services"
+# Version 1 must not serve beside version 2 on one database: stop the old app first (the site is down until ready).
+$COMPOSE stop app
 $COMPOSE up -d --no-deps app mailpit grafana lgtm nats
 for i in $(seq 1 60); do
   docker exec preflight-app wget -qO- http://127.0.0.1:8080/readyz >/dev/null 2>&1 && break
@@ -100,6 +102,7 @@ OUT="$(docker exec preflight-postgres psql -U preflight_app -d "$PGDB" -c "UPDAT
 case "$OUT" in *"permission denied"*) echo "ok: the app role cannot UPDATE audit_log";; *) echo "FAIL: preflight_app can update audit_log: $OUT" >&2; exit 1;; esac
 OUT="$(docker exec preflight-app wget -qS --post-data="grant_type=password&client_id=preflight-mcp&username=x&password=x" -O- http://preflight-keycloak:8080/realms/preflight/protocol/openid-connect/token 2>&1 || true)"
 case "$OUT" in *unauthorized_client*|*"400 Bad"*) echo "ok: the password grant is refused";; *) echo "FAIL: password grant not refused: $OUT" >&2; exit 1;; esac
+echo "Version 2: ask Finance to publish last month's exchange rate for each currency (Finance page). Until a currency has a month-end rate, requests in it cannot be submitted."
 echo "Done. Postgres was not recreated: it picks up the new compose.yml on its next restart (data volume untouched)."
 echo "Still to do by hand: Caddy snippet (auth host blocks /admin, mail host unchanged), then sign in and press Verify on the Audit screen."
 echo "Rollback of the app only: set PREFLIGHT_TAG to the previous tag, $COMPOSE up -d --no-deps app. Database rollback: restore $DUMP (docs/runbook.md, Restore)."

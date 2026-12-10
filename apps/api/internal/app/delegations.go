@@ -3,6 +3,7 @@ package app
 import (
 	"context"
 	"fmt"
+	"sort"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -32,37 +33,31 @@ type DelegationInput struct {
 
 const maxDelegation = 90 * 24 * time.Hour
 
-func (a *App) holdsApprovalRole(ctx context.Context, userID string) bool {
-	u, err := a.UserByID(ctx, userID)
-	if err != nil {
-		return false
-	}
-	for _, r := range []string{"manager", "dept_head", "coo", "it_approver", "finance"} {
-		if u.Has(r) {
-			return true
-		}
-	}
-	return false
-}
-
-func (a *App) isAllowed(ctx context.Context, delegator, delegate string) bool {
+// coversSomeone says whether the person holds cover for anyone right now.
+func (a *App) coversSomeone(ctx context.Context, userID string) (bool, error) {
 	var ok bool
-	_ = a.Q(ctx).QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM delegation_allowed WHERE delegator_id=$1::uuid AND delegate_id=$2::uuid)`, delegator, delegate).Scan(&ok)
-	return ok
+	err := a.Q(ctx).QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM delegations WHERE delegate_id=$1::uuid AND revoked_at IS NULL AND starts_at<=$2 AND ends_at>$2)`, userID, a.Clock.Now()).Scan(&ok)
+	return ok, err
 }
 
-// CreateDelegation: "when I'm away it can't all just stop. Someone needs to, but not just anyone."
-func (a *App) CreateDelegation(ctx context.Context, actor User, in DelegationInput) (Delegation, error) {
-	delegator := actor.ID
-	if in.DelegatorID != "" && in.DelegatorID != actor.ID {
-		if !actor.Has("admin") {
-			return Delegation{}, Forbidden("Only an administrator can set up cover for someone else")
-		}
-		if !validUUID(in.DelegatorID) {
-			return Delegation{}, Invalid("Choose who is away", FieldError{"delegator_id", "Choose who is away"})
-		}
-		delegator = in.DelegatorID
+// notWhileCovering refuses administrative changes from someone who holds cover for anyone right now.
+func (a *App) notWhileCovering(ctx context.Context, actor User, what string) error {
+	covering, err := a.coversSomeone(ctx, actor.ID)
+	if err != nil {
+		return err
 	}
+	if covering {
+		return problem(403, "delegate_cannot_change", "Not allowed", "While you cover for someone you cannot change "+what+".")
+	}
+	return nil
+}
+
+// CreateDelegation: the person who is away picks one person for a set date range. Nobody picks for them.
+func (a *App) CreateDelegation(ctx context.Context, actor User, in DelegationInput) (Delegation, error) {
+	if in.DelegatorID != "" && in.DelegatorID != actor.ID {
+		return Delegation{}, Forbidden("Only the person who is away can choose who covers for them")
+	}
+	delegator := actor.ID
 	if !validUUID(in.DelegateID) {
 		return Delegation{}, Invalid("Choose who covers", FieldError{"delegate_id", "Choose who covers"})
 	}
@@ -75,34 +70,34 @@ func (a *App) CreateDelegation(ctx context.Context, actor User, in DelegationInp
 		if !du.Active {
 			return Invalid("That person has left", FieldError{"delegate_id", "That person has left"})
 		}
-		if _, err := a.UserByID(ctx, delegator); err != nil {
-			return Invalid("That person does not exist", FieldError{"delegator_id", "That person does not exist"})
-		}
-		if delegator != actor.ID && du.ID == actor.ID && a.holdsApprovalRole(ctx, delegator) {
-			return problem(403, "self_delegation", "Not allowed", "An administrator cannot name themselves to cover for an approver. Ask someone else to set this up.")
-		}
 		if in.EndsAt.Sub(in.StartsAt) > maxDelegation {
 			return Invalid("Cover can last at most 90 days", FieldError{"ends_at", "Choose an end date within 90 days of the start"})
 		}
-		now := a.Clock.Now()
-		err = delegation.Validate(delegator, du.ID, in.StartsAt, in.EndsAt, now, func(x, y string) bool { return a.isAllowed(ctx, x, y) })
-		switch err {
+		switch delegation.Validate(delegator, du.ID, in.StartsAt, in.EndsAt, a.Clock.Now()) {
 		case nil:
-		case delegation.ErrNotAllowed:
-			return problem(422, "delegate_not_allowed", "Not on the allowed list", du.Name+" is not on the list of people who can cover for this approver. An administrator can add them.")
 		case delegation.ErrSelf:
 			return Invalid("You cannot cover for yourself", FieldError{"delegate_id", "Choose someone else"})
 		default:
 			return Invalid("The end must be after the start, and in the future", FieldError{"ends_at", "Choose an end date after the start"})
+		}
+		if _, err := tx.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtext($1))`, "delegation:"+delegator); err != nil {
+			return err
+		}
+		var taken bool
+		if err := tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM delegations WHERE delegator_id=$1 AND revoked_at IS NULL AND starts_at < $3 AND ends_at > $2)`,
+			delegator, in.StartsAt.UTC(), in.EndsAt.UTC()).Scan(&taken); err != nil {
+			return err
+		}
+		if taken {
+			return Conflict("one_delegate", "Someone already covers part of those dates. End that cover first: one person at a time.")
 		}
 		id = newID()
 		if _, err := tx.Exec(ctx, `INSERT INTO delegations (id, delegator_id, delegate_id, starts_at, ends_at, reason, created_by) VALUES ($1,$2,$3,$4,$5,$6,$7)`,
 			id, delegator, du.ID, in.StartsAt.UTC(), in.EndsAt.UTC(), trimmed(in.Reason), actor.ID); err != nil {
 			return err
 		}
-		dr, _ := a.UserByID(ctx, delegator)
 		if err := a.Audit(ctx, tx, AuditInput{ActorID: actor.ID, ActorRole: primaryRole(actor), Action: "delegation.created", EntityType: "delegation", EntityID: id,
-			Summary: fmt.Sprintf("%s named %s to cover for %s from %s to %s", actor.Name, du.Name, dr.Name, in.StartsAt.UTC().Format("2 Jan 15:04"), in.EndsAt.UTC().Format("2 Jan 15:04 MST")),
+			Summary: fmt.Sprintf("%s named %s to cover from %s to %s", actor.Name, du.Name, in.StartsAt.UTC().Format("2 Jan 15:04"), in.EndsAt.UTC().Format("2 Jan 15:04 MST")),
 			Data:    map[string]any{"delegator_id": delegator, "delegate_id": du.ID, "starts_at": in.StartsAt.UTC().Format(time.RFC3339), "ends_at": in.EndsAt.UTC().Format(time.RFC3339), "reason": trimmed(in.Reason)}}); err != nil {
 			return err
 		}
@@ -161,8 +156,16 @@ func (a *App) RevokeDelegation(ctx context.Context, actor User, id string) error
 		if err != nil {
 			return err
 		}
+		if d.Delegate.ID == actor.ID {
+			return problem(403, "delegate_cannot_change", "Not allowed", "The person covering cannot change the delegation. Ask the person who named you.")
+		}
 		if d.Delegator.ID != actor.ID && !actor.Has("admin") {
 			return Forbidden("Only the person who is away, or an administrator, can end cover")
+		}
+		if d.Delegator.ID != actor.ID {
+			if err := a.notWhileCovering(ctx, actor, "other people's delegations"); err != nil {
+				return err
+			}
 		}
 		if d.State == "revoked" || d.State == "ended" {
 			return nil
@@ -175,95 +178,23 @@ func (a *App) RevokeDelegation(ctx context.Context, actor User, id string) error
 	})
 }
 
-type AllowedPair struct {
-	DelegatorID string `json:"delegator_id"`
-	DelegateID  string `json:"delegate_id"`
-}
-
-func (a *App) ListDelegationAllowed(ctx context.Context) ([]AllowedPair, error) {
-	rows, err := a.Q(ctx).Query(ctx, `SELECT delegator_id::text, delegate_id::text FROM delegation_allowed ORDER BY 1,2`)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	out := []AllowedPair{}
-	for rows.Next() {
-		var p AllowedPair
-		if err := rows.Scan(&p.DelegatorID, &p.DelegateID); err != nil {
-			return nil, err
-		}
-		out = append(out, p)
-	}
-	return out, rows.Err()
-}
-
-// CandidatesFor lists who the person may name as cover.
+// CandidatesFor lists who the person may name as cover: anyone active but themselves.
 func (a *App) CandidatesFor(ctx context.Context, delegatorID string) ([]UserRef, error) {
 	snap, err := a.Snapshot(ctx)
 	if err != nil {
 		return nil, err
 	}
-	rows, err := a.Q(ctx).Query(ctx, `SELECT delegate_id::text FROM delegation_allowed WHERE delegator_id=$1::uuid`, delegatorID)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
 	out := []UserRef{}
-	for rows.Next() {
-		var id string
-		if err := rows.Scan(&id); err != nil {
-			return nil, err
-		}
-		if u, ok := snap.Users[id]; ok && u.Active {
+	for id, u := range snap.Users {
+		if id != delegatorID && u.Active {
 			out = append(out, snap.Ref(id))
 		}
 	}
-	return out, rows.Err()
-}
-
-func (a *App) ReplaceDelegationAllowed(ctx context.Context, actor User, pairs []AllowedPair) error {
-	if !actor.Has("admin") {
-		return Forbidden("Only an administrator can change who may cover for whom")
-	}
-	return a.WithTx(ctx, func(ctx context.Context, tx pgx.Tx) error {
-		existing, err := a.ListDelegationAllowed(ctx)
-		if err != nil {
-			return err
-		}
-		had := map[AllowedPair]bool{}
-		for _, p := range existing {
-			had[p] = true
-		}
-		if _, err := tx.Exec(ctx, `DELETE FROM delegation_allowed`); err != nil {
-			return err
-		}
-		for _, p := range pairs {
-			if p.DelegatorID == p.DelegateID || !validUUID(p.DelegatorID) || !validUUID(p.DelegateID) {
-				return Invalid("Each pair needs two different people")
-			}
-			if p.DelegateID == actor.ID && !had[p] && a.holdsApprovalRole(ctx, p.DelegatorID) {
-				return problem(403, "self_delegation", "Not allowed", "An administrator cannot add themselves as cover for an approver.")
-			}
-			if _, err := tx.Exec(ctx, `INSERT INTO delegation_allowed (delegator_id, delegate_id) VALUES ($1,$2) ON CONFLICT DO NOTHING`, p.DelegatorID, p.DelegateID); err != nil {
-				return err
-			}
-		}
-		return a.Audit(ctx, tx, AuditInput{ActorID: actor.ID, ActorRole: primaryRole(actor), Action: "delegation.allowlist_changed", EntityType: "delegation_allowed",
-			Summary: fmt.Sprintf("%s changed who may cover for whom (%d pairs)", actor.Name, len(pairs)), Data: map[string]any{"pairs": len(pairs)}})
-	})
+	sort.Slice(out, func(i, j int) bool { return out[i].DisplayName < out[j].DisplayName })
+	return out, nil
 }
 
 // ActingFor lists the approvers the person may decide for right now.
 func (a *App) ActingFor(ctx context.Context, actor User) ([]Delegation, error) {
-	all, err := a.queryDelegations(ctx, `WHERE d.delegate_id=$1::uuid AND d.revoked_at IS NULL AND d.starts_at<=$2 AND d.ends_at>$2`, actor.ID, a.Clock.Now())
-	if err != nil {
-		return nil, err
-	}
-	out := all[:0]
-	for _, d := range all {
-		if a.isAllowed(ctx, d.Delegator.ID, d.Delegate.ID) {
-			out = append(out, d)
-		}
-	}
-	return out, nil
+	return a.queryDelegations(ctx, `WHERE d.delegate_id=$1::uuid AND d.revoked_at IS NULL AND d.starts_at<=$2 AND d.ends_at>$2`, actor.ID, a.Clock.Now())
 }

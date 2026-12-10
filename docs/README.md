@@ -6,7 +6,7 @@ This folder is the single source of truth for the docs. GitHub renders it as pla
 
 1. [Overview](overview.md) and the [60-second tour](tour.md)
 2. [Requirements traceability](traceability.md)
-3. User guides: [requester](guides/requester.md), [line manager](guides/line-manager.md), [IT approver](guides/it-approver.md), [COO](guides/coo.md), [Finance](guides/finance.md), [admin](guides/admin.md), [auditor](guides/auditor.md)
+3. User guides: [requester](guides/requester.md), [line manager](guides/line-manager.md), [IT approvals](guides/it-approver.md), [COO](guides/coo.md), [Finance](guides/finance.md), [admin](guides/admin.md), [auditor](guides/auditor.md)
 4. [Architecture](architecture.md)
 5. [API reference](api-reference.md), [events reference](events-reference.md), [MCP tools](mcp.md)
 6. [AI](ai.md)

@@ -99,8 +99,8 @@ export const httpApi = {
   submit: (id: string, meta: Meta) => call<T.RequestDetail>('POST', `/requests/${id}/submit`, { meta }),
   cancel: (id: string, reason: string, meta: Meta) => call<T.RequestDetail>('POST', `/requests/${id}/cancel`, { body: { reason }, meta }),
   clone: (id: string, meta?: Meta) => call<T.RequestDetail>('POST', `/requests/${id}/clone`, { meta }),
+  followUp: (id: string, meta?: Meta) => call<T.RequestDetail>('POST', `/requests/${id}/follow-up`, { meta }),
   close: (id: string, meta: Meta) => call<T.RequestDetail>('POST', `/requests/${id}/close`, { meta }),
-  withdrawRevision: (id: string, meta: Meta) => call<T.RequestDetail>('POST', `/requests/${id}/revisions/withdraw`, { meta }),
   receipts: (id: string) => get<Receipt[]>(`/requests/${id}/receipts`),
   markSeen: (id: string, meta?: Meta) => call<void>('POST', `/requests/${id}/seen`, { meta }),
   withdraw: (id: string, reason: string, meta: Meta) => call<T.RequestDetail>('POST', `/requests/${id}/withdraw`, { body: { reason }, meta }),
@@ -133,12 +133,9 @@ export const httpApi = {
     call<T.Delegation>('POST', '/delegations', { body: input, meta }),
   revokeDelegation: (id: string, meta?: Meta) => call<void>('DELETE', `/delegations/${id}`, { meta }),
   delegationCandidates: (forUser?: string) => get<T.UserRef[]>('/delegations/candidates', { for: forUser }),
-  delegationAllowed: () => get<{ delegator_id: string; delegate_id: string }[]>('/admin/delegation-allowed'),
-  putDelegationAllowed: (rows: { delegator_id: string; delegate_id: string }[], meta?: Meta) => call<void>('PUT', '/admin/delegation-allowed', { body: rows, meta }),
 
   financeQueue: (stage?: string) => get<T.FinanceQueue>('/finance/queue', { stage }),
   recordInvoice: (id: string, body: { invoice_ref: string; invoice_amount?: T.Money }, meta: Meta) => call<T.RequestDetail>('POST', `/finance/requests/${id}/invoice`, { body, meta }),
-  acknowledge: (id: string, meta: Meta) => call<T.RequestDetail>('POST', `/finance/requests/${id}/acknowledge`, { meta }),
   pay: (id: string, body: T.PaymentInput, meta: Meta) => call<T.RequestDetail>('POST', `/finance/requests/${id}/pay`, { body, meta }),
   uploadInvoice: (file: File, meta?: Meta) => {
     const form = new FormData()

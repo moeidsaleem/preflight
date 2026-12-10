@@ -49,12 +49,13 @@ From `deploy/.env.example`.
 | `LOG_LEVEL` | `info` |  |
 | `SESSION_SECRET` |  | Signs the pf_session cookie and single-use email tokens (openssl rand -hex 32) |
 | `AUDIT_HMAC_KEY` |  | Losing it means the keyed part of the chain can no longer be verified; changing it breaks verification from the first keyed row. |
+| `AUDIT_KEYED_FROM_SEQ` | `1` | the sequence of the first keyed row (scripts/upgrade-live.sh sets it); it is what stops the log being rewritten as unkeyed. |
 | `SCIM_TOKEN` |  | SCIM 2.0 bearer token (openssl rand -hex 24) |
 | `TEAMS_WEBHOOK_URL` |  | Teams incoming-webhook URL; empty = payload is only shown in the demo UI |
 | `ANTHROPIC_API_KEY` |  | AI quote/invoice reading; empty = feature switches off cleanly |
 | `AI_MODEL` | `claude-haiku-5-5` |  |
-| `AI_READS_PER_USER_PER_DAY` | `20` | Daily cap on AI reads per person (UTC day). Over it the API answers 429. See docs/ai.md. |
-| `AI_READS_GLOBAL_PER_DAY` | `200` | Daily cap on AI reads for everyone together (UTC day). |
+| `AI_READS_PER_USER_PER_DAY` | `20` | Daily caps on AI reads (UTC day). Per person and for everyone together. Unset or 0 = the defaults shown. |
+| `AI_READS_GLOBAL_PER_DAY` | `200` |  |
 | `PREFLIGHT_IMAGE` | `preflight-app` | --- Image selection --- |
 | `PREFLIGHT_TAG` |  | REQUIRED, no default: the commit SHA printed by scripts/deploy.sh (images are never tagged latest) |
 | `LGTM_TAG` | `0.8.1` |  |

@@ -59,7 +59,7 @@ function CardBody({ card, compact }: { card: ApprovalCard; compact?: boolean }) 
       </div>
       <div>
         <h2 className="text-[16px] leading-snug">{r.title}</h2>
-        <div className="mt-2 flex flex-wrap items-center gap-2"><ProjectChip project={r.project} /><span className="text-[12.5px] text-muted">{r.vendor}</span>{r.sensitive && <span className="rounded-[3px] border border-line-strong px-1.5 text-[11px] text-ink-2">Sensitive</span>}</div>
+        <div className="mt-2 flex flex-wrap items-center gap-2"><ProjectChip project={r.project} /><span className="text-[12.5px] text-muted">{r.vendor}</span></div>
       </div>
       <RecommendationLine card={card} />
       {r.attachments?.[0] && <p className="flex items-center gap-2 text-[13px] text-ink-2"><FileText size={14} strokeWidth={1.5} /> <span className="truncate">{r.attachments[0].filename}</span></p>}

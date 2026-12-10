@@ -180,6 +180,8 @@ Roll back the app by setting the previous `PREFLIGHT_TAG` and `$COMPOSE up -d --
 
 Grafana and Keycloak configuration files are mounted read-only; changing them needs `$COMPOSE up -d grafana` (provisioning reloads dashboards every 30 s) or `restart keycloak` for the login theme.
 
+**Upgrading to version 2.** The same script. On first start the app applies the new rules once and writes each change to the audit chain; the log says `upgrade` only if it fails, and the app then does not start. What changes, and what happens to requests in flight, is in [the changelog](changelog.md). Afterwards Finance checks last month's exchange rates on the Finance page.
+
 ## Alerts
 
 Defined in `deploy/grafana/provisioning/alerting/alerts.yml`; visible at Grafana, Alerting.

@@ -30,25 +30,25 @@ func (h *History) Plan() {
 
 	// ---- finished: paid and closed ----
 	h.Case("dev.kapoor", 41).Draft("IT_SW", usd(2400), "Error tracking subscription for Atlas", h.proj("ATLAS"), vendor("Sentry"), months(12, false)).Quote("Sentry", usd(2400)).After(1).Submit().
-		After(3).Approve("daniel.reyes").After(40).Invoice("tom.becker", "SEN-88123").After(30).Pay("sofia.marin", "SEN-88123", nil).After(24).Close("tom.becker")
+		After(3).Approve("daniel.reyes").After(1).Approve("nadia.frost").After(40).Invoice("tom.becker", "SEN-88123").After(30).Pay("sofia.marin", "SEN-88123", nil).After(24).Close("tom.becker")
 	h.Case("mei.tanaka", 39).Draft("IT_HW", usd(4180), "Replacement core switch for the Dubai office", vendor("Cisco Gulf"), desc("Catalyst 9300 48-port, three-year support")).Quote("Cisco Gulf", usd(4180)).After(1).Submit().
-		After(2).Approve("daniel.reyes").After(60).Invoice("sofia.marin", "CG-2026-4471").After(20).Pay("tom.becker", "CG-2026-4471", nil).After(24).Close("tom.becker")
+		After(2).Approve("daniel.reyes").After(1).Approve("nadia.frost").After(60).Invoice("sofia.marin", "CG-2026-4471").After(20).Pay("tom.becker", "CG-2026-4471", nil).After(24).Close("tom.becker")
 	g := h.local(6200, "TZS")
-	paid := h.local(6341.20, "TZS")
+	paid := h.local(6141.20, "TZS")
 	h.Case("grace.kimaro", 36).Draft("LOGI", g, "Container demurrage and port handling, Dar es Salaam", vendor("Bollore Logistics")).Quote("Bollore", g).After(1).Submit().
 		After(4).Approve("priya.nair").After(2).Approve("nadia.frost").After(70).Invoice("tom.becker", "BL-DAR-90817").After(48).Pay("sofia.marin", "BL-DAR-90817", &paid)
 	h.Case("thandi.nkosi", 33).Draft("TRAIN", h.local(1850, "ZAR"), "Mine safety refresher course, Johannesburg", vendor("SafeMine Academy")).Quote("SafeMine", h.local(1850, "ZAR")).After(2).Submit().
 		After(5).Approve("priya.nair").After(40).Invoice("tom.becker", "SMA-5532").After(30).Pay("layla.hussain", "SMA-5532", nil)
 	h.Case("hassan.idris", 30).Draft("TRAVEL", h.local(2100, "AED"), "Flights and hotel, trading mission to Nairobi", h.proj("NBO-MISSION"), vendor("Emirates Corporate")).Quote("Emirates", h.local(2100, "AED")).After(1).Submit().
-		After(3).Approve("joseph.mwangi").After(100).Invoice("tom.becker", "EK-CORP-7712").After(24).Pay("sofia.marin", "EK-CORP-7712", nil).After(48).Close("tom.becker")
+		After(3).Approve("joseph.mwangi").After(2).Approve("nadia.frost").After(100).Invoice("tom.becker", "EK-CORP-7712").After(24).Pay("sofia.marin", "EK-CORP-7712", nil).After(48).Close("tom.becker")
 
 	// ---- paid, invoiced, approved and waiting for the invoice ----
 	h.Case("dev.kapoor", 27).Draft("IT_SW", usd(1000), "Atlas finance system: three-year licence", h.proj("ATLAS"), vendor("Northfield Systems"), months(36, true), desc("USD 1,000 a month, billed annually; three-year term")).
 		Quote("Northfield", usd(36000)).After(1).Submit().After(4).Approve("daniel.reyes").After(6).Approve("nadia.frost").After(120).Invoice("tom.becker", "NFS-2026-1190").After(36).Pay("sofia.marin", "NFS-2026-1190", nil)
 	h.Case("sam.okafor", 22).Draft("IT_HW", usd(3800), "Twelve ruggedised laptops for site engineers", vendor("Dell Middle East")).Quote("Dell", usd(3800)).After(1).Submit().
-		After(2).Approve("daniel.reyes").After(50).Invoice("tom.becker", "DELL-ME-33019")
+		After(2).Approve("daniel.reyes").After(1).Approve("nadia.frost").After(50).Invoice("tom.becker", "DELL-ME-33019")
 	h.Case("amara.okafor", 20).Draft("TRAVEL", usd(2600), "Site visit to Kolwezi, plant commissioning review", h.proj("KWZ-VISIT-Q1"), vendor("Kenya Airways")).Quote("Kenya Airways", usd(2600)).After(1).Submit().
-		After(5).Approve("priya.nair").After(30).Invoice("sofia.marin", "KQ-882014")
+		After(5).Approve("priya.nair").After(2).Approve("nadia.frost").After(30).Invoice("sofia.marin", "KQ-882014")
 	h.Case("chantal.mukendi", 16).Draft("SITE_EQ", h.local(4300, "CDF"), "Flotation cell spares for the Kolwezi plant", vendor("Metso Outotec")).Quote("Metso", h.local(4300, "CDF")).After(2).Submit().
 		After(6).Approve("amara.okafor").After(10)
 	h.Case("lucas.mbeki", 15).Draft("SITE_EQ", h.local(9800, "CDF"), "Thickener rake drive replacement, Lubumbashi", vendor("FLSmidth")).Quote("FLSmidth", h.local(9800, "CDF")).After(1).Submit().
@@ -85,37 +85,37 @@ func (h *History) Plan() {
 		case "joseph.mwangi":
 			c.After(3).Approve("nadia.frost")
 		case "hassan.idris", "zainab.ali", "wanjiru.kamau":
-			c.After(3).Approve("joseph.mwangi")
+			c.After(3).Approve("joseph.mwangi").After(2).Approve("nadia.frost")
 		}
 	}
 
-	// ---- a large trip crosses the travel threshold (10,000 USD), the COO is asked ----
+	// ---- a large trip, well over the travel threshold (2,000 USD), the COO is asked ----
 	h.Case("amara.okafor", 1.5).Draft("TRAVEL", usd(11800), "Board delegation visit to Kolwezi: charter and lodging for eight", h.proj("KWZ-VISIT-Q1"), vendor("Fly540 Charter")).Quote("Fly540", usd(11800)).After(1).Submit().
 		After(2).Approve("priya.nair")
 
 	// ---- split purchase: two 3,000 laptops in a week ----
-	h.Case("hassan.idris", 18).Draft("IT_HW", usd(3000), "Trader workstation, Dubai desk 4", vendor("Lenovo Gulf")).Quote("Lenovo", usd(3000)).After(1).Submit().After(2).Approve("joseph.mwangi").After(1).Approve("daniel.reyes")
-	h.Case("hassan.idris", 13).Draft("IT_HW", usd(2900), "Trader workstation, Dubai desk 5", vendor("Lenovo Gulf")).Quote("Lenovo", usd(2900)).After(1).Submit().After(8).Approve("joseph.mwangi").After(3).Approve("daniel.reyes")
+	h.Case("hassan.idris", 18).Draft("IT_HW", usd(3000), "Trader workstation, Dubai desk 4", vendor("Lenovo Gulf")).Quote("Lenovo", usd(3000)).After(1).Submit().After(2).Approve("joseph.mwangi").After(1).Approve("nadia.frost")
+	h.Case("hassan.idris", 13).Draft("IT_HW", usd(2900), "Trader workstation, Dubai desk 5", vendor("Lenovo Gulf")).Quote("Lenovo", usd(2900)).After(1).Submit().After(8).Approve("joseph.mwangi").After(3).Approve("nadia.frost")
 
 	// ---- after the fact: the generator failed and was repaired the same night ----
 	h.Case("baraka.mushi", 6).Draft("FAC", h.local(1450, "TZS"), "Emergency generator repair, Dar es Salaam depot", vendor("PowerTech Tanzania"), noQuote("Emergency call-out, no time for a quote"),
 		afterTheFact("The generator failed on a night shift and trucks could not be dispatched. The repair was ordered by phone.")).After(1).Submit().After(5).Approve("grace.kimaro")
 
-	// ---- sensitive ----
+	// ---- restricted before the sensitive flag was parked: they stay restricted ----
 	h.Case("noor.siddiqui", 1.0).Draft("PRO", usd(8500), "Separation agreement legal advice, senior engineer", sensitive(), vendor("Almasi Employment Law"), noQuote("Fee estimate given by phone")).After(1).Submit().After(3).Approve("fatima.alzaabi").After(4)
 	h.Case("fatima.alzaabi", 4).Draft("PRO", usd(2200), "Executive search retainer: sensitive role", sensitive(), vendor("Harbour Partners")).Quote("Harbour", usd(2200)).After(1).Submit().After(2).Approve("nadia.frost")
 
 	// ---- recurring subscriptions ----
-	h.Case("sofia.marin", 24).Draft("IT_SW", usd(2640), "Expense reconciliation tool, annual", h.proj("ATLAS"), vendor("ReconcilePro"), recurring(renewal), months(12, false)).Quote("ReconcilePro", usd(2640)).After(1).Submit().After(3).Approve("tom.becker").After(2).Approve("daniel.reyes").After(60).Invoice("layla.hussain", "RP-2026-552")
-	h.Case("mei.tanaka", 14).Draft("IT_SW", usd(180), "Remote support licence, monthly", h.proj("ATLAS"), vendor("AnyDesk"), recurring(renewalFar), months(12, true)).Quote("AnyDesk", usd(2160)).After(1).Submit().After(2).Approve("daniel.reyes")
+	h.Case("sofia.marin", 24).Draft("IT_SW", usd(2640), "Expense reconciliation tool, annual", h.proj("ATLAS"), vendor("ReconcilePro"), recurring(renewal), months(12, false)).Quote("ReconcilePro", usd(2640)).After(1).Submit().After(3).Approve("tom.becker").After(2).Approve("nadia.frost").After(60).Invoice("layla.hussain", "RP-2026-552")
+	h.Case("mei.tanaka", 14).Draft("IT_SW", usd(180), "Remote support licence, monthly", h.proj("ATLAS"), vendor("AnyDesk"), recurring(renewalFar), months(12, true)).Quote("AnyDesk", usd(2160)).After(1).Submit().After(2).Approve("daniel.reyes").After(1).Approve("nadia.frost")
 
-	// ---- revisions after approval ----
-	h.Case("dev.kapoor", 11).Draft("IT_SW", usd(4000), "Monitoring stack for Atlas, annual", h.proj("ATLAS"), vendor("Grafana Labs")).Quote("Grafana Labs", usd(4000)).After(1).Submit().After(2).Approve("daniel.reyes").
-		After(24).Revise(usd(4200), "Vendor added the extended retention add-on (+5%)").After(6).Acknowledge("tom.becker")
-	h.Case("sam.okafor", 6).Draft("IT_HW", usd(2000), "Network cabling for the Kolwezi office", vendor("Datacom Africa")).Quote("Datacom", usd(2000)).After(1).Submit().After(2).Approve("daniel.reyes").
-		After(20).Revise(usd(2150), "Extra cable run needed for the second floor (+7.5%)").After(5)
+	// ---- after approval: a decrease is recorded, a higher figure is a new linked request ----
+	h.Case("dev.kapoor", 11).Draft("IT_SW", usd(4000), "Monitoring stack for Atlas, annual", h.proj("ATLAS"), vendor("Grafana Labs")).Quote("Grafana Labs", usd(4000)).After(1).Submit().After(2).Approve("daniel.reyes").After(1).Approve("nadia.frost").
+		After(24).FollowUp(usd(4200), "Vendor added the extended retention add-on: the higher figure is a new request").After(6)
+	h.Case("sam.okafor", 6).Draft("IT_HW", usd(2000), "Network cabling for the Kolwezi office", vendor("Datacom Africa")).Quote("Datacom", usd(2000)).After(1).Submit().After(2).Approve("daniel.reyes").After(1).Approve("nadia.frost").
+		After(20).Revise(usd(1850), "One cable run less than quoted").After(5)
 	h.Case("lucas.mbeki", 2.0).Draft("PRO", usd(4000), "Assay laboratory audit", vendor("Intertek"), noQuote("Fixed tariff, no quote issued")).After(1).Submit().After(2).Approve("emmanuel.kabila").
-		After(30).Revise(usd(6400), "Scope widened to include the second laboratory (+60%)").After(4)
+		After(30).FollowUp(usd(6400), "Scope widened to include the second laboratory").After(4)
 	h.Case("chantal.mukendi", 8).Draft("TRAIN", usd(2500), "Hydrometallurgy short course", vendor("Wits Plus")).Quote("Wits Plus", usd(2500)).After(1).Submit().After(2).Approve("amara.okafor").
 		After(30).Revise(usd(2200), "Course moved online, lower fee").After(3)
 
@@ -129,7 +129,7 @@ func (h *History) Plan() {
 	h.Case("patrick.ilunga", 17).Draft("TRAIN", usd(1400), "Leadership coaching for two coordinators", vendor("Apex Coaching")).Quote("Apex", usd(1400)).After(1).Submit().
 		After(2).Reject("fatima.alzaabi", "Use the in-house programme first; revisit after the January cohort.")
 	h.Case("sam.okafor", 12).Draft("IT_SW", usd(950), "Premium licence for the ticketing system", h.proj("ATLAS"), vendor("Zendesk")).Quote("Zendesk", usd(950)).After(1).Submit().
-		After(1).Approve("daniel.reyes").After(1)
+		After(1).Approve("daniel.reyes").After(1).Approve("nadia.frost").After(1)
 	h.Case("hassan.idris", 21).Draft("TRAVEL", usd(15500), "Investor roadshow, three cities", h.proj("NBO-MISSION"), vendor("Executive Travel Gulf")).Quote("Executive Travel", usd(15500)).After(1).Submit().
 		After(4).Approve("joseph.mwangi").After(6).Reject("nadia.frost", "Too large for one trip. Split into two trips and bring the investor list.")
 

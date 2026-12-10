@@ -248,6 +248,9 @@ func (a *App) AttachmentFile(ctx context.Context, viewer User, id string) (name,
 		if ok, e := a.canViewRequest(ctx, viewer, *rid); e != nil || !ok {
 			return "", "", nil, NotFound("file")
 		}
+		if err = a.auditCoverReads(ctx, viewer, "attachment", *rid); err != nil {
+			return "", "", nil, err
+		}
 	} else if !viewer.Has("finance") {
 		return "", "", nil, NotFound("file")
 	}
@@ -263,6 +266,9 @@ func (a *App) GetAttachment(ctx context.Context, viewer User, id string) (Attach
 	if at.RequestID != nil {
 		if ok, e := a.canViewRequest(ctx, viewer, *at.RequestID); e != nil || !ok {
 			return Attachment{}, NotFound("file")
+		}
+		if err := a.auditCoverReads(ctx, viewer, "attachment", *at.RequestID); err != nil {
+			return Attachment{}, err
 		}
 	} else if !viewer.Has("finance") {
 		return Attachment{}, NotFound("file")

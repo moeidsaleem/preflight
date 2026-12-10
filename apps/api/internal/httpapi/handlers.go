@@ -51,7 +51,6 @@ type meOut struct {
 	Unread        int              `json:"unread_notifications"`
 	Pending       int              `json:"pending_count"`
 	Policy        any              `json:"policy"`
-	PendingAcks   int              `json:"pending_acknowledgements"`
 }
 
 func (s *Server) getMe(c fiber.Ctx) error {
@@ -97,9 +96,6 @@ func (s *Server) getMe(c fiber.Ctx) error {
 			}
 		}
 	}
-	if u.Has("finance") {
-		_ = s.Pool.QueryRow(ctx, `SELECT count(*) FROM requests r JOIN request_revisions v ON v.id=r.current_revision_id WHERE r.status='revision_pending' AND v.status='pending_ack'`).Scan(&out.PendingAcks)
-	}
 	return c.JSON(out)
 }
 
@@ -134,10 +130,10 @@ type demoPerson struct {
 }
 
 var demoStories = map[string]string{
-	"nadia.frost":     "COO. Approves the big ones. Priya reports to her, so she is never asked twice. Omar covers while she is away.",
-	"tom.becker":      "Head of Finance. Sees everything approved, invoiced and paid. Acknowledges small revisions, records payment.",
-	"daniel.reyes":    "Technology Lead and the IT approver. Every IT request passes him, whatever the amount.",
-	"omar.haddad":     "Chief of Staff. On Nadia's cover list: decides on her behalf while she is away.",
+	"nadia.frost":     "COO. Approves the big ones and every IT item. Priya reports to her, so she is never asked twice. Omar covers while she is away.",
+	"tom.becker":      "Head of Finance. Publishes month-end rates, records payment, and stands in above the cover limit while the COO is away.",
+	"daniel.reyes":    "Technology Lead. Line manager of the IT team; IT items then go to the COO.",
+	"omar.haddad":     "Chief of Staff. Chosen by Nadia to cover while she is away.",
 	"priya.nair":      "Director of Operations, reports to the COO. Raise a large request and watch one approval cover both steps.",
 	"leila.haddad":    "Site administrator in Lubumbashi, pays in Congolese francs. Raise an IT request with a quote.",
 	"lucas.mbeki":     "Process engineer in Lubumbashi. A plain requester: raise, track, revise after approval.",
@@ -148,8 +144,8 @@ var demoStories = map[string]string{
 	"joseph.mwangi":   "Country lead, Kenya, and head of Trading. Approves the traders; owns the Mining Indaba trip.",
 	"grace.kimaro":    "Logistics coordinator in Dar es Salaam, pays in shillings. Raise freight and see the rate locked in dollars.",
 	"mia.fontaine":    "Compliance officer, head of Legal and Compliance. A second head of department to check what each head can see.",
-	"fatima.alzaabi":  "Head of People. Raise a sensitive request and see who cannot read it.",
-	"karim.saleh":     "Administrator. Policy versions, categories, people and roles, dead letters, cover list.",
+	"fatima.alzaabi":  "Head of People. Sees her own department's requests and nothing from the others.",
+	"karim.saleh":     "Administrator. Policy versions, categories, people and roles, dead letters.",
 	"elena.petrova":   "Internal auditor. Search the audit log, verify the hash chain, export the CSV.",
 }
 
@@ -375,6 +371,14 @@ func (s *Server) clone(c fiber.Ctx) error {
 	return sendDetail(c, d, 201)
 }
 
+func (s *Server) followUp(c fiber.Ctx) error {
+	d, err := s.App.FollowUp(c.Context(), me(c), c.Params("id"))
+	if err != nil {
+		return err
+	}
+	return sendDetail(c, d, 201)
+}
+
 func (s *Server) revise(c fiber.Ctx) error {
 	var in app.RevisionInput
 	if err := decodeRequired(c, &in); err != nil {
@@ -384,8 +388,6 @@ func (s *Server) revise(c fiber.Ctx) error {
 		return s.App.Revise(ctx, u, id, v, in)
 	})
 }
-
-func (s *Server) withdrawRevision(c fiber.Ctx) error { return s.command(c, s.App.WithdrawRevision) }
 
 func (s *Server) diff(c fiber.Ctx) error {
 	out, err := s.App.DiffRevisions(c.Context(), me(c), c.Params("id"), queryInt(c, "from", 1), queryInt(c, "to", 2))
@@ -593,25 +595,6 @@ func (s *Server) delegationCandidates(c fiber.Ctx) error {
 	return c.JSON(out)
 }
 
-func (s *Server) listAllowed(c fiber.Ctx) error {
-	out, err := s.App.ListDelegationAllowed(c.Context())
-	if err != nil {
-		return err
-	}
-	return c.JSON(out)
-}
-
-func (s *Server) replaceAllowed(c fiber.Ctx) error {
-	var in []app.AllowedPair
-	if err := decodeRequired(c, &in); err != nil {
-		return err
-	}
-	if err := s.App.ReplaceDelegationAllowed(c.Context(), me(c), in); err != nil {
-		return err
-	}
-	return c.SendStatus(204)
-}
-
 // ----- finance -----
 
 func (s *Server) financeQueue(c fiber.Ctx) error {
@@ -621,8 +604,6 @@ func (s *Server) financeQueue(c fiber.Ctx) error {
 	}
 	return c.JSON(out)
 }
-
-func (s *Server) acknowledge(c fiber.Ctx) error { return s.command(c, s.App.Acknowledge) }
 
 func (s *Server) recordInvoice(c fiber.Ctx) error {
 	var in app.InvoiceInput

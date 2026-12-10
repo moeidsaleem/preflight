@@ -26,7 +26,7 @@ flowchart TD
 
 ## Roles
 
-Roles are attributes on the user: manager, department head, IT approver, COO, finance, admin, auditor. Every person is also a requester. Roles come from the directory (SCIM groups in production, seed in the demo). They are checked on the server for every call. Hiding a button in the UI is never the control.
+Roles are attributes on the user: manager, department head, COO, finance, admin, auditor. Every person is also a requester. Roles come from the directory (SCIM groups in production, seed in the demo). They are checked on the server for every call. Hiding a button in the UI is never the control.
 
 ## Visibility
 
@@ -38,7 +38,7 @@ Roles are attributes on the user: manager, department head, IT approver, COO, fi
 | COO, Finance, Admin | Everything, except that sensitive requests follow the rule below. |
 | Auditor | Audit log and request records, read-only. |
 
-A request flagged **sensitive** is visible only to the requester, its approvers, Finance and the COO. The filter is applied in the database query, so lists, search, the dashboard totals, exports and MCP all follow it. The tests check the API, not just the UI.
+The sensitive flag is **parked**: no screen or API field sets or shows it. Requests restricted before are still visible only to the requester, their approvers, Finance and the COO. The filter is applied in the database query, so lists, search, the dashboard totals, exports and MCP all follow it. The tests check the API, not just the UI.
 
 ## Audit chain
 

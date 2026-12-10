@@ -15,7 +15,7 @@ import (
 var (
 	nadia   = Person{ID: "nadia", Name: "Nadia Frost", Roles: []string{"coo"}}
 	tom     = Person{ID: "tom", Name: "Tom Becker", ManagerID: "nadia", Roles: []string{"finance"}}
-	daniel  = Person{ID: "daniel", Name: "Daniel Reyes", ManagerID: "nadia", Roles: []string{"it_approver"}}
+	daniel  = Person{ID: "daniel", Name: "Daniel Reyes", ManagerID: "nadia"}
 	priya   = Person{ID: "priya", Name: "Priya Nair", ManagerID: "nadia"}
 	amara   = Person{ID: "amara", Name: "Amara Okafor", ManagerID: "priya"}
 	lucas   = Person{ID: "lucas", Name: "Lucas Mbeki", ManagerID: "amara"}
@@ -45,7 +45,7 @@ func org() dir {
 }
 
 func in(requester Person, usd int64, mods ...func(*RouteInput)) RouteInput {
-	r := RouteInput{Requester: requester, Directory: org(), ITApprover: daniel, COO: nadia, Fallback: tom, TotalUSDMinor: usd, Policy: policy.V1()}
+	r := RouteInput{Requester: requester, Directory: org(), COO: nadia, Fallback: tom, TotalUSDMinor: usd, Policy: policy.Defaults()}
 	for _, m := range mods {
 		m(&r)
 	}
@@ -77,18 +77,18 @@ func TestBuildRoute(t *testing.T) {
 		want string
 	}{
 		{"Nadia: line manager approves, small non-IT stops there", in(lucas, 50_000), "line_manager:amara"},
-		{"Nadia: IT always, Tom: even the small ones", in(lucas, 5_000, isIT), "line_manager:amara > it:daniel"},
+		{"Nadia 6: line manager first, then me for anything IT, even the small ones", in(lucas, 5_000, isIT), "line_manager:amara > it:nadia"},
 		{"Nadia: me if it is big (over 5,000 USD total commitment)", in(lucas, 600_000), "line_manager:amara > coo:nadia"},
 		{"Tom: five thousand exactly counts as big", in(lucas, 500_000), "line_manager:amara > coo:nadia"},
 		{"Tom: one cent under five thousand does not", in(lucas, 499_999), "line_manager:amara"},
-		{"IT and big: manager, IT, then COO in that order", in(lucas, 900_000, isIT), "line_manager:amara > it:daniel > coo:nadia"},
-		{"Tom: travel is different, 9,999.99 USD on a trip does not reach the COO", in(hassan, 999_999, isTravel), "line_manager:joseph"},
-		{"Tom: travel at 10,000 USD does", in(hassan, 1_000_000, isTravel), "line_manager:joseph > coo:nadia"},
-		{"travel at 7,000 USD is under the travel limit though over the general one", in(hassan, 700_000, isTravel), "line_manager:joseph"},
+		{"Nadia 6: IT and big, she is asked once", in(lucas, 900_000, isIT), "line_manager:amara > it:nadia > coo:nadia(skipped)"},
+		{"Nadia 1: travel is two thousand, one cent under does not reach the COO", in(hassan, 199_999, isTravel), "line_manager:joseph"},
+		{"Nadia 1: travel at 2,000 USD does", in(hassan, 200_000, isTravel), "line_manager:joseph > coo:nadia"},
+		{"travel at 3,000 USD is over the travel limit though under the general one", in(hassan, 300_000, isTravel), "line_manager:joseph > coo:nadia"},
 		{"Priya: COO not asked twice (Priya reports to Nadia, 12,000 USD)", in(priya, 1_200_000), "line_manager:nadia > coo:nadia(skipped)"},
-		{"Nadia: I am not clicking twice, even with IT between us", in(priya, 1_200_000, isIT), "line_manager:nadia > it:daniel > coo:nadia(skipped)"},
-		{"Daniel's own team: manager and IT approver are the same person, one click", in(techDev, 20_000, isIT), "line_manager:daniel > it:daniel(skipped)"},
-		{"Daniel raises an IT item: he cannot approve his own, so IT step goes to his manager, already in the route", in(daniel, 30_000, isIT), "line_manager:nadia > it:nadia(skipped)"},
+		{"Nadia: I am not clicking twice, even with IT between us", in(priya, 1_200_000, isIT), "line_manager:nadia > it:nadia(skipped) > coo:nadia(skipped)"},
+		{"Nadia 6: the technology team goes to Daniel as manager, then the COO", in(techDev, 20_000, isIT), "line_manager:daniel > it:nadia"},
+		{"Daniel raises an IT item: his manager is the COO, one approval", in(daniel, 30_000, isIT), "line_manager:nadia > it:nadia(skipped)"},
 		{"Nadia raises something big: no manager on file, Head of Finance stands in and covers the COO step too", in(nadia, 2_000_000), "line_manager:tom > coo:tom(skipped)"},
 		{"Tom raises a big one: COO is his manager, one approval", in(tom, 2_000_000), "line_manager:nadia > coo:nadia(skipped)"},
 		{"Sofia's big request goes up through Tom then Nadia", in(sofia, 2_000_000), "line_manager:tom > coo:nadia"},
@@ -126,10 +126,10 @@ func TestSkippedStepExplainsItself(t *testing.T) {
 }
 
 func TestSubstitutionIsRecorded(t *testing.T) {
-	r, _ := BuildRoute(in(daniel, 30_000, isIT))
+	r, _ := BuildRoute(in(nadia, 30_000, isIT))
 	it := r.Steps[1]
-	if it.SubstitutedFor == nil || it.SubstitutedFor.ID != "daniel" {
-		t.Fatalf("IT step should record that it stands in for Daniel: %+v", it)
+	if it.SubstitutedFor == nil || it.SubstitutedFor.ID != "nadia" {
+		t.Fatalf("her own IT item records that someone stands in for her: %+v", it)
 	}
 }
 
@@ -145,8 +145,8 @@ func TestNoApprover(t *testing.T) {
 }
 
 func TestMissingRolePeople(t *testing.T) {
-	if _, err := BuildRoute(in(lucas, 100, isIT, func(r *RouteInput) { r.ITApprover = Person{} })); !errors.Is(err, ErrNoApprover) {
-		t.Fatalf("IT request with no IT approver configured: %v", err)
+	if _, err := BuildRoute(in(lucas, 100, isIT, func(r *RouteInput) { r.COO = Person{} })); !errors.Is(err, ErrNoApprover) {
+		t.Fatalf("IT request with no COO configured: %v", err)
 	}
 	if _, err := BuildRoute(in(lucas, 900_000, func(r *RouteInput) { r.COO = Person{} })); !errors.Is(err, ErrNoApprover) {
 		t.Fatalf("big request with no COO configured: %v", err)
@@ -218,7 +218,7 @@ func TestProp_RouteInvariants(t *testing.T) {
 		usd := rapid.Int64Range(0, 5_000_000).Draw(t, "usd")
 		it := rapid.Bool().Draw(t, "it")
 		travel := rapid.Bool().Draw(t, "travel")
-		r, err := BuildRoute(RouteInput{Requester: req, Directory: org(), ITApprover: daniel, COO: nadia, Fallback: tom, IsIT: it, IsTravel: travel, TotalUSDMinor: usd, Policy: policy.V1()})
+		r, err := BuildRoute(RouteInput{Requester: req, Directory: org(), COO: nadia, Fallback: tom, IsIT: it, IsTravel: travel, TotalUSDMinor: usd, Policy: policy.Defaults()})
 		if err != nil {
 			t.Skip()
 		}
@@ -240,10 +240,10 @@ func TestProp_RouteInvariants(t *testing.T) {
 		if active == 0 {
 			t.Fatalf("route has nobody to approve it: %s", shape2(r))
 		}
-		if it && !seen["daniel"] && req.ID != "daniel" && !seen["nadia"] {
+		if it && req.ID != "nadia" && !seen["nadia"] {
 			t.Fatalf("IT request skipped IT: %s", shape2(r))
 		}
-		thr := policy.V1().Threshold(travel)
+		thr := policy.Defaults().Threshold(travel)
 		if usd >= thr && req.ID != "nadia" && !seen["nadia"] {
 			t.Fatalf("over threshold but COO not involved: %s", shape2(r))
 		}

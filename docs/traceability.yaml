@@ -40,16 +40,16 @@ R2:
   tests: ["line manager approves"]
 R3:
   status: built
-  where: Versioned policy table with a COO threshold and a separate travel threshold. Each request stores the policy version it used.
+  where: "Versioned policy table: 5,000 USD general, 2,000 USD travel. Each request stores the policy version it used."
   screens: ["Admin > Policies"]
   endpoints: ["GET /admin/policies", "POST /admin/policies"]
-  tests: ["five thousand exactly", "Travel at 10,000", "TestThresholdComesFromPolicyVersion"]
+  tests: ["TestNadia1_FiveThousandGeneralAndTwoThousandTravel", "TestNadia1_ThresholdsAreEditablePolicyData", "TestThresholdComesFromPolicyVersion"]
 R4:
   status: built
-  where: Every IT-category request gets an IT approver step, whatever the amount. Seed approver is Daniel Reyes.
+  where: "Every IT item: line manager, then the COO, at any amount."
   screens: ["Request detail", "Approval Rail"]
   endpoints: ["POST /requests/{id}/preview-route"]
-  tests: ["IT always, Tom"]
+  tests: ["TestNadia6_ITGoesToTheLineManagerThenTheCOO"]
 R5:
   status: built
   where: Finance queue with approved, invoiced, paid and unpaid. Mark paid needs an invoice reference.
@@ -70,10 +70,10 @@ R7:
   tests: ["dashboard"]
 R8:
   status: built
-  where: Own, team, department and all scopes. A sensitive flag limits a request to the requester, approvers, Finance and the COO. Enforced in the API.
-  screens: ["Request list scopes", "New request wizard (sensitive flag)"]
+  where: "Own, team, department and all scopes, enforced in the API. The sensitive flag is parked: hidden, while requests already restricted stay restricted."
+  screens: ["Request list scopes"]
   endpoints: ["GET /requests", "GET /requests/{id}"]
-  tests: ["TestCanView", "TestSensitiveRequestsAreHiddenInTheAPI", "sensitive requests are hidden from everyone"]
+  tests: ["TestCanView", "TestNadia5_HeadsSeeTheirOwnDepartmentOnly", "TestNadia5_ParkedFlagIsHiddenButWhatItRestrictedStaysRestricted"]
 R9:
   status: built
   where: Every IT request is tagged to a project and every travel request to a trip. Totals per project and trip.
@@ -106,16 +106,16 @@ R13:
   tests: ["TestStaleVersionIs412", "TestFanOutIsFilteredPerUserByVisibility"]
 R14:
   status: built
-  where: Time-boxed delegation to people on an allowed list. The audit log says "on behalf of".
-  screens: ["Delegation", "Admin > Delegation allowed list"]
-  endpoints: ["GET /delegations", "POST /delegations", "DELETE /delegations/{id}", "GET /admin/delegation-allowed", "PUT /admin/delegation-allowed"]
-  tests: ["Omar covers", "not just anyone", "TestStateAndCovering"]
+  where: "The person away picks one deputy for set dates. Never-delegated rules and a cover limit are our proposal. The audit log says \"on behalf of\"."
+  screens: ["Delegation"]
+  endpoints: ["GET /delegations", "POST /delegations", "DELETE /delegations/{id}"]
+  tests: ["TestNadia4_AnyoneSheChoosesCoversForTheDates", "TestNadia4_OneDelegateAtATimeAndOnlyThePersonPicks", "TestNadia4_DelegateNeverApprovesWhatTheyRaisedOrWhatPaysThemOrTheirOwnLine", "TestNadia4_AboveTheCapWaitsForHerOrGoesToTheHeadOfFinance", "TestNadia4_DelegateCannotChangePolicyThresholdsOrTheDelegation"]
 R15:
   status: built
-  where: The requester enters the local currency. USD is computed at a rate locked on the revision.
+  where: "The requester enters the local currency. USD is computed at the latest published month-end rate, locked on the revision, and the month is shown."
   screens: ["New request wizard", "Request detail"]
   endpoints: ["GET /fx-rates", "GET /sites"]
-  tests: ["USD total is at the locked rate", "converts to USD cents at a locked rate"]
+  tests: ["TestNadia7_RequestsLockTheLatestPublishedMonthEndRate", "converts to USD cents at a locked rate without float drift"]
 R16:
   status: built
   where: SCIM 2.0 Users and Groups. A leaver's pending approvals go to the manager.
@@ -143,10 +143,10 @@ R19:
   tests: ["reject: no reason is blocked", "TestReasonAndPayer"]
 R20:
   status: built
-  where: Revisions keep every version. Up to 10 percent needs a Finance acknowledgement, more re-runs approval, and a stale version cannot be approved.
-  screens: ["Request detail > Revisions diff"]
-  endpoints: ["POST /requests/{id}/revisions", "GET /requests/{id}/revisions/diff", "POST /finance/requests/{id}/acknowledge"]
-  tests: ["TestClassify", "TestStaleVersionIs412", "+5% needs Finance acknowledgement"]
+  where: "The approved amount is locked. A decrease is recorded. Any increase needs a new request linked to the old one, and nothing above the approved amount is paid."
+  screens: ["Request detail"]
+  endpoints: ["POST /requests/{id}/revisions", "POST /requests/{id}/follow-up", "GET /requests/{id}/revisions/diff"]
+  tests: ["TestNadia3_AnyIncreaseAfterApprovalIsBlocked", "TestNadia3_DecreaseIsAllowedAndRecorded", "TestNadia3_NewRequestIsLinkedToTheOldOneAndReplacesItWhenApproved", "TestNadia3_PayingMoreThanApprovedIsBlocked"]
 R21:
   status: built
   where: The product is called Preflight.
@@ -165,21 +165,21 @@ O1:
   tests: ["TestMatchTable", "TestClaudeSuccessAndRequestShape", "TestServiceModes"]
 O2:
   status: built
-  where: The full term value is approved once. A renewal reminder creates a new request before the renewal date.
+  where: "A subscription is approved once a year on the annual total. A renewal reminder drafts next year's request."
   screens: ["New request wizard (recurring)", "Request detail"]
-  tests: ["TestRenewalCreatesDraftBeforeRenewalDateOnce", "renewal job drafts a new request"]
+  tests: ["TestNadia2_SubscriptionIsApprovedOnceOnTheAnnualTotal", "TestNadia2_SubscriptionLongerThanAYearIsRefused", "TestRenewalCreatesDraftBeforeRenewalDateOnce"]
 O3:
   status: built
-  where: Named delegates for set dates from an allowed list.
+  where: "One person for set dates, chosen by the person away."
   screens: ["Delegation"]
   endpoints: ["POST /delegations"]
-  tests: ["not just anyone", "TestValidate"]
+  tests: ["TestNadia4_AnyoneSheChoosesCoversForTheDates"]
 O4:
   status: built
-  where: Thresholds are configuration in the policy table, edited by Admin. Seeded at 5,000 USD and 10,000 USD for travel.
+  where: "Thresholds and the cover limit are configuration in the policy table, edited by Admin. 5,000 USD and 2,000 USD for travel."
   screens: ["Admin > Policies"]
   endpoints: ["POST /admin/policies"]
-  tests: ["policy"]
+  tests: ["TestNadia1_ThresholdsAreEditablePolicyData", "TestPolicyChangeAppliesToNewRequestsOnly"]
 D1:
   status: built
   where: Thresholds apply to the total commitment over the contract term, not the monthly price.

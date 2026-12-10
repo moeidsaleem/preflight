@@ -1,26 +1,22 @@
-# ADR: Revisions after approval
+# ADR: Once approved, it is approved
 
-Status: accepted, 8 Dec 2026. Scope: `apps/api/internal/domain/revision`, `apps/api/internal/domain/workflow`.
+Status: accepted, 10 Dec 2026, replaces the 10 percent tolerance of 8 Dec. Scope: `apps/api/internal/domain/revision`, `apps/api/internal/domain/workflow`.
 
 ## Context
 
-Tom asked what happens if a request is approved for 5,000 and someone makes it 8,000. Daniel said they should not be able to. Tom: "quotes do change."
+The answer to "what if the quote changes": once it is approved, it is approved; if the quote goes up they raise a new request.
 
 ## Decision
 
-The approved amount is locked. A change is a new revision.
-
-- A decrease is recorded and needs nothing.
-- An increase up to the tolerance (default 10 percent, in the policy) needs a Finance acknowledgement only.
-- A larger increase runs the approval route again.
-- Comparison uses total commitment in USD at the rate locked at approval, so exchange rate moves do not count.
-- Each approval stores the revision hash. Approving a revision that has changed fails with `stale_revision`.
-- Every revision is kept and the UI shows a side-by-side diff.
+- A decrease, or a new quote at the same figure, is recorded as a revision with a side-by-side diff.
+- A higher total, a longer term or a different description is refused. The requester raises a new request linked to the old one.
+- The old approval stands until the new one is approved, then it is cancelled as replaced, so spend is counted once.
+- Nothing above the approved amount can be paid.
 
 ## Why
 
-It stops silent changes, keeps small quote drift cheap, and sends big changes back to the people who approved the original.
+One rule, no percentages to argue about, and every higher figure gets the full route at its full amount.
 
 ## Cost
 
-The tolerance is a guess and sits in the policy table so Orvane can change it. Percentages near a threshold can still push a request over the COO limit: the route is rebuilt on a revision above tolerance, so it reaches the COO then.
+A few cents of bank charges also needs a new request. This is listed in the open questions.

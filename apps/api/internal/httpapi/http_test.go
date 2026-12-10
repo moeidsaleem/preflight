@@ -246,8 +246,11 @@ func TestRejectWithoutReason(t *testing.T) {
 
 func TestSensitiveRequestsAreHiddenInTheAPI(t *testing.T) {
 	e := newEnv(t)
-	d := e.newRequest("lucas.mbeki", func(b map[string]any) { b["sensitive"] = true; b["title"] = "Severance advice for a site manager" })
+	d := e.newRequest("lucas.mbeki", func(b map[string]any) { b["title"] = "Severance advice for a site manager" })
 	id := d["id"].(string)
+	require.NotContains(t, d, "sensitive", "the flag is parked: not in the API")
+	// restricted before the flag was parked
+	e.restrict(id)
 	for who, want := range map[string]int{"lucas.mbeki": 200, "emmanuel.kabila": 200, "tom.becker": 200, "nadia.frost": 200,
 		"priya.nair": 404, "karim.saleh": 404, "elena.petrova": 404, "hassan.idris": 404} {
 		r := e.do(who, "GET", "/api/v1/requests/"+id, nil, nil)
@@ -361,4 +364,32 @@ func TestVersionSaysWhenItIsTheDemoEnvironment(t *testing.T) {
 	require.False(t, has)
 	_, has = body["demo_mode"]
 	require.False(t, has)
+}
+
+// restrict marks a request as it could be marked before the sensitive flag was parked.
+func (e *env) restrict(id string) {
+	_, err := e.srv.Pool.Exec(context.Background(), `UPDATE requests SET sensitive=true WHERE id=$1`, id)
+	require.NoError(e.t, err)
+}
+
+// A cover's decision on a restricted request answers 200 with the outcome only, within the contract.
+func TestCoverDecisionOnARestrictedRequestAnswersWithinTheContract(t *testing.T) {
+	e := newEnv(t)
+	now := e.clk.Now()
+	r := e.do("nadia.frost", "POST", "/api/v1/delegations", map[string]any{"delegate_id": e.ids["omar.haddad"], "starts_at": now.Add(-time.Hour).Format(time.RFC3339), "ends_at": now.Add(48 * time.Hour).Format(time.RFC3339)}, nil)
+	require.Equal(t, 201, r.Status, string(r.Raw))
+	d := e.newRequest("priya.nair", func(b map[string]any) {
+		b["title"] = "Severance advice for a site manager"
+		b["amount"] = map[string]any{"amount_minor": 600000, "currency": "USD"}
+	})
+	id := d["id"].(string)
+	e.restrict(id)
+	got := e.do("omar.haddad", "GET", "/api/v1/requests/"+id, nil, nil)
+	require.Equal(t, 200, got.Status, string(got.Raw))
+	cur := got.JSON(t)
+	r = e.do("omar.haddad", "POST", "/api/v1/approvals/"+pendingStep(t, cur)["id"].(string)+"/approve", map[string]any{"confirm_hold": true}, map[string]string{"If-Match": ver(cur)})
+	require.Equal(t, 200, r.Status, string(r.Raw))
+	require.NotContains(t, string(r.Raw), "Severance")
+	require.Equal(t, "approved", r.JSON(t)["status"])
+	require.Equal(t, 404, e.do("omar.haddad", "GET", "/api/v1/requests/"+id, nil, nil).Status)
 }

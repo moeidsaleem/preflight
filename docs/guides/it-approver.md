@@ -1,6 +1,6 @@
-# IT approver guide
+# IT approvals guide
 
-You review every IT request, whatever the amount. Tom put it plainly: "anything IT I'd want you to see, even the small ones."
+Since version 2 there is no separate IT approver: every IT request goes to the line manager and then to the COO, whatever the amount. This page is for the COO (or whoever covers) reviewing an IT item.
 
 ## What you review
 
@@ -21,13 +21,13 @@ Open **Projects and trips** and choose a project. You see approved, pending and 
 
 ## Contracts
 
-For a multi-year contract, the thresholds use the full term. A contract at 3,000 USD a month for three years is 108,000 USD. It goes to the COO as well as to you.
+For a multi-year contract, the thresholds use the full term. A contract at 3,000 USD a month for three years is 108,000 USD. It is judged on that figure.
 
 ## Questions
 
 **Can I approve my own IT request?** No. Self-approval is blocked for everyone.
 
-**I am away.** Name a delegate in **Delegation**. Only people on your allowed list can cover.
+**I am away.** Name a delegate in **Delegation**. Pick one person for the dates.
 
 **An IT request has no project.** The wizard requires one for IT categories. If you find one without, flag it to Admin.
 

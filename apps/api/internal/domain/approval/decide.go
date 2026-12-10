@@ -38,57 +38,91 @@ type StepRef struct {
 
 type Decision struct {
 	ActorID      string // who clicked
-	OnBehalfOfID string // set when a delegate decided for the approver
+	OnBehalfOfID string // set when someone else decided for the approver
 }
 
-// CanDecide says whether actor may decide the step now, and for whom. A delegate acts "on behalf of" the approver,
-// inside the delegation window and only if still on the allowed list. Nobody decides their own request, directly or by cover.
-func CanDecide(step StepRef, requesterID, actorID string, ds []delegation.Delegation, allowed delegation.Allowlist, now time.Time) (Decision, error) {
-	return CanDecideFor(step, []string{requesterID}, actorID, ds, allowed, now)
+// Never delegated. These apply to anyone deciding through cover, never to the approver deciding their own step.
+var (
+	ErrPaysDelegate = errors.New("the request pays the person covering")
+	ErrOwnLine      = errors.New("the request sits in the covering person's own reporting line")
+	ErrOverCap      = errors.New("the commitment is above the delegate cap")
+)
+
+// Facts is what a decision depends on besides the step. The app loads them; the rules live here.
+type Facts struct {
+	// AskerIDs stand in the requester's place: who raised it and, after a leaver handover, its owner.
+	AskerIDs []string
+	ActorID  string
+	// Delegations name the actor as the delegate.
+	Delegations []delegation.Delegation
+	Now         time.Time
+
+	TotalUSDMinor int64
+	CapUSDMinor   int64 // zero means no cap
+	// PaysActor: the supplier is the actor.
+	PaysActor bool
+	// AskerInActorLine: an asker is above or below the actor in the reporting line.
+	AskerInActorLine bool
+	// EscalationStands: the actor is above the approver (or is the COO), so an escalation to them counts on its own.
+	EscalationStands bool
+	// The Head of Finance may decide what is above the cap while the COO has cover running.
+	ActorIsHeadOfFinance bool
+	ApproverIsCOO        bool
+	ApproverAway         bool
 }
 
-// CanDecideFor is CanDecide for a request with more than one person standing in the requester's place: the person
-// who raised it and, after a leaver handover, its current owner. Neither of them, nor anyone covering for either,
-// nor anyone deciding on behalf of either, may decide.
-func CanDecideFor(step StepRef, askerIDs []string, actorID string, ds []delegation.Delegation, allowed delegation.Allowlist, now time.Time) (Decision, error) {
+// CanDecide says whether the actor may decide the step now, and for whom. Nobody decides their own request, directly
+// or by cover.
+func CanDecide(step StepRef, f Facts) (Decision, error) {
 	if step.Status != Pending {
 		return Decision{}, ErrStepNotActive
 	}
 	asker := func(id string) bool {
-		for _, a := range askerIDs {
+		for _, a := range f.AskerIDs {
 			if a != "" && a == id {
 				return true
 			}
 		}
 		return false
 	}
-	if asker(actorID) {
+	if asker(f.ActorID) {
 		return Decision{}, ErrSelfApproval
 	}
-	for _, a := range askerIDs {
+	for _, a := range f.AskerIDs {
 		if a == "" {
 			continue
 		}
-		if _, ok := delegation.Covering(actorID, a, ds, allowed, now); ok {
+		if _, ok := delegation.Covering(f.ActorID, a, f.Delegations, f.Now); ok {
 			return Decision{}, ErrSelfApproval
 		}
 	}
-	var dec Decision
-	switch {
-	case actorID == step.ApproverID:
-		dec = Decision{ActorID: actorID}
-	case step.EscalatedToID != "" && actorID == step.EscalatedToID:
-		dec = Decision{ActorID: actorID, OnBehalfOfID: step.ApproverID}
-	default:
-		if _, ok := delegation.Covering(actorID, step.ApproverID, ds, allowed, now); !ok {
-			return Decision{}, ErrNotApprover
-		}
-		dec = Decision{ActorID: actorID, OnBehalfOfID: step.ApproverID}
+	if f.ActorID == step.ApproverID {
+		return Decision{ActorID: f.ActorID}, nil
 	}
-	if dec.OnBehalfOfID != "" && asker(dec.OnBehalfOfID) {
+	if asker(step.ApproverID) {
 		return Decision{}, ErrSelfApproval
 	}
-	return dec, nil
+	behalf := Decision{ActorID: f.ActorID, OnBehalfOfID: step.ApproverID}
+	overCap := f.CapUSDMinor > 0 && f.TotalUSDMinor > f.CapUSDMinor
+	financeStandsIn := f.ActorIsHeadOfFinance && f.ApproverIsCOO && overCap
+
+	_, covering := delegation.Covering(f.ActorID, step.ApproverID, f.Delegations, f.Now)
+	switch {
+	case covering || (financeStandsIn && f.ApproverAway):
+	case f.EscalationStands && step.EscalatedToID == f.ActorID:
+		return behalf, nil
+	default:
+		return Decision{}, ErrNotApprover
+	}
+	switch {
+	case f.PaysActor:
+		return Decision{}, ErrPaysDelegate
+	case f.AskerInActorLine:
+		return Decision{}, ErrOwnLine
+	case overCap && !financeStandsIn:
+		return Decision{}, ErrOverCap
+	}
+	return behalf, nil
 }
 
 // RequireReason enforces "if it's rejected they need to say why".

@@ -9,10 +9,10 @@ The route is built from three rules, in this order.
 | Step kind | When it is added | Approver |
 |---|---|---|
 | `line_manager` | Always | The requester's manager from the directory. If there is none, the fallback approver (the Head of Finance in the seed). |
-| `it` | The category is an IT category, any amount | The IT approver. |
+| `it` | The category is an IT category, any amount | The COO. |
 | `coo` | Total commitment is at or above the COO threshold, or the travel threshold for a trip | The COO. |
 
-A fourth kind, `finance_ack`, is added when an approved request is revised upward within tolerance. The kind `dept_head` exists in the schema for later policy rules. The engine does not add it to a route today.
+The kinds `dept_head` and `finance_ack` exist in the schema; `finance_ack` appears only on history from version 1.
 
 The request page shows the route as the Approval Rail, with the reason for each step. `POST /requests/{id}/preview-route` returns the same route while the request is still a draft.
 
@@ -21,7 +21,7 @@ If a named approver is the requester (the COO raising her own request), the engi
 ## Thresholds
 
 - The policy is a versioned table. Editing creates a new version. A request records the version it was routed with, so changing the policy never rewrites history.
-- The seed policy v1: COO threshold 5,000 USD, travel threshold 10,000 USD, revision tolerance 10 percent, split window 30 days, reminder after 24 hours, escalation after 48 hours, hold-to-confirm at 5,000 USD.
+- The seed policy: COO threshold 5,000 USD, travel threshold 2,000 USD, cover limit 25,000 USD, split window 30 days, reminder after 24 hours, escalation after 48 hours, press-and-hold from 5,000 USD, quote required.
 - The threshold applies to the **total commitment**: the full value over the contract term, in USD at the locked rate. A three-year contract at 3,000 USD a month is 108,000 USD and goes to the COO.
 - A split-purchase flag marks a request when earlier live requests by the same requester, in the same category, with the same vendor or project, each under the threshold, together with this one reach it inside the split window. A request that is already over the threshold is not flagged, because the COO sees it anyway.
 
@@ -40,19 +40,18 @@ Policy sets `reminder_hours` (24) and `escalation_hours` (48). Level 1 reminds t
 - Reject needs a reason.
 - An approval must carry the revision hash it saw.
 
-## Revisions after approval
+## Changes after approval
 
-| Change | Result |
+| Change | What happens |
 |---|---|
-| Decrease | Recorded. No new approval. |
-| Increase within tolerance (default 10 percent) | Finance acknowledgement step only, by any Finance user other than the requester. |
-| Increase above tolerance | The route runs again from the start. |
+| Lower total, or a new quote at the same total | Recorded as a revision. |
+| Higher total, longer term, different description | Refused (`new_request_required`). A linked new request is raised; once approved it replaces the old one. |
 
-The comparison uses total commitment in USD at the rate locked at approval, so exchange rate moves never count as a change. An increase of exactly the tolerance is still within it. While a revision waits, the request is in `revision_pending` and the earlier approval stays on record. Every revision is kept with its content hash. `GET /requests/{id}/revisions/diff` returns the side-by-side diff.
+The comparison is in the request's currency, at the rate locked at approval.
 
 ## Delegation
 
-A delegation names a delegate and a date range. The delegate must be on the allowed list that Admin keeps for the delegator. While active, the delegate sees the delegator's pending steps and can decide them. The audit log shows the delegate as actor and the delegator as `on_behalf_of`. When the end date passes, the effect stops. Nothing needs to be switched off.
+A delegation names one person and a date range; the person away picks. While active, the delegate sees the approver's pending steps and decides them, except what they raised, what pays them, what comes from their own reporting line, and anything above the cover limit. Above the limit, a COO step may be decided by the Head of Finance while she is away. A delegate cannot publish a policy or change the delegation.
 
 ## Recurring spend
 

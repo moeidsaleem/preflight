@@ -177,14 +177,14 @@ func (a *App) redactAudit(ctx context.Context, viewer User, snap *Snapshot, item
 			if !r.Sensitive {
 				vis = true
 			} else {
-				ok, _ := a.canViewRequest(ctx, viewer, rid)
+				ok, _ := a.inOwnRight(ctx, viewer, rid)
 				vis = ok
 			}
 			cache[rid] = vis
 		}
 		if !vis {
 			items[i].Data = json.RawMessage(`{"redacted":true}`)
-			items[i].Summary = items[i].Actor.nameOr("Someone") + " acted on a sensitive request"
+			items[i].Summary = items[i].Actor.nameOr("Someone") + " acted on a restricted request"
 		}
 	}
 }

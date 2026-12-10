@@ -17,7 +17,6 @@ const (
 	InReview         State = "in_review"
 	ChangesRequested State = "changes_requested"
 	Approved         State = "approved"
-	RevisionPending  State = "revision_pending"
 	Invoiced         State = "invoiced"
 	Paid             State = "paid"
 	Closed           State = "closed"
@@ -26,31 +25,30 @@ const (
 	Cancelled        State = "cancelled"
 )
 
-var AllStates = []State{Draft, Submitted, InReview, ChangesRequested, Approved, RevisionPending, Invoiced, Paid, Closed, Rejected, Withdrawn, Cancelled}
+var AllStates = []State{Draft, Submitted, InReview, ChangesRequested, Approved, Invoiced, Paid, Closed, Rejected, Withdrawn, Cancelled}
 
 type Command string
 
 const (
-	Edit             Command = "edit"
-	Submit           Command = "submit"
-	Open             Command = "open"
-	ApproveStep      Command = "approve_step"
-	Reject           Command = "reject"
-	RequestChanges   Command = "request_changes"
-	Withdraw         Command = "withdraw"
-	Revise           Command = "revise"
-	Acknowledge      Command = "acknowledge"
-	WithdrawRevision Command = "withdraw_revision"
-	RecordInvoice    Command = "record_invoice"
-	MarkPaid         Command = "mark_paid"
-	Close            Command = "close"
-	Cancel           Command = "cancel"
-	Delegate         Command = "delegate"
-	Escalate         Command = "escalate"
-	Remind           Command = "remind"
+	Edit           Command = "edit"
+	Submit         Command = "submit"
+	Open           Command = "open"
+	ApproveStep    Command = "approve_step"
+	Reject         Command = "reject"
+	RequestChanges Command = "request_changes"
+	Withdraw       Command = "withdraw"
+	Revise         Command = "revise"
+	Replace        Command = "replace" // a linked new request was approved in its place
+	RecordInvoice  Command = "record_invoice"
+	MarkPaid       Command = "mark_paid"
+	Close          Command = "close"
+	Cancel         Command = "cancel"
+	Delegate       Command = "delegate"
+	Escalate       Command = "escalate"
+	Remind         Command = "remind"
 )
 
-var AllCommands = []Command{Edit, Submit, Open, ApproveStep, Reject, RequestChanges, Withdraw, Revise, Acknowledge, WithdrawRevision, RecordInvoice, MarkPaid, Close, Cancel, Delegate, Escalate, Remind}
+var AllCommands = []Command{Edit, Submit, Open, ApproveStep, Reject, RequestChanges, Withdraw, Revise, Replace, RecordInvoice, MarkPaid, Close, Cancel, Delegate, Escalate, Remind}
 
 // Guard picks between outcomes of one transition. The caller supplies Facts; the table decides.
 type Guard string
@@ -59,9 +57,6 @@ const (
 	Always    Guard = ""
 	MoreSteps Guard = "more steps pending"
 	LastStep  Guard = "last step approved"
-	Decrease  Guard = "amount decreased"
-	WithinTol Guard = "increase within tolerance"
-	AboveTol  Guard = "increase above tolerance"
 )
 
 // Actor is who may issue a command. The service layer maps real people onto these.
@@ -91,7 +86,6 @@ const (
 	EvClosed           = "closed"
 	EvOpened           = "opened"
 	EvDelegated        = "step_delegated"
-	EvAcknowledged     = "revision_acknowledged"
 )
 
 type Outcome struct {
@@ -140,27 +134,15 @@ var Table = []Transition{
 	{ChangesRequested, Submit, []Actor{Requester}, []Outcome{o(Submitted, EvSubmitted, EvStepActivated)}},
 	{ChangesRequested, Withdraw, []Actor{Requester}, []Outcome{o(Withdrawn, EvWithdrawn)}},
 
-	// Approved: the amount is locked. A revision never edits it in place.
-	{Approved, Revise, []Actor{Requester}, []Outcome{
-		g(Decrease, Approved, EvAmountRevised),
-		g(WithinTol, RevisionPending, EvAmountRevised),
-		g(AboveTol, RevisionPending, EvAmountRevised, EvStepActivated),
-	}},
+	// Approved: the amount is locked. A revision may only lower it; anything higher is a new, linked request.
+	{Approved, Revise, []Actor{Requester}, []Outcome{o(Approved, EvAmountRevised)}},
 	{Approved, RecordInvoice, []Actor{Finance}, []Outcome{o(Invoiced, EvInvoiceAttached)}},
 	{Approved, Cancel, []Actor{Requester, Finance}, []Outcome{o(Cancelled, EvCancelled)}},
-
-	{RevisionPending, Open, []Actor{Approver}, []Outcome{o(RevisionPending, EvOpened)}},
-	{RevisionPending, ApproveStep, []Actor{Approver}, []Outcome{g(MoreSteps, RevisionPending, EvStepApproved, EvStepActivated), g(LastStep, Approved, EvStepApproved, EvApproved)}},
-	{RevisionPending, Reject, []Actor{Approver}, []Outcome{o(Approved, EvStepRejected)}},
-	{RevisionPending, Acknowledge, []Actor{Finance}, []Outcome{o(Approved, EvAcknowledged)}},
-	{RevisionPending, WithdrawRevision, []Actor{Requester}, []Outcome{o(Approved)}},
-	{RevisionPending, Cancel, []Actor{Requester, Finance}, []Outcome{o(Cancelled, EvCancelled)}},
-	{RevisionPending, Delegate, []Actor{Approver}, []Outcome{o(RevisionPending, EvDelegated)}},
-	{RevisionPending, Escalate, []Actor{System}, []Outcome{o(RevisionPending, EvOverdue)}},
-	{RevisionPending, Remind, []Actor{System}, []Outcome{o(RevisionPending, EvOverdue)}},
+	{Approved, Replace, []Actor{System}, []Outcome{o(Cancelled, EvCancelled)}},
 
 	{Invoiced, RecordInvoice, []Actor{Finance}, []Outcome{o(Invoiced, EvInvoiceAttached)}},
 	{Invoiced, MarkPaid, []Actor{Finance}, []Outcome{o(Paid, EvPaymentRecorded)}},
+	{Invoiced, Replace, []Actor{System}, []Outcome{o(Cancelled, EvCancelled)}},
 
 	{Paid, Close, []Actor{Finance}, []Outcome{o(Closed, EvClosed)}},
 }
@@ -190,7 +172,6 @@ func init() {
 // Facts feed the guards.
 type Facts struct {
 	MoreStepsPending bool
-	Revision         Guard // Decrease, WithinTol or AboveTol, for Revise
 }
 
 type Result struct {
@@ -212,14 +193,14 @@ func Next(from State, cmd Command, f Facts) (Result, error) {
 		return Result{}, fmt.Errorf("%w: %s while %s", ErrIllegal, cmd, from)
 	}
 	for _, out := range t.Outcomes {
-		if out.matches(cmd, f) {
+		if out.matches(f) {
 			return Result{From: from, To: out.To, Cmd: cmd, Effects: out.Effects, Who: t.Who}, nil
 		}
 	}
 	return Result{}, fmt.Errorf("%w: %s while %s", ErrGuard, cmd, from)
 }
 
-func (out Outcome) matches(cmd Command, f Facts) bool {
+func (out Outcome) matches(f Facts) bool {
 	switch out.Guard {
 	case Always:
 		return true
@@ -227,8 +208,6 @@ func (out Outcome) matches(cmd Command, f Facts) bool {
 		return f.MoreStepsPending
 	case LastStep:
 		return !f.MoreStepsPending
-	case Decrease, WithinTol, AboveTol:
-		return cmd == Revise && f.Revision == out.Guard
 	}
 	return false
 }

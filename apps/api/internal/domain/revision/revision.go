@@ -5,53 +5,32 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
-	"math/big"
 	"strconv"
 
 	"github.com/moeidsaleem/preflight/apps/api/internal/domain/money"
-	"github.com/moeidsaleem/preflight/apps/api/internal/domain/workflow"
 )
 
 type Class string
 
 const (
-	Unchanged       Class = "unchanged"
-	Decreased       Class = "decrease"
-	WithinTolerance Class = "within_tolerance"
-	AboveTolerance  Class = "above_tolerance"
+	Unchanged Class = "unchanged"
+	Decreased Class = "decrease"
+	Increased Class = "increase"
 )
 
 // Classify compares total commitment in USD at the rate locked at approval, so exchange noise never counts as a change.
-// An increase of exactly the tolerance is still within it.
-func Classify(approvedTotalUSD, newTotalUSD int64, tolerancePct int) (Class, int64) {
+// There is no tolerance: one cent more is an increase.
+func Classify(approvedTotalUSD, newTotalUSD int64) (Class, int64) {
 	if approvedTotalUSD <= 0 {
-		return AboveTolerance, 0
+		return Increased, 0
 	}
-	bps := money.BasisPointsChange(approvedTotalUSD, newTotalUSD)
 	switch {
 	case newTotalUSD == approvedTotalUSD:
 		return Unchanged, 0
 	case newTotalUSD < approvedTotalUSD:
-		return Decreased, bps
+		return Decreased, money.BasisPointsChange(approvedTotalUSD, newTotalUSD)
 	}
-	// exact: new <= approved x (100 + tolerance) / 100, no rounding at the boundary
-	limit := new(big.Int).Mul(big.NewInt(approvedTotalUSD), big.NewInt(int64(100+tolerancePct)))
-	got := new(big.Int).Mul(big.NewInt(newTotalUSD), big.NewInt(100))
-	if got.Cmp(limit) <= 0 {
-		return WithinTolerance, bps
-	}
-	return AboveTolerance, bps
-}
-
-// Guard maps a class to the state machine guard for Revise.
-func (c Class) Guard() workflow.Guard {
-	switch c {
-	case Decreased, Unchanged:
-		return workflow.Decrease
-	case WithinTolerance:
-		return workflow.WithinTol
-	}
-	return workflow.AboveTol
+	return Increased, money.BasisPointsChange(approvedTotalUSD, newTotalUSD)
 }
 
 // Content is what an approver sees and approves. Its hash is stored with every approval.

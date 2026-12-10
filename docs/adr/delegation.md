@@ -1,23 +1,21 @@
-# ADR: Delegation is time-boxed, to an allowed list, and audited
+# ADR: Delegation is one named person for set dates
 
-Status: accepted, 8 Dec 2026. Scope: `apps/api/internal/domain/delegation`.
+Status: accepted, 10 Dec 2026, replaces the allowed-list version of 8 Dec. Scope: `apps/api/internal/domain/delegation`, `apps/api/internal/domain/approval`.
 
 ## Context
 
-Nadia: "when I'm away it can't all just stop. Someone needs to, but not just anyone."
+Nadia, on who stands in: "One person I pick, for the dates I'm away." On what is never delegated she asked for a suggestion.
 
 ## Decision
 
-- An approver names a delegate and a date range. The delegate must be on the allowed list that Admin keeps for that approver.
-- The allowed list is checked again at decision time, so removing someone takes effect at once.
-- While active, the delegate sees the approver's pending steps and can decide them. The audit row records the delegate as actor and the approver as `on_behalf_of`.
-- The effect ends at the end date, or earlier if revoked. No job needs to run for it to stop.
-- A delegate cannot decide their own request, and the rule about self-approval still applies.
+- The person away picks one deputy and a date range. No allowed list. One at a time, at most 90 days.
+- While active, the deputy sees the approver's pending steps and decides them. The audit row records the deputy as actor and the approver as `on_behalf_of`.
+- Proposed, awaiting confirmation. A deputy never approves what they raised, what pays them, or what comes from their own reporting line; never above the cover limit (25,000 USD, policy data); and cannot change the policy or the delegation. Above the limit the step waits, and for the COO the Head of Finance may decide while she is away.
 
 ## Why
 
-Operations keep moving, only named people can cover, and the record shows who really decided.
+The person who is away knows who should stand in. The limits keep a deputy out of conflicts of interest and large commitments without an admin-kept list.
 
 ## Cost
 
-Admin must keep the allowed lists current. The seed lists Nadia's as Omar Haddad and Priya Nair.
+"Pays them" is a match on the supplier name, because there is no payee field.

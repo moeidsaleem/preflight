@@ -66,3 +66,9 @@ test(".env.example no longer claims an env_file", () => {
   assert.doesNotMatch(read("deploy/.env.example"), /via env_file/);
   assert.doesNotMatch(read("deploy/compose.yml"), /^\s*env_file:/m);
 });
+
+test('the live upgrade stops the old app before it starts the new one', () => {
+  const s = readFileSync(new URL('./upgrade-live.sh', import.meta.url), 'utf8')
+  const stop = s.indexOf('$COMPOSE stop app')
+  assert.ok(stop > 0 && stop < s.indexOf('$COMPOSE up -d --no-deps app mailpit'), 'version 1 must not serve beside version 2')
+})

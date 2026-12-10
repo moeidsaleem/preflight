@@ -55,12 +55,12 @@ func SeedOrg(t testing.TB, pool *pgxpool.Pool) Org {
 	o.CatIT = add(t, pool, `INSERT INTO categories (code,name,is_it,requires_tag) VALUES ('IT_SW','IT and Software',true,'project') RETURNING id::text`)
 	o.CatTravel = add(t, pool, `INSERT INTO categories (code,name,requires_tag) VALUES ('TRAVEL','Travel','trip') RETURNING id::text`)
 	Must(t, nil)
-	Exec(t, pool, `INSERT INTO policies (version, config) VALUES (1, '{"coo_threshold_usd_minor":500000,"travel_threshold_usd_minor":1000000,"revision_tolerance_pct":10,"split_window_days":30,"reminder_hours":24,"escalation_hours":48,"hold_to_confirm_usd_minor":500000,"quote_required":true}')`)
+	Exec(t, pool, `INSERT INTO policies (version, config) VALUES (1, '{"coo_threshold_usd_minor":500000,"travel_threshold_usd_minor":200000,"delegate_cap_usd_minor":2500000,"split_window_days":30,"reminder_hours":24,"escalation_hours":48,"hold_to_confirm_usd_minor":500000,"quote_required":true}')`)
 	o.PolicyVersion = 1
 
 	o.Nadia = user(t, pool, "Nadia Frost", "nadia.frost@orvane.example", "COO", "", o.DeptExec, o.SiteDXB, "coo", "manager", "dept_head")
 	o.Tom = user(t, pool, "Tom Becker", "tom.becker@orvane.example", "Head of Finance", o.Nadia, o.DeptExec, o.SiteDXB, "finance", "dept_head", "manager")
-	o.Daniel = user(t, pool, "Daniel Reyes", "daniel.reyes@orvane.example", "Technology Lead", o.Nadia, o.DeptTech, o.SiteDXB, "it_approver", "dept_head", "manager")
+	o.Daniel = user(t, pool, "Daniel Reyes", "daniel.reyes@orvane.example", "Technology Lead", o.Nadia, o.DeptTech, o.SiteDXB, "dept_head", "manager")
 	o.Omar = user(t, pool, "Omar Haddad", "omar.haddad@orvane.example", "Chief of Staff", o.Nadia, o.DeptExec, o.SiteDXB, "manager")
 	o.Priya = user(t, pool, "Priya Nair", "priya.nair@orvane.example", "Director of Operations", o.Nadia, o.DeptOps, o.SiteDXB, "manager", "dept_head")
 	o.Mia = user(t, pool, "Mia Fontaine", "mia.fontaine@orvane.example", "Site Manager", o.Priya, o.DeptOps, o.SiteLUB, "manager")
