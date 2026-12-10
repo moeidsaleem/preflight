@@ -9,7 +9,7 @@ A 10-minute script that shows every requirement. Each step says who to sign in a
 - Grafana, read-only: https://grafana.preflight.atrix.dev
 - Docs: https://preflight.atrix.dev/docs
 - All demo passwords are `preflight`. The sign-in page has a person switcher, so you do not need to type anything. The full list is in [Demo users](DEMO-USERS.md).
-- Exchange rates: Finance publishes each month-end rate from the FX rates screen (on the Finance page), and the demo shows October until then.
+- Exchange rates: Finance publishes each month-end rate from the FX rates screen (on the Finance page). The seeded month-end rates are demo values, not market rates; a freshly seeded demo already shows the last month that has ended.
 - Use a private window per person, or sign out between steps. A phone-width window (390 px) is useful for steps 4 and 5.
 - Sample documents for uploads are in `apps/api/internal/ai/testdata` in the repository. The quote used below is `quote-lubumbashi-bureautique.pdf`.
 

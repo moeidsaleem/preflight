@@ -33,6 +33,6 @@ All 120 people in the directory can sign in with the same password; these are th
 - 58 requests in every state: draft, submitted, in review, changes requested, approved, revision pending, invoiced, paid, closed, rejected, withdrawn and cancelled.
 - Worth finding: a three-year contract (36,000 USD, the monthly price is 1,000), a split purchase pair, an after-the-fact emergency repair, requests restricted before the flag was parked, recurring subscriptions with a renewal date, a revision inside tolerance waiting for Finance, one above tolerance running approval again, and the Mining Indaba trip with four travellers.
 - Nadia is "away": Omar covers her for three more days, and a decision already carries "on behalf of".
-- Exchange rates (USD per unit, illustrative): AED 0.2723, CDF 0.00035, TZS 0.00039, KES 0.00775, ZAR 0.0560.
+- Exchange rates (USD per unit; the seeded month-end rates are demo values, not market rates): AED 0.2723, CDF 0.00035, TZS 0.00039, KES 0.00775, ZAR 0.0560.
 
 The full list is in `docs/demo-users.csv`; the Keycloak realm (`deploy/keycloak/realm-preflight.json`) is generated from the seeded directory, so every person in it can sign in.
