@@ -103,9 +103,12 @@ func (a *App) Revise(ctx context.Context, actor User, id string, ifMatch int, in
 		}
 		next.Hash = revision.Hash(next.content(r.CategoryID, r.ProjectID))
 		delta := int(bps)
-		kind := "decrease"
+		kind, action := "decrease", "request.revised"
 		if class == revision.Unchanged {
 			kind = "edit"
+			if quoteChanged {
+				action = "request.quote_replaced"
+			}
 		}
 		if err := a.insertRevision(ctx, tx, next, actor.ID, kind, "current", &delta, false); err != nil {
 			return err
@@ -124,10 +127,11 @@ func (a *App) Revise(ctx context.Context, actor User, id string, ifMatch int, in
 		if r.PolicyVersion != nil {
 			pv = *r.PolicyVersion
 		}
-		if err := a.Audit(ctx, tx, AuditInput{ActorID: actor.ID, ActorRole: primaryRole(actor), Action: "request.revised", EntityType: "request", EntityID: r.ID, RequestID: r.ID,
+		if err := a.Audit(ctx, tx, AuditInput{ActorID: actor.ID, ActorRole: primaryRole(actor), Action: action, EntityType: "request", EntityID: r.ID, RequestID: r.ID,
 			Summary: fmt.Sprintf("%s revised %s from %s to %s (%s)", actor.Name, r.Number, money.FormatWhole(money.USD(appr.TotalUSD)), money.FormatWhole(money.USD(next.TotalUSD)), classLabel(class)),
 			Data: map[string]any{"from_rev": appr.RevNo, "to_rev": next.RevNo, "classification": string(class), "delta_bps": bps, "from_total_usd_minor": appr.TotalUSD,
-				"to_total_usd_minor": next.TotalUSD, "reason": next.ChangeReason, "revision_hash": next.Hash}}); err != nil {
+				"to_total_usd_minor": next.TotalUSD, "reason": next.ChangeReason, "revision_hash": next.Hash,
+				"from_quote": appr.QuoteID, "to_quote": next.QuoteID}}); err != nil {
 			return err
 		}
 		ref := a.requestRef(r, next, actor.ID, "", pv)
@@ -249,6 +253,9 @@ func (a *App) DiffRevisions(ctx context.Context, viewer User, id string, from, t
 	}
 	if !ok {
 		return RevisionDiff{}, NotFound("request")
+	}
+	if err := a.auditCoverReads(ctx, viewer, "diff", id); err != nil {
+		return RevisionDiff{}, err
 	}
 	revs, err := a.loadRevisions(ctx, id)
 	if err != nil {

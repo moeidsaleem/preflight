@@ -999,6 +999,7 @@ components:
         approval_amount_usd_minor: { type: [integer, 'null'], format: int64, description: 'amount at approval_fx_rate' }
         approval_total_usd_minor: { type: [integer, 'null'], format: int64, description: 'total commitment at approval_fx_rate' }
         approval_fx_at: { type: [string, 'null'], format: date-time }
+        approval_fx_fallback: { type: boolean, description: no month-end rate on the approval day; approval_fx_rate repeats the submission rate }
         fx_month: { type: [string, 'null'], description: 'the month (YYYY-MM) whose month-end rate is locked' }
     RevisionDiff:
       type: object
@@ -1294,7 +1295,6 @@ components:
         on_behalf_of: { oneOf: [{ $ref: '#/components/schemas/UserRef' }, { type: 'null' }] }
         age_hours: { type: number }
         can_act: { type: boolean }
-        blocked_reason: { type: [string, 'null'] }
     Delegation:
       type: object
       required: [id, delegator, delegate, starts_at, ends_at]

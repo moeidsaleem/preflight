@@ -18,7 +18,9 @@ type Subject struct {
 	Draft        bool     // a draft is private to the person writing it
 	ManagerChain []string // everyone above the requester in the reporting line
 	DeptHeadID   string
-	ApproverIDs  []string // approvers on any step of any revision, escalation targets, and delegates covering them
+	ApproverIDs  []string // approvers on any step of any revision
+	// CoverIDs may decide a waiting step in an approver's place right now (cover or escalation), and only they.
+	CoverIDs []string
 }
 
 // CanView applies the rules. Auditors read everything that is not sensitive; for sensitive requests they see the
@@ -30,7 +32,7 @@ func CanView(v Viewer, s Subject) bool {
 	if s.Draft {
 		return false
 	}
-	if slices.Contains(s.ApproverIDs, v.ID) {
+	if slices.Contains(s.ApproverIDs, v.ID) || slices.Contains(s.CoverIDs, v.ID) {
 		return true
 	}
 	if v.Has("finance") || v.Has("coo") {
@@ -57,4 +59,8 @@ func SeesAll(v Viewer) bool {
 func SeesSensitiveAll(v Viewer) bool { return v.Has("coo") || v.Has("finance") }
 
 // AuditContentVisible says whether audit rows for a request show their detail (titles, amounts, reasons).
-func AuditContentVisible(v Viewer, s Subject) bool { return CanView(v, s) }
+// Cover never opens a restricted request's audit detail: reading it there would leave no record.
+func AuditContentVisible(v Viewer, s Subject) bool {
+	s.CoverIDs = nil
+	return CanView(v, s)
+}

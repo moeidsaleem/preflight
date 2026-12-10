@@ -148,7 +148,7 @@ func TestUpgradeFromV1SeededDatabase(t *testing.T) {
 	// work goes on: a new request locks November's month-end rate and routes under the new version
 	d := w.raise("leila.haddad", "IT_HW", app_money("CDF", 100_000_00), nil)
 	require.Equal(t, 2, *d.PolicyVersion)
-	require.Equal(t, "2026-11", *d.Revision.FxMonth)
+	require.Equal(t, "2026-10", *d.Revision.FxMonth, "an October daily rate is October's month-end, never passed off as November's")
 	require.Equal(t, []string{"line_manager:Emmanuel Kabila", "it:Nadia Frost"}, kinds(d))
 	d = w.approve("emmanuel.kabila", d)
 	d = w.approve("nadia.frost", d)
@@ -206,6 +206,59 @@ WHERE s.kind='it' AND s.status IN ('pending','waiting') AND r.status IN ('submit
 	v, err := w.app.VerifyAudit(w.ctx)
 	require.NoError(t, err)
 	require.True(t, v.OK, v.Message)
+}
+
+// the upgrade's entries have no person behind them; the keyed chain takes them as it takes any other
+func TestUpgradeSystemEntriesVerifyInTheAuditChain(t *testing.T) {
+	w := v1Database(t)
+	before, err := w.app.VerifyAudit(w.ctx)
+	require.NoError(t, err)
+	require.NoError(t, w.app.ApplyUpgrades(w.ctx))
+	require.NotEqual(t, "0", w.text(`SELECT count(*)::text FROM audit_log WHERE seq > $1 AND actor_id IS NULL AND chain_version=2 AND actor_label='System'`, before.Checked))
+	require.Equal(t, "0", w.text(`SELECT count(*)::text FROM audit_log WHERE seq > $1 AND actor_id IS NOT NULL`, before.Checked))
+	after, err := w.app.VerifyAudit(w.ctx)
+	require.NoError(t, err)
+	require.True(t, after.OK, after.Message)
+}
+
+// a version 1 instance still serving after the upgrade can leave a revision waiting; the next start closes it
+func TestUpgradeClosesAPendingRevisionLeftByVersion1OnTheNextStart(t *testing.T) {
+	w := v1Database(t)
+	require.NoError(t, w.app.ApplyUpgrades(w.ctx))
+	id := w.text(`SELECT id::text FROM requests WHERE status='approved' LIMIT 1`)
+	_, err := w.pool.Exec(w.ctx, `UPDATE requests SET status='revision_pending' WHERE id=$1`, id)
+	require.NoError(t, err)
+	require.NoError(t, w.app.ApplyUpgrades(w.ctx))
+	require.Equal(t, "approved", w.text(`SELECT status FROM requests WHERE id=$1`, id))
+	v, err := w.app.VerifyAudit(w.ctx)
+	require.NoError(t, err)
+	require.True(t, v.OK, v.Message)
+}
+
+// three covers in a chain: only the one that overlaps something kept is ended
+func TestUpgradeEndsOnlyCoverThatReallyOverlaps(t *testing.T) {
+	w := v1Database(t)
+	_, err := w.pool.Exec(w.ctx, `DELETE FROM delegations`)
+	require.NoError(t, err)
+	add := func(from, to, created string) string {
+		return w.text(`INSERT INTO delegations (delegator_id, delegate_id, starts_at, ends_at, created_by, created_at) VALUES ($1,$2,$3::timestamptz,$4::timestamptz,$1,$5::timestamptz) RETURNING id::text`,
+			w.ids["nadia.frost"], w.ids["omar.haddad"], from, to, created)
+	}
+	oldest := add("2026-12-11", "2026-12-14", "2026-12-01")
+	middle := add("2026-12-13", "2026-12-17", "2026-12-02")
+	newest := add("2026-12-16", "2026-12-20", "2026-12-03")
+	require.NoError(t, w.app.ApplyUpgrades(w.ctx))
+	live := w.text(`SELECT string_agg(id::text, ',' ORDER BY starts_at) FROM delegations WHERE revoked_at IS NULL`)
+	require.Equal(t, oldest+","+newest, live, "%s is the only one ended", middle)
+}
+
+// a rate from the month still running is never stored as an earlier month's
+func TestUpgradeDoesNotPassOffACurrentMonthRateAsLastMonths(t *testing.T) {
+	w := v1Database(t)
+	_, err := w.pool.Exec(w.ctx, `UPDATE fx_rates SET as_of = '2026-12-05'`)
+	require.NoError(t, err)
+	require.NoError(t, w.app.ApplyUpgrades(w.ctx))
+	require.Equal(t, "0", w.text(`SELECT count(*)::text FROM fx_rates WHERE as_of <> '2026-12-05'`))
 }
 
 func splitIDs(s string) []string { return strings.Split(s, ",") }

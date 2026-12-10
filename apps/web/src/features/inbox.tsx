@@ -62,7 +62,6 @@ function CardBody({ card, compact }: { card: ApprovalCard; compact?: boolean }) 
         <div className="mt-2 flex flex-wrap items-center gap-2"><ProjectChip project={r.project} /><span className="text-[12.5px] text-muted">{r.vendor}</span></div>
       </div>
       <RecommendationLine card={card} />
-      {card.blocked_reason && <p role="status" data-testid="cover-blocked" className="rounded-sm border border-warn/40 bg-warn-wash px-3 py-2 text-[13px] text-warn">{card.blocked_reason}</p>}
       {r.attachments?.[0] && <p className="flex items-center gap-2 text-[13px] text-ink-2"><FileText size={14} strokeWidth={1.5} /> <span className="truncate">{r.attachments[0].filename}</span></p>}
       <ConsequenceLine text={card.consequence} />
       <p className="text-[12px] text-muted">{card.age_hours ? `Waiting ${Math.round(card.age_hours)} h` : 'Just arrived'}</p>

@@ -4,10 +4,13 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"slices"
 	"time"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
+
+	"github.com/moeidsaleem/preflight/apps/api/internal/platform/cover"
 
 	"github.com/moeidsaleem/preflight/apps/api/internal/domain/money"
 )
@@ -96,31 +99,38 @@ func (l lookup) activeDelegates(ctx context.Context, delegatorID string, at time
 	return out, rows.Err()
 }
 
-// coverFor is who else is asked while the approver is away: their delegate, or, above the cover limit on a COO step,
-// the Head of Finance.
-func (l lookup) coverFor(ctx context.Context, approverID, requestID string, at time.Time) ([]string, error) {
-	cover, err := l.activeDelegates(ctx, approverID, at)
-	if err != nil || len(cover) == 0 {
-		return cover, err
-	}
-	var over, coo bool
-	if err := l.pool.QueryRow(ctx, `
-SELECT COALESCE(v.total_usd_minor > (SELECT (config->>'delegate_cap_usd_minor')::bigint FROM policies ORDER BY version DESC LIMIT 1), false),
-       'coo' = ANY(u.roles)
-FROM requests r JOIN request_revisions v ON v.id = r.current_revision_id, users u WHERE r.id = $1 AND u.id = $2`, requestID, approverID).Scan(&over, &coo); err != nil {
+// coverFor is who else is asked while the approver is away: whoever could actually decide this step in their place,
+// which is their delegate, or the Head of Finance above the cover limit on a COO step.
+func (l lookup) coverFor(ctx context.Context, approverID, stepID string, at time.Time) ([]string, error) {
+	cands, err := l.activeDelegates(ctx, approverID, at)
+	if err != nil || len(cands) == 0 {
 		return nil, err
 	}
-	if !over {
-		return cover, nil
+	hof, err := cover.HeadOfFinance(ctx, l.pool)
+	if err != nil {
+		return nil, err
 	}
-	if !coo {
-		return nil, nil
+	if hof != "" && hof != approverID && !slices.Contains(cands, hof) {
+		cands = append(cands, hof)
 	}
-	var hof string
-	if err := l.pool.QueryRow(ctx, `SELECT id::text FROM users WHERE active AND 'finance' = ANY(roles) AND 'dept_head' = ANY(roles) ORDER BY email LIMIT 1`).Scan(&hof); err != nil {
-		return nil, nil
+	var out []string
+	for _, id := range cands {
+		may, err := cover.MayDecide(ctx, l.pool, id, stepID, at)
+		if err != nil {
+			return nil, err
+		}
+		if may {
+			out = append(out, id)
+		}
 	}
-	return []string{hof}, nil
+	return out, nil
+}
+
+// lastApprover is who made the latest approval on the request.
+func (l lookup) lastApprover(ctx context.Context, requestID string) (string, error) {
+	var id string
+	err := l.pool.QueryRow(ctx, `SELECT COALESCE((SELECT decided_by::text FROM approval_steps WHERE request_id=$1 AND status='approved' ORDER BY decided_at DESC LIMIT 1),'')`, requestID).Scan(&id)
+	return id, err
 }
 
 func (l lookup) request(ctx context.Context, id string) (ReqInfo, error) {

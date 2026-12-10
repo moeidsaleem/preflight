@@ -40,6 +40,18 @@ func (a *App) coversSomeone(ctx context.Context, userID string) (bool, error) {
 	return ok, err
 }
 
+// notWhileCovering refuses administrative changes from someone who holds cover for anyone right now.
+func (a *App) notWhileCovering(ctx context.Context, actor User, what string) error {
+	covering, err := a.coversSomeone(ctx, actor.ID)
+	if err != nil {
+		return err
+	}
+	if covering {
+		return problem(403, "delegate_cannot_change", "Not allowed", "While you cover for someone you cannot change "+what+".")
+	}
+	return nil
+}
+
 // CreateDelegation: the person who is away picks one person for a set date range. Nobody picks for them.
 func (a *App) CreateDelegation(ctx context.Context, actor User, in DelegationInput) (Delegation, error) {
 	if in.DelegatorID != "" && in.DelegatorID != actor.ID {
@@ -149,6 +161,11 @@ func (a *App) RevokeDelegation(ctx context.Context, actor User, id string) error
 		}
 		if d.Delegator.ID != actor.ID && !actor.Has("admin") {
 			return Forbidden("Only the person who is away, or an administrator, can end cover")
+		}
+		if d.Delegator.ID != actor.ID {
+			if err := a.notWhileCovering(ctx, actor, "other people's delegations"); err != nil {
+				return err
+			}
 		}
 		if d.State == "revoked" || d.State == "ended" {
 			return nil

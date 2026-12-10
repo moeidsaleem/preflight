@@ -371,3 +371,25 @@ func (e *env) restrict(id string) {
 	_, err := e.srv.Pool.Exec(context.Background(), `UPDATE requests SET sensitive=true WHERE id=$1`, id)
 	require.NoError(e.t, err)
 }
+
+// A cover's decision on a restricted request answers 200 with the outcome only, within the contract.
+func TestCoverDecisionOnARestrictedRequestAnswersWithinTheContract(t *testing.T) {
+	e := newEnv(t)
+	now := e.clk.Now()
+	r := e.do("nadia.frost", "POST", "/api/v1/delegations", map[string]any{"delegate_id": e.ids["omar.haddad"], "starts_at": now.Add(-time.Hour).Format(time.RFC3339), "ends_at": now.Add(48 * time.Hour).Format(time.RFC3339)}, nil)
+	require.Equal(t, 201, r.Status, string(r.Raw))
+	d := e.newRequest("priya.nair", func(b map[string]any) {
+		b["title"] = "Severance advice for a site manager"
+		b["amount"] = map[string]any{"amount_minor": 600000, "currency": "USD"}
+	})
+	id := d["id"].(string)
+	e.restrict(id)
+	got := e.do("omar.haddad", "GET", "/api/v1/requests/"+id, nil, nil)
+	require.Equal(t, 200, got.Status, string(got.Raw))
+	cur := got.JSON(t)
+	r = e.do("omar.haddad", "POST", "/api/v1/approvals/"+pendingStep(t, cur)["id"].(string)+"/approve", map[string]any{"confirm_hold": true}, map[string]string{"If-Match": ver(cur)})
+	require.Equal(t, 200, r.Status, string(r.Raw))
+	require.NotContains(t, string(r.Raw), "Severance")
+	require.Equal(t, "approved", r.JSON(t)["status"])
+	require.Equal(t, 404, e.do("omar.haddad", "GET", "/api/v1/requests/"+id, nil, nil).Status)
+}

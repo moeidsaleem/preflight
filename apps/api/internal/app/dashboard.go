@@ -168,13 +168,19 @@ func (a *App) MorningBrief(ctx context.Context, viewer User) (Brief, error) {
 	var b Brief
 	now := a.Clock.Now()
 	var oldest *time.Time
-	err := a.Q(ctx).QueryRow(ctx, `
+	hits, err := a.covered(ctx, viewer, "")
+	if err != nil {
+		return b, err
+	}
+	steps := make([]string, len(hits))
+	for i, h := range hits {
+		steps[i] = h.StepID
+	}
+	err = a.Q(ctx).QueryRow(ctx, `
 SELECT count(*), min(s.activated_at), count(*) FILTER (WHERE s.due_at < $2::timestamptz)
 FROM approval_steps s JOIN requests r ON r.id=s.request_id AND r.current_revision_id=s.revision_id
-WHERE s.status='pending' AND r.status IN ('submitted','in_review','revision_pending') AND (s.approver_id=$1::uuid OR s.escalated_to=$1::uuid
-  OR EXISTS (SELECT 1 FROM delegations d 
-     WHERE d.delegator_id=s.approver_id AND d.delegate_id=$1::uuid AND d.revoked_at IS NULL AND d.starts_at<=$2::timestamptz AND d.ends_at>$2::timestamptz))`,
-		viewer.ID, now).Scan(&b.Counts.WaitingForMe, &oldest, &b.Counts.Overdue)
+WHERE s.status='pending' AND r.status IN ('submitted','in_review') AND (s.approver_id=$1::uuid OR s.id = ANY($3::uuid[]))`,
+		viewer.ID, now, steps).Scan(&b.Counts.WaitingForMe, &oldest, &b.Counts.Overdue)
 	if err != nil {
 		return b, err
 	}

@@ -15,6 +15,7 @@ import (
 
 	"github.com/moeidsaleem/preflight/apps/api/internal/platform/clock"
 	"github.com/moeidsaleem/preflight/apps/api/internal/platform/cloudevent"
+	"github.com/moeidsaleem/preflight/apps/api/internal/platform/cover"
 	"github.com/moeidsaleem/preflight/apps/api/internal/platform/ports"
 	"github.com/moeidsaleem/preflight/apps/api/internal/platform/telemetry"
 )
@@ -257,30 +258,38 @@ func (e *Escalator) active(ctx context.Context, tx pgx.Tx, id string) bool {
 	return ok
 }
 
-// pickManagerOrDelegate: the approver's active delegate first, else their manager; falls back to the COO.
+// pickManagerOrDelegate: the approver's active delegate first if they may decide it, else their manager; falls back
+// to the COO.
 func (e *Escalator) pickManagerOrDelegate(ctx context.Context, tx pgx.Tx, s pendingStep, now time.Time) (string, error) {
-	rows, err := tx.Query(ctx, `SELECT delegate_id::text FROM delegations WHERE delegator_id = $1 AND revoked_at IS NULL AND $2 BETWEEN starts_at AND ends_at
-  AND NOT EXISTS (SELECT 1 FROM requests r JOIN request_revisions v ON v.id = r.current_revision_id WHERE r.id = $3
-    AND v.total_usd_minor > (SELECT (config->>'delegate_cap_usd_minor')::bigint FROM policies ORDER BY version DESC LIMIT 1))
-ORDER BY starts_at`, s.ApproverID, now, s.RequestID)
+	rows, err := tx.Query(ctx, `SELECT delegate_id::text FROM delegations WHERE delegator_id = $1 AND revoked_at IS NULL AND starts_at <= $2 AND ends_at > $2 ORDER BY starts_at`, s.ApproverID, now)
 	if err != nil {
 		return "", err
 	}
-	var cands []string
+	var delegates []string
 	for rows.Next() {
 		var id string
 		if err := rows.Scan(&id); err != nil {
 			rows.Close()
 			return "", err
 		}
-		cands = append(cands, id)
+		delegates = append(delegates, id)
 	}
 	rows.Close()
-	cands = append(cands, s.ManagerID)
-	for _, c := range cands {
-		if eligible(s, c) && e.active(ctx, tx, c) {
+	for _, c := range delegates {
+		if !eligible(s, c) || !e.active(ctx, tx, c) {
+			continue
+		}
+		// the delegate only if they could actually decide it
+		may, err := cover.MayDecide(ctx, tx, c, s.StepID, now)
+		if err != nil {
+			return "", err
+		}
+		if may {
 			return c, nil
 		}
+	}
+	if eligible(s, s.ManagerID) && e.active(ctx, tx, s.ManagerID) {
+		return s.ManagerID, nil
 	}
 	return e.pickCOO(ctx, tx, s)
 }

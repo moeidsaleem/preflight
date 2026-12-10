@@ -3,15 +3,15 @@
     "go": {
       "name": "Go unit and integration",
       "command": "cd apps/api && go test ./...",
-      "passed": 378,
+      "passed": 399,
       "failed": 0,
       "skipped": 1,
       "packages": 24,
-      "seconds": 46,
+      "seconds": 52,
       "failures": [],
       "note": "Counts include table-driven subtests.",
       "date": "2026-12-10",
-      "commit": "4108d66"
+      "commit": "f170f16"
     },
     "docs": {
       "name": "Docs build checks",
@@ -19,9 +19,9 @@
       "passed": 5,
       "failed": 0,
       "skipped": 0,
-      "seconds": 0,
+      "seconds": 1,
       "date": "2026-12-10",
-      "commit": "4108d66"
+      "commit": "f170f16"
     },
     "web": {
       "name": "Web unit and component",
@@ -29,9 +29,9 @@
       "passed": 41,
       "failed": 0,
       "skipped": 0,
-      "seconds": 3,
+      "seconds": 4,
       "date": "2026-12-10",
-      "commit": "4108d66"
+      "commit": "f170f16"
     }
   }
 }

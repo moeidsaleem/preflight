@@ -63,10 +63,11 @@ test("Nadia 4: above the cap waits for her or goes to the Head of Finance", asyn
   expect((await nadia.post("/delegations", { delegate_id: (await nadia.userByHandle("omar.haddad")).id, starts_at: iso(-0.01), ends_at: iso(2), reason: "away" })).status).toBe(201);
   const joseph = await Api.as("joseph.mwangi");
   const d = await joseph.raise({ title: uniq("Port concession advisory"), category_id: cat(env, /^Professional Services/).id, amount: { amount_minor: USD(40_000), currency: "USD" }, term_months: 1, no_quote_reason: "Engagement letter to follow." });
-  const card = await omar.cardFor(d.id);
-  expect(card?.can_act).toBe(false);
-  expect(card?.blocked_reason).toMatch(/limit/i);
-  const refused = await omar.post(`/approvals/${card!.step.id}/approve`, { confirm_hold: true }, { ifMatch: card!.request.version });
+  expect(await omar.cardFor(d.id), "what he may not decide is not shown to him").toBeUndefined();
+  expect((await omar.get(`/requests/${d.id}`)).status, "nor readable").toBe(404);
+  const seen = await joseph.detail(d.id);
+  const step = seen.steps.find((s: Json) => s.status === "pending");
+  const refused = await omar.post(`/approvals/${step.id}/approve`, { confirm_hold: true }, { ifMatch: seen.version });
   expect(refused.status).toBe(403);
   expect(refused.body.type).toBe("delegate_over_cap");
   const tom = await Api.as("tom.becker");

@@ -153,7 +153,9 @@ func TestLeaver_NobodyCoversForTheOwnerEither(t *testing.T) {
 	require.NoError(t, err)
 	_, err = w.app.CreateDelegation(w.ctx, w.user("emmanuel.kabila"), app.DelegationInput{DelegateID: w.ids["omar.haddad"], StartsAt: start.Add(-1), EndsAt: start.Add(48 * 3600 * 1e9), Reason: "away"})
 	require.NoError(t, err)
-	cur := mustDetail(t, w, "omar.haddad", d.ID)
+	_, err = w.app.GetRequest(w.ctx, w.user("omar.haddad"), d.ID)
+	w.mustProblem(err, "not_found") // barred from deciding it, so cover does not open it
+	cur := mustDetail(t, w, "tom.becker", d.ID)
 	_, err = w.app.Approve(w.ctx, w.user("omar.haddad"), w.pending(cur).ID, cur.Version, app.ApproveInput{ConfirmHold: true})
 	w.mustProblem(err, "self_approval")
 }

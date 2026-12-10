@@ -3,6 +3,7 @@ package notify
 import (
 	"context"
 	"fmt"
+	"slices"
 	"strings"
 	"time"
 
@@ -119,7 +120,7 @@ func (n *Notifier) approvalAsk(ctx context.Context, p cloudevent.StepPayload, ki
 	}
 	badge := fmt.Sprintf("Step %d of %d · %s", seq, total, stepLabel(skind))
 	recipients := []string{p.ApproverID}
-	if cover, err := n.look.coverFor(ctx, p.ApproverID, r.ID, n.now()); err == nil {
+	if cover, err := n.look.coverFor(ctx, p.ApproverID, p.StepID, n.now()); err == nil {
 		recipients = append(recipients, cover...)
 	}
 	approver, _ := n.look.user(ctx, p.ApproverID)
@@ -205,9 +206,42 @@ func (n *Notifier) onChanges(ctx context.Context, ev cloudevent.Event) ([]Intent
 		Reason: p.Reason, Facts: baseFacts(r), CTALabel: "Edit request", Footer: footerInfo}}}, nil
 }
 
-// onRevised: only decreases and same-amount quotes are recorded after approval, so nobody is asked.
-func (n *Notifier) onRevised(context.Context, cloudevent.Event) ([]Intent, error) {
-	return nil, nil
+// onRevised: a decrease is recorded and nobody is asked. A new quote at the same amount changes what the approval
+// rests on, so Finance and whoever approved last are told.
+func (n *Notifier) onRevised(ctx context.Context, ev cloudevent.Event) ([]Intent, error) {
+	var p cloudevent.RevisedPayload
+	if err := ev.Decode(&p); err != nil {
+		return nil, err
+	}
+	if p.Classification != "unchanged" {
+		return nil, nil
+	}
+	r, err := n.look.request(ctx, p.RequestID)
+	if err != nil {
+		return nil, err
+	}
+	who, err := n.look.usersWithRole(ctx, "finance")
+	if err != nil {
+		return nil, err
+	}
+	last, err := n.look.lastApprover(ctx, p.RequestID)
+	if err != nil {
+		return nil, err
+	}
+	if last != "" && !slices.Contains(who, last) {
+		who = append(who, last)
+	}
+	var out []Intent
+	for _, id := range who {
+		if id == p.ActorID {
+			continue
+		}
+		out = append(out, Intent{Kind: "quote_replaced", RecipientID: id, RequestID: r.ID, Msg: Message{
+			Subject: fmt.Sprintf("New quote on an approved request: %s", r.Number), Preheader: "The amount is unchanged.",
+			Heading: "The quote on an approved request was replaced", Lines: []string{"The amount is unchanged, so no approval is needed. Check that the new quote is for the same thing."},
+			Facts: baseFacts(r), CTALabel: "View request", Footer: footerInfo}})
+	}
+	return out, nil
 }
 
 func (n *Notifier) onApproved(ctx context.Context, ev cloudevent.Event) ([]Intent, error) {

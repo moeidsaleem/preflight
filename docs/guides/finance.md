@@ -26,7 +26,7 @@ Open **Finance**. The top shows approved but unpaid spend, paid spend and the ag
 
 ## Exchange rates
 
-At the bottom of the Finance page, publish a month-end rate for each currency once the month has ended. A request locks the latest published rate when it is submitted and shows which month it is. Only Finance can publish. Rates in the demo are illustrative.
+At the bottom of the Finance page, publish a month-end rate for each currency once the month has ended. A request locks the latest published rate when it is submitted and shows which month it is. Only Finance can publish. A month that submitted requests already use cannot be changed. Rates in the demo are illustrative.
 
 ## Questions
 

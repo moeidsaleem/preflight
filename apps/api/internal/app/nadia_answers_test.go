@@ -222,10 +222,8 @@ func TestNadia4_AboveTheCapWaitsForHerOrGoesToTheHeadOfFinance(t *testing.T) {
 
 	over := w.onlyCOOStep("hassan.idris", 25001)
 	w.mustProblem(w.tryApprove("omar.haddad", over), "delegate_over_cap")
-	view, err := w.app.GetRequest(w.ctx, w.user("omar.haddad"), over.ID)
-	require.NoError(t, err)
-	require.Nil(t, view.Permissions.CanApproveStepID)
-	require.NotNil(t, view.Permissions.CoverBlockedReason)
+	_, err := w.app.GetRequest(w.ctx, w.user("omar.haddad"), over.ID)
+	w.mustProblem(err, "not_found") // what he may not decide, cover does not let him read
 	require.Error(t, w.tryApprove("sofia.marin", over), "only the Head of Finance, not all of Finance")
 
 	cards, err := w.app.ListApprovals(w.ctx, w.user("tom.becker"), "pending")

@@ -138,7 +138,7 @@ WHERE r.status='approved' AND r.owner_id=r.requester_id AND NOT EXISTS (SELECT 1
 	require.Equal(t, 204, e.do("nadia.frost", "DELETE", "/api/v1/delegations/"+dr.JSON(t)["id"].(string), nil, nil).Status)
 	pol := e.do("karim.saleh", "POST", "/api/v1/admin/policies", map[string]any{"note": "Raise the COO threshold", "config": map[string]any{"coo_threshold_usd_minor": 750000, "travel_threshold_usd_minor": 300000, "delegate_cap_usd_minor": 2500000}}, nil)
 	require.Equal(t, 201, pol.Status, string(pol.Raw))
-	require.Equal(t, 200, e.do("tom.becker", "PUT", "/api/v1/fx-rates", map[string]any{"currency": "KES", "usd_per_unit": "0.0078", "month": now.AddDate(0, 0, -now.Day()).Format("2006-01")}, nil).Status)
+	require.Equal(t, 200, e.do("tom.becker", "PUT", "/api/v1/fx-rates", map[string]any{"currency": "KES", "usd_per_unit": "0.0078", "month": "2026-01"}, nil).Status)
 	// invoice upload with the mock reader
 	inv := e.upload("tom.becker", "/api/v1/finance/invoices", "", "inv.pdf", []byte("%PDF-1.4\ninvoice INV-1 Fieldstone Geotechnical USD 12000\n%%EOF\n"))
 	require.Equal(t, 201, inv.Status, string(inv.Raw))

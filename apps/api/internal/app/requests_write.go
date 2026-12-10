@@ -2,6 +2,7 @@ package app
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"strings"
 	"time"
@@ -119,6 +120,40 @@ func (a *App) price(ctx context.Context, amount money.Money, perMonth bool, term
 	return priced{Rate: rate, AmountUSD: usd.Amount, TotalUSD: totalUSD.Amount, TotalLocal: total, Month: month}, nil
 }
 
+// draftPrice prices a draft, which must be saveable before Finance has published a rate: it then uses the latest
+// rate on file, or none, and names no month. Submitting needs the month-end rate.
+func (a *App) draftPrice(ctx context.Context, amount money.Money, perMonth bool, term int, at time.Time) (priced, error) {
+	pr, err := a.price(ctx, amount, perMonth, term, at)
+	var p *Problem
+	if !errors.As(err, &p) || p.Code != "no_fx_rate" {
+		return pr, err
+	}
+	var onFile string
+	if err := a.Q(ctx).QueryRow(ctx, `SELECT usd_per_unit::text FROM fx_rates WHERE currency=$1 ORDER BY as_of DESC LIMIT 1`, amount.Currency).Scan(&onFile); err != nil {
+		if !isNoRows(err) {
+			return priced{}, err
+		}
+		return priced{Rate: money.Rate{}}, nil
+	}
+	rate, err := money.ParseRate(onFile)
+	if err != nil {
+		return priced{}, err
+	}
+	total, err := approval.TotalCommitment(amount.Amount, perMonth, term)
+	if err != nil {
+		return priced{}, Invalid("That commitment is too large", FieldError{"amount.amount_minor", "That commitment is too large"})
+	}
+	usd, err := rate.ToUSD(amount)
+	if err != nil {
+		return priced{}, err
+	}
+	totalUSD, err := rate.ToUSD(money.Money{Amount: total, Currency: amount.Currency})
+	if err != nil {
+		return priced{}, err
+	}
+	return priced{Rate: rate, AmountUSD: usd.Amount, TotalUSD: totalUSD.Amount, TotalLocal: total}, nil
+}
+
 func (a *App) checkTag(ctx context.Context, cat categoryRow, projectID *string) (string, error) {
 	pid := ""
 	if projectID != nil {
@@ -164,7 +199,7 @@ func (a *App) CreateRequest(ctx context.Context, actor User, in RequestInput) (R
 		if err != nil {
 			return err
 		}
-		pr, err := a.price(ctx, in.Amount, in.AmountIsPerMonth, in.TermMonths, a.Clock.Now())
+		pr, err := a.draftPrice(ctx, in.Amount, in.AmountIsPerMonth, in.TermMonths, a.Clock.Now())
 		if err != nil {
 			return err
 		}
@@ -309,7 +344,7 @@ func (a *App) UpdateRequest(ctx context.Context, actor User, id string, ifMatch 
 		if err != nil {
 			return err
 		}
-		pr, err := a.price(ctx, in.Amount, in.AmountIsPerMonth, in.TermMonths, a.Clock.Now())
+		pr, err := a.draftPrice(ctx, in.Amount, in.AmountIsPerMonth, in.TermMonths, a.Clock.Now())
 		if err != nil {
 			return err
 		}
@@ -401,7 +436,9 @@ func (a *App) buildRoute(ctx context.Context, requester User, cat categoryRow, t
 	if u, ok := snap.First("coo"); ok {
 		in.COO = u.Person()
 	}
-	if u, ok := snap.First("finance", "dept_head", "manager"); ok {
+	if u, ok, err := a.headOfFinance(ctx, snap); err != nil {
+		return approval.Route{}, nil, err
+	} else if ok {
 		in.Fallback = u.Person()
 	}
 	route, err := approval.BuildRoute(in)

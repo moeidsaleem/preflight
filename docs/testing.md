@@ -7,11 +7,11 @@ Tests are part of the product. The approval engine and the state machine were wr
 <!-- test-results:start -->
 | Suite | Command | Passed | Failed | Skipped | Date | Commit |
 |---|---|---|---|---|---|---|
-| Go unit and integration | `cd apps/api && go test ./...` | 273 | 0 | 1 | 2026-12-08 | `15b4444` |
-| Docs build checks | `cd apps/docs && pnpm test` | 5 | 0 | 0 | 2026-12-08 | `15b4444` |
-| Web unit and component | `pnpm --filter web test` | 32 | 0 | 0 | 2026-12-08 | `15b4444` |
+| Go unit and integration | `cd apps/api && go test ./...` | 378 | 0 | 1 | 2026-12-10 | `4108d66` |
+| Docs build checks | `cd apps/docs && pnpm test` | 5 | 0 | 0 | 2026-12-10 | `4108d66` |
+| Web unit and component | `pnpm --filter web test` | 41 | 0 | 0 | 2026-12-10 | `4108d66` |
 
-Total: 310 passed, 0 failed.
+Total: 424 passed, 0 failed.
 <!-- test-results:end -->
 
 Numbers are real counts from `apps/docs/scripts/run-tests.mjs`, which runs each suite and writes `docs/testing-results.json`. Go counts include table-driven subtests. A skipped test is one that needs a live external service, such as the real Claude API.

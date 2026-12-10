@@ -398,6 +398,7 @@ erDiagram
 | `created_at` | `timestamptz` |  |
 | `content_hash` | `text` |  |
 | `fx_month` | `date` |  |
+| `approval_fx_fallback` | `boolean` |  |
 
 #### attachments
 

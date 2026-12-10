@@ -113,7 +113,8 @@ type Revision struct {
 	ApprovalAmountUSDMinor *int64     `json:"approval_amount_usd_minor"`
 	ApprovalTotalUSDMinor  *int64     `json:"approval_total_usd_minor"`
 	ApprovalFxAt           *time.Time `json:"approval_fx_at"`
-	FxMonth                *string    `json:"fx_month"` // "2026-11": the month-end rate locked on this revision
+	FxMonth                *string    `json:"fx_month"`             // "2026-11": the month-end rate locked on this revision
+	ApprovalFxFallback     bool       `json:"approval_fx_fallback"` // no month-end rate on the day: approval_fx_rate repeats the submission rate
 }
 
 type Step struct {

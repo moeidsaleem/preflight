@@ -13,7 +13,7 @@
 
 **Upgrading a running version 1**
 
-Start the new version on the old database. Schema migrations run, then a one-time upgrade writes through the audit chain:
+Stop version 1 first, then start version 2 on the same database. Schema migrations run, then a one-time upgrade writes through the audit chain:
 
 | What | What happens |
 |---|---|
@@ -24,7 +24,7 @@ Start the new version on the old database. Schema migrations run, then a one-tim
 | Revisions waiting for Finance or approvers | Closed. The approved amount stands; a higher figure needs a new linked request. |
 | Drafts and sent-back requests | New rules when submitted. |
 | Cover | Kept if it was valid. Cover that the old allowed list had switched off, or a second one over the same dates, is ended. |
-| Exchange rates | Last month's rate is published from the latest on file. Finance should check it. |
+| Exchange rates | The latest daily rate of the last ended month on file becomes that month's rate. Finance then publishes last month's. |
 | Renewals of subscriptions | Drafted for one year. |
 
 ## Unreleased before v2

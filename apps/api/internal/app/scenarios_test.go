@@ -45,6 +45,8 @@ func TestNadia4_CoverRunsForItsDatesAndTheRecordSaysOnBehalfOf(t *testing.T) {
 	out, err := w.app.Approve(w.ctx, omar, s.ID, d.Version, app.ApproveInput{ConfirmHold: true})
 	require.NoError(t, err)
 	require.Equal(t, "approved", out.Status)
+	out, err = w.app.GetRequest(w.ctx, nadia, out.ID) // the deputy no longer reads it once nothing waits on her
+	require.NoError(t, err)
 	require.Equal(t, "Omar Haddad", out.Steps[1].DecidedBy.DisplayName)
 	require.Equal(t, "Nadia Frost", out.Steps[1].OnBehalfOf.DisplayName)
 	var found bool

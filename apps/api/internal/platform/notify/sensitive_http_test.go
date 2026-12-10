@@ -169,3 +169,57 @@ func TestChangingNotificationSettingsIsAudited(t *testing.T) {
 	require.NotContains(t, string(j), "very-secret-token", "the webhook URL is a secret and never enters the audit log")
 	require.Equal(t, true, e.Data["teams_webhook_set"])
 }
+
+// Someone covering reads a restricted request only inside Preflight, where it is recorded: their message carries none
+// of it, and neither the stored message nor live updates open it, during the cover or after.
+func TestCoverIsSentNothingOfARestrictedRequest(t *testing.T) {
+	ctx := context.Background()
+	pool := dbtest.Pool(t)
+	org := testkit.SeedOrg(t, pool)
+	mail := &fakeMailer{}
+	n := notify.New(notify.Notifier{Pool: pool, Mailer: mail, Teams: &fakeTeams{}, Cfg: notify.Config{PublicURL: "https://x"}})
+	testkit.Exec(t, pool, `INSERT INTO delegations (delegator_id, delegate_id, starts_at, ends_at, created_by) VALUES ($1,$2,now() - interval '1 hour',now() + interval '1 day',$1)`, org.Nadia, org.Omar)
+	req := testkit.NewRequest(t, pool, org, org.Leila, org.CatIT, "in_review", 1234500, "USD", 1, true)
+	step := testkit.AddStep(t, pool, req, 1, "coo", org.Nadia, "pending", time.Now())
+	require.NoError(t, n.Handle(ctx, stepEvent(t, cloudevent.StepActivated, req, step, org.Nadia, nil)))
+
+	body := func(recipient string) string {
+		var s string
+		require.NoError(t, pool.QueryRow(ctx, `SELECT string_agg(subject || ' ' || body || ' ' || COALESCE(payload::text,''), ' ') FROM notifications WHERE recipient_id=$1`, recipient).Scan(&s))
+		return s
+	}
+	for _, secret := range []string{"Starlink", "12,345", "Leila"} {
+		require.NotContains(t, body(org.Omar), secret, "the cover")
+	}
+	require.Contains(t, body(org.Nadia), "Starlink", "the approver still gets the detail")
+
+	ok, err := (&visibility.Checker{Pool: pool}).CanSee(ctx, org.Omar, req.ID)
+	require.NoError(t, err)
+	require.False(t, ok, "no live updates or receipts through cover")
+}
+
+// Only a delegate who could decide the step is asked to; and a replaced quote reaches Finance.
+func TestBarredDelegateIsNotAskedAndAReplacedQuoteIsTold(t *testing.T) {
+	ctx := context.Background()
+	pool := dbtest.Pool(t)
+	org := testkit.SeedOrg(t, pool)
+	n := notify.New(notify.Notifier{Pool: pool, Mailer: &fakeMailer{}, Teams: &fakeTeams{}, Cfg: notify.Config{PublicURL: "https://x"}})
+	// Priya covers for Nadia; Leila is in Priya's reporting line
+	testkit.Exec(t, pool, `INSERT INTO delegations (delegator_id, delegate_id, starts_at, ends_at, created_by) VALUES ($1,$2,now() - interval '1 hour',now() + interval '1 day',$1)`, org.Nadia, org.Priya)
+	req := testkit.NewRequest(t, pool, org, org.Leila, org.CatIT, "in_review", 600000, "USD", 1, false)
+	step := testkit.AddStep(t, pool, req, 1, "coo", org.Nadia, "pending", time.Now())
+	require.NoError(t, n.Handle(ctx, stepEvent(t, cloudevent.StepActivated, req, step, org.Nadia, nil)))
+	count := func(recipient, kind string) int {
+		var c int
+		require.NoError(t, pool.QueryRow(ctx, `SELECT count(*) FROM notifications WHERE recipient_id=$1 AND kind=$2`, recipient, kind).Scan(&c))
+		return c
+	}
+	require.NotZero(t, count(org.Nadia, "approval_requested"))
+	require.Zero(t, count(org.Priya, "approval_requested"))
+
+	testkit.Exec(t, pool, `UPDATE approval_steps SET status='approved', decided_by=$2, decided_at=now() WHERE id=$1`, step, org.Nadia)
+	ev := testkit.Event(t, cloudevent.AmountRevised, req.ID, cloudevent.RevisedPayload{RequestRef: cloudevent.RequestRef{RequestID: req.ID, ActorID: org.Leila}, Classification: "unchanged"})
+	require.NoError(t, n.Handle(ctx, ev))
+	require.NotZero(t, count(org.Tom, "quote_replaced"), "Finance")
+	require.NotZero(t, count(org.Nadia, "quote_replaced"), "the last approver")
+}

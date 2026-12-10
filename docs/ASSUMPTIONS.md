@@ -26,7 +26,7 @@ Made while applying the seven answers in [open-questions.md](open-questions.md).
 
 ### After approval
 - An increase is a higher total in the request's currency, a longer term, or a different description. One cent counts. There is no tolerance and no acknowledgement.
-- A lower figure, or a new quote at the same figure, is recorded at once. After a decrease the lower figure is the approved one.
+- A lower figure, or a new quote at the same figure, is recorded at once. A replaced quote is audited, and Finance and the last approver are told. After a decrease the lower figure is the approved one.
 - The new request carries the full new amount, not the difference. The old approval stands until the new one is approved; then the old one is cancelled as "replaced", so spend is not counted twice. This also applies when a higher invoice was already recorded but nothing paid. A paid request cannot be replaced.
 - One replacement at a time. The old request cannot be paid while its replacement is in review, and a replacement cannot be submitted once the old one is paid.
 - Finance cannot pay more than the approved total. A payment in another currency is compared in USD.
@@ -37,14 +37,16 @@ Made while applying the seven answers in [open-questions.md](open-questions.md).
 - "Their own reporting line": the requester is anywhere above or below the covering person. So someone who sits above a team cannot cover for approvals from that team.
 - The cover limit compares total commitment in USD with the current policy, not the version the request was submitted under. Exactly 25,000 is still delegated.
 - Head of Finance means the Finance person who heads a department. They may decide the COO's step above the limit only while the COO has cover running, and the same rules about their own requests and line apply.
-- While covering anyone, a person cannot publish a policy version.
+- While covering anyone, a person cannot publish a policy version, replace the categories, change people or roles, or end other people's cover.
+- Cover reads only what it can decide: a request with a step waiting on the person covered, while the window is open, and not one the deputy is barred from. After deciding, the deputy gets the outcome without the content. Every read that only cover allows is audited as "on behalf of". An escalation gives the same limited reading.
+- A restricted request is never described in a message or pushed to a deputy; they read it in Preflight, where it is recorded. In-app notices and email about an unrestricted request a deputy may decide are not counted as reads.
 - Escalation to the approver's manager is not delegation and the limit does not apply to it. An escalation to a delegate gives no right that ends later than the cover itself.
 
 ### Visibility and the parked flag
 - Unchanged: requester sees own, managers see their reporting line, heads see their department, COO and Finance see all, Admin and Auditor see all that is not restricted.
 - The sensitive flag is **parked**. It is not on any screen or in any response, and asking the API to set it is refused. The stored value and the rule behind it stay, so nothing restricted became wider. Copies, replacements and renewals of a restricted request stay restricted.
 - Audit rows written before version 2 may still carry the word in their data. The audit chain is never rewritten.
-- With no allowed list, anyone the approver picks can read the requests they cover, restricted ones included.
+- With no allowed list, anyone the approver picks can read what they may decide while covering, restricted requests included.
 
 ### IT
 - Line manager, then the COO. When both are the same person, one approval. When the COO raises an IT item, the Head of Finance stands in.
@@ -52,7 +54,8 @@ Made while applying the seven answers in [open-questions.md](open-questions.md).
 
 ### Exchange rate
 - Finance publishes one rate per currency per month, only once the month has ended. A request locks the latest published one when submitted, even if that is older than last month, and the screen names the month.
-- The upgrade publishes the last month from the latest rates on file. Finance should check them.
+- The upgrade turns the latest daily rate of the most recent month that has ended into that month's month-end rate. A currency with rates only from the running month gets none. Finance publishes last month's rate after the upgrade.
+- A draft can be saved without a published rate; submitting needs one. A month's rate that submitted requests use cannot be changed. If there is no month-end rate on the approval day, the screen says the submission rate stands.
 
 ## Routing, rejection and reminders
 

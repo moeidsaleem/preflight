@@ -1434,6 +1434,8 @@ export interface components {
             approval_total_usd_minor?: number | null;
             /** Format: date-time */
             approval_fx_at?: string | null;
+            /** @description no month-end rate on the approval day; approval_fx_rate repeats the submission rate */
+            approval_fx_fallback?: boolean;
             /** @description the month (YYYY-MM) whose month-end rate is locked */
             fx_month?: string | null;
         };
@@ -1768,7 +1770,6 @@ export interface components {
             on_behalf_of?: components["schemas"]["UserRef"] | null;
             age_hours?: number;
             can_act: boolean;
-            blocked_reason?: string | null;
         };
         Delegation: {
             /** Format: uuid */

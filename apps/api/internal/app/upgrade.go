@@ -14,7 +14,8 @@ import (
 
 // ApplyUpgrades brings a database that is already running version 1 to the version 2 rules. It runs at start-up, after
 // the schema migrations and before the API serves, and writes through the audit chain so every change is on the record.
-// It is a no-op on an empty database and once the active policy already carries a delegate cap.
+// It is a no-op on an empty database. Closing pending revisions runs on every start, so one written by a version 1
+// instance still serving during the switch is not stranded; the rest happens once, keyed on the delegate cap.
 //
 // Decided requests are never rewritten. What it does to things still open is written down in docs/changelog.md.
 func (a *App) ApplyUpgrades(ctx context.Context) error {
@@ -31,6 +32,9 @@ func (a *App) ApplyUpgrades(ctx context.Context) error {
 		if err != nil {
 			return err
 		}
+		if err := a.upgradeRevisions(ctx, tx); err != nil {
+			return err
+		}
 		var keys map[string]any
 		if err := json.Unmarshal(raw, &keys); err != nil {
 			return err
@@ -40,7 +44,7 @@ func (a *App) ApplyUpgrades(ctx context.Context) error {
 		}
 		for _, step := range []func(context.Context, pgx.Tx) error{
 			func(ctx context.Context, tx pgx.Tx) error { return a.upgradePolicy(ctx, tx, version, raw) },
-			a.upgradeRates, a.upgradeRevisions, a.upgradeITApprover, a.upgradeDelegations,
+			a.upgradeRates, a.upgradeITApprover, a.upgradeDelegations,
 		} {
 			if err := step(ctx, tx); err != nil {
 				return err
@@ -76,19 +80,21 @@ func (a *App) upgradePolicy(ctx context.Context, tx pgx.Tx, from int, raw []byte
 			"delegate_cap_usd_minor": cfg.DelegateCapUSDMinor, "note": note})
 }
 
-// upgradeRates publishes, for the last month that has ended, the latest rate on file for each currency that has no
-// month-end rate for it yet. Finance corrects it from the same screen.
+// upgradeRates turns, for each currency, the latest daily rate of the most recent month that has ended into that
+// month's month-end rate. A rate from the month still running is never passed off as an earlier one: a currency with
+// nothing older gets none, and Finance publishes it.
 func (a *App) upgradeRates(ctx context.Context, tx pgx.Tx) error {
 	now := a.Clock.Now().UTC()
-	end := time.Date(now.Year(), now.Month(), 1, 0, 0, 0, 0, time.UTC).AddDate(0, 0, -1)
+	firstOfMonth := time.Date(now.Year(), now.Month(), 1, 0, 0, 0, 0, time.UTC)
 	tag, err := tx.Exec(ctx, `INSERT INTO fx_rates (currency, usd_per_unit, as_of)
-SELECT DISTINCT ON (currency) currency, usd_per_unit, $1::date FROM fx_rates ORDER BY currency, as_of DESC
-ON CONFLICT (currency, as_of) DO NOTHING`, end)
+SELECT DISTINCT ON (currency) currency, usd_per_unit, (date_trunc('month', as_of) + interval '1 month - 1 day')::date
+FROM fx_rates WHERE as_of < $1::date ORDER BY currency, as_of DESC
+ON CONFLICT (currency, as_of) DO NOTHING`, firstOfMonth)
 	if err != nil || tag.RowsAffected() == 0 {
 		return err
 	}
-	return a.system(ctx, tx, "fx.rate_set", "fx_rate", "", "", fmt.Sprintf("The upgrade published %s month-end rates from the latest rates on file", end.Format("January 2006")),
-		map[string]any{"as_of": end.Format("2006-01-02"), "currencies": tag.RowsAffected()})
+	return a.system(ctx, tx, "fx.rate_set", "fx_rate", "", "", "The upgrade published month-end rates from the latest rates on file for months that have ended",
+		map[string]any{"currencies": tag.RowsAffected()})
 }
 
 // upgradeRevisions closes revisions of approved requests that were still waiting: under the new rule an increase is a
@@ -151,7 +157,10 @@ WHERE s.kind='it' AND s.status IN ('waiting','pending') AND r.status IN ('submit
 	for _, s := range list {
 		to := coo
 		if to.ID == s.requester || to.ID == s.owner { // nobody approves their own request
-			fallback, ok := headOfFinance(snap)
+			fallback, ok, err := a.headOfFinance(ctx, snap)
+			if err != nil {
+				return err
+			}
 			if !ok || fallback.ID == s.requester || fallback.ID == s.owner {
 				continue
 			}
@@ -249,22 +258,31 @@ UPDATE approval_steps SET covers_step_ids = covers_step_ids || COALESCE((SELECT 
 	return a.emit(ctx, tx, cloudevent.StepActivated, requestID, cloudevent.StepPayload{RequestRef: a.requestRef(r, rev, "", "", pv), StepID: next, Kind: kind, ApproverID: approver, DueAt: due})
 }
 
-// upgradeDelegations ends cover that the old allowed list had made inert, and any second cover that overlaps
-// another: one person at a time.
+// upgradeDelegations ends cover that the old allowed list had made inert, then, newest first, any cover that overlaps
+// one already kept: one person at a time. Cover that overlaps nothing that stays is left alone.
 func (a *App) upgradeDelegations(ctx context.Context, tx pgx.Tx) error {
-	type d struct{ id, from string }
-	list, err := collect(ctx, tx, func(r pgx.Rows, x *d) error { return r.Scan(&x.id, &x.from) }, `
-SELECT d.id::text, d.delegator_id::text FROM delegations d
-WHERE d.revoked_at IS NULL AND d.ends_at > $1 AND (
-  NOT EXISTS (SELECT 1 FROM delegation_allowed al WHERE al.delegator_id=d.delegator_id AND al.delegate_id=d.delegate_id)
-  OR EXISTS (SELECT 1 FROM delegations o JOIN delegation_allowed al ON al.delegator_id=o.delegator_id AND al.delegate_id=o.delegate_id
-             WHERE o.delegator_id=d.delegator_id AND o.revoked_at IS NULL AND o.ends_at > $1 AND o.starts_at < d.ends_at AND d.starts_at < o.ends_at
-               AND (o.created_at, o.id) > (d.created_at, d.id)))
-FOR UPDATE OF d`, a.Clock.Now())
+	type d struct {
+		id, from   string
+		start, end time.Time
+		allowed    bool
+	}
+	list, err := collect(ctx, tx, func(r pgx.Rows, x *d) error { return r.Scan(&x.id, &x.from, &x.start, &x.end, &x.allowed) }, `
+SELECT d.id::text, d.delegator_id::text, d.starts_at, d.ends_at,
+  EXISTS (SELECT 1 FROM delegation_allowed al WHERE al.delegator_id=d.delegator_id AND al.delegate_id=d.delegate_id)
+FROM delegations d WHERE d.revoked_at IS NULL AND d.ends_at > $1 ORDER BY d.delegator_id, d.created_at DESC, d.id DESC FOR UPDATE OF d`, a.Clock.Now())
 	if err != nil {
 		return err
 	}
+	var kept []d
 	for _, x := range list {
+		clash := !x.allowed
+		for _, k := range kept {
+			clash = clash || (k.from == x.from && x.start.Before(k.end) && k.start.Before(x.end))
+		}
+		if !clash {
+			kept = append(kept, x)
+			continue
+		}
 		if _, err := tx.Exec(ctx, `UPDATE delegations SET revoked_at=$2 WHERE id=$1`, x.id, a.Clock.Now()); err != nil {
 			return err
 		}

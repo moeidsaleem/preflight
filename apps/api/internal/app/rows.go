@@ -3,6 +3,7 @@ package app
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"strings"
 	"time"
 
@@ -66,9 +67,6 @@ func (a *App) loadRequestRow(ctx context.Context, id string) (reqRow, error) {
 }
 
 // actsFor says whether the person may act as the requester: they raised the request, or they own it after a handover.
-// askers are the people who stand in the requester's place: who raised it and, after a handover, who owns it.
-func (r reqRow) askers() []string { return []string{r.RequesterID, r.OwnerID} }
-
 func (r reqRow) actsFor(id string) bool { return id == r.RequesterID || id == r.OwnerID }
 
 type revRow struct {
@@ -94,18 +92,19 @@ type revRow struct {
 	ApprovalTotalUSD           *int64
 	ApprovalFxAt               *time.Time
 	FxMonth                    *string // the month whose month-end rate is locked; nil for USD and pre-v2 revisions
+	ApprovalFxFallback         bool    // no month-end rate on the approval day: the submission rate is repeated
 }
 
 const revCols = `id::text, request_id::text, rev_no, title, description, vendor, amount_minor, currency, fx_rate::text, amount_usd_minor,
  total_usd_minor, term_months, amount_is_per_month, COALESCE(no_quote_reason,''), COALESCE(quote_attachment_id::text,''), change_reason,
  created_by::text, created_at, content_hash, kind, status, delta_bps, ack_required, COALESCE(ack_by::text,''), ack_at,
- approval_fx_rate::text, approval_amount_usd_minor, approval_total_usd_minor, approval_fx_at, to_char(fx_month,'YYYY-MM')`
+ approval_fx_rate::text, approval_amount_usd_minor, approval_total_usd_minor, approval_fx_at, to_char(fx_month,'YYYY-MM'), approval_fx_fallback`
 
 func scanRev(row interface{ Scan(...any) error }) (revRow, error) {
 	var r revRow
 	err := row.Scan(&r.ID, &r.RequestID, &r.RevNo, &r.Title, &r.Description, &r.Vendor, &r.AmountMinor, &r.Currency, &r.FxRate, &r.AmountUSD,
 		&r.TotalUSD, &r.Term, &r.PerMonth, &r.NoQuoteReason, &r.QuoteID, &r.ChangeReason, &r.CreatedBy, &r.CreatedAt, &r.Hash, &r.Kind, &r.Status,
-		&r.DeltaBps, &r.AckRequired, &r.AckBy, &r.AckAt, &r.ApprovalFxRate, &r.ApprovalAmountUSD, &r.ApprovalTotalUSD, &r.ApprovalFxAt, &r.FxMonth)
+		&r.DeltaBps, &r.AckRequired, &r.AckBy, &r.AckAt, &r.ApprovalFxRate, &r.ApprovalAmountUSD, &r.ApprovalTotalUSD, &r.ApprovalFxAt, &r.FxMonth, &r.ApprovalFxFallback)
 	return r, err
 }
 
@@ -240,7 +239,8 @@ func (a *App) fxRate(ctx context.Context, currency string, at time.Time) (money.
 	var asOf time.Time
 	err := a.Q(ctx).QueryRow(ctx, `SELECT usd_per_unit::text, as_of FROM fx_rates WHERE currency=$1 AND as_of <= $2::date AND `+monthEnd+` ORDER BY as_of DESC LIMIT 1`, currency, at).Scan(&s, &asOf)
 	if isNoRows(err) {
-		return money.Rate{}, nil, Unprocessable("no_fx_rate", "Finance has not published a month-end rate for "+currency)
+		last := time.Date(at.Year(), at.Month(), 1, 0, 0, 0, 0, time.UTC).AddDate(0, 0, -1)
+		return money.Rate{}, nil, Unprocessable("no_fx_rate", fmt.Sprintf("Finance has not published the %s rate for %s", last.Format("January 2006"), currency))
 	}
 	if err != nil {
 		return money.Rate{}, nil, err

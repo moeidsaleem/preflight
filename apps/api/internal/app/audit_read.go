@@ -177,7 +177,7 @@ func (a *App) redactAudit(ctx context.Context, viewer User, snap *Snapshot, item
 			if !r.Sensitive {
 				vis = true
 			} else {
-				ok, _ := a.canViewRequest(ctx, viewer, rid)
+				ok, _ := a.inOwnRight(ctx, viewer, rid)
 				vis = ok
 			}
 			cache[rid] = vis

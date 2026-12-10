@@ -12,6 +12,7 @@ import (
 	"github.com/moeidsaleem/preflight/apps/api/internal/domain/money"
 	"github.com/moeidsaleem/preflight/apps/api/internal/domain/policy"
 	"github.com/moeidsaleem/preflight/apps/api/internal/domain/workflow"
+	"github.com/moeidsaleem/preflight/apps/api/internal/platform/cover"
 )
 
 const summaryCols = `f.id::text, f.number, f.title, f.status, r.version, f.requester_id::text, u.display_name, u.title,
@@ -61,6 +62,7 @@ type ListFilter struct {
 	AfterFact    bool
 	After        string
 	Limit        int
+	ownRightOnly bool // lists inside totals pages: nothing that only cover opens
 }
 
 type RequestPage struct {
@@ -75,7 +77,16 @@ func (a *App) ListRequests(ctx context.Context, viewer User, f ListFilter) (Requ
 	}
 	args := []any{viewer.ID, a.Clock.Now()}
 	add := func(v any) string { args = append(args, v); return fmt.Sprintf("$%d", len(args)) }
-	where := []string{visibleSQL(viewerOf(viewer))}
+	vis := visibleSQL(viewerOf(viewer))
+	var hits []cover.Hit
+	if !f.ownRightOnly {
+		var err error
+		if hits, err = a.covered(ctx, viewer, ""); err != nil {
+			return RequestPage{}, err
+		}
+		vis = readableSQL(viewerOf(viewer), hits)
+	}
+	where := []string{vis}
 	switch f.Scope {
 	case "mine":
 		where = append(where, "(f.requester_id = $1::uuid OR f.owner_id = $1::uuid)")
@@ -84,10 +95,16 @@ func (a *App) ListRequests(ctx context.Context, viewer User, f ListFilter) (Requ
 	case "department":
 		where = append(where, fmt.Sprintf(`(f.department_id = %s::uuid OR EXISTS (SELECT 1 FROM departments dp WHERE dp.id = f.department_id AND dp.head_user_id = $1::uuid))`, add(nullIfEmpty(viewer.DepartmentID))))
 	case "waiting_for_me":
+		mine := hits
+		if f.ownRightOnly {
+			mine = nil
+		}
+		steps := make([]string, len(mine))
+		for i, h := range mine {
+			steps[i] = h.StepID
+		}
 		where = append(where, `EXISTS (SELECT 1 FROM approval_steps s JOIN requests rr ON rr.id = s.request_id AND rr.current_revision_id = s.revision_id
-           WHERE s.request_id = f.id AND s.status = 'pending' AND (s.approver_id = $1::uuid OR s.escalated_to = $1::uuid
-             OR EXISTS (SELECT 1 FROM delegations d 
-                        WHERE d.delegator_id = s.approver_id AND d.delegate_id = $1::uuid AND d.revoked_at IS NULL AND d.starts_at <= $2::timestamptz AND d.ends_at > $2::timestamptz)))`)
+           WHERE s.request_id = f.id AND s.status = 'pending' AND (s.approver_id = $1::uuid OR s.id = ANY(`+add(steps)+`::uuid[])))`)
 	}
 	if len(f.Statuses) > 0 {
 		where = append(where, "f.status = ANY("+add(f.Statuses)+"::text[])")
@@ -158,6 +175,14 @@ func (a *App) ListRequests(ctx context.Context, viewer User, f ListFilter) (Requ
 	}
 	if err := a.fillRails(ctx, page.Items); err != nil {
 		return page, err
+	}
+	rows.Close()
+	ids := make([]string, len(page.Items))
+	for i, it := range page.Items {
+		ids[i] = it.ID
+	}
+	if err := a.auditCoverReads(ctx, viewer, "list", ids...); err != nil {
+		return RequestPage{}, err
 	}
 	return page, nil
 }
@@ -238,6 +263,9 @@ func (a *App) GetRequest(ctx context.Context, viewer User, id string) (RequestDe
 	}
 	if !ok {
 		return RequestDetail{}, NotFound("request")
+	}
+	if err := a.auditCoverReads(ctx, viewer, "detail", id); err != nil {
+		return RequestDetail{}, err
 	}
 	return a.loadDetail(ctx, viewer, id)
 }
@@ -359,7 +387,7 @@ func dateStr(t *time.Time) *string {
 }
 
 func (a *App) refVisible(ctx context.Context, viewer User, id string) (RequestRef, bool) {
-	ok, err := a.canViewRequest(ctx, viewer, id)
+	ok, err := a.inOwnRight(ctx, viewer, id)
 	if err != nil || !ok {
 		return RequestRef{}, false
 	}
@@ -372,7 +400,7 @@ func revisionDTO(rv revRow, snap *Snapshot) Revision {
 	out := Revision{ID: rv.ID, RevNo: rv.RevNo, Title: rv.Title, Description: rv.Description, Vendor: rv.Vendor, Amount: rv.Money(), AmountIsPerMonth: rv.PerMonth,
 		FxRate: rv.FxRate, AmountUSDMinor: rv.AmountUSD, TotalUSDMinor: rv.TotalUSD, TermMonths: rv.Term, ChangeReason: rv.ChangeReason, CreatedBy: rv.CreatedBy,
 		CreatedAt: rv.CreatedAt, ContentHash: rv.Hash, Kind: rv.Kind, Status: rv.Status, AckRequired: rv.AckRequired, AckAt: rv.AckAt,
-		ApprovalFxRate: rv.ApprovalFxRate, ApprovalAmountUSDMinor: rv.ApprovalAmountUSD, ApprovalTotalUSDMinor: rv.ApprovalTotalUSD, ApprovalFxAt: rv.ApprovalFxAt, FxMonth: rv.FxMonth}
+		ApprovalFxRate: rv.ApprovalFxRate, ApprovalAmountUSDMinor: rv.ApprovalAmountUSD, ApprovalTotalUSDMinor: rv.ApprovalTotalUSD, ApprovalFxAt: rv.ApprovalFxAt, FxMonth: rv.FxMonth, ApprovalFxFallback: rv.ApprovalFxFallback}
 	if rv.NoQuoteReason != "" {
 		s := rv.NoQuoteReason
 		out.NoQuoteReason = &s
@@ -634,11 +662,7 @@ func (a *App) permissions(ctx context.Context, viewer User, r reqRow, rev revRow
 		if s.Status != "pending" || s.Superseded {
 			continue
 		}
-		ref := approval.StepRef{ID: s.ID, Seq: s.Seq, Kind: approval.Kind(s.Kind), ApproverID: s.Approver.ID, Status: approval.Pending}
-		if s.EscalatedTo != nil {
-			ref.EscalatedToID = s.EscalatedTo.ID
-		}
-		facts, err := a.decisionFacts(ctx, viewer, ref, r, rev, snap)
+		ref, facts, err := cover.Facts(ctx, a.Q(ctx), viewer.ID, s.ID, a.Clock.Now())
 		if err != nil {
 			return p, err
 		}

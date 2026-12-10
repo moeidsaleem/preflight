@@ -79,7 +79,7 @@ function DetailView({ d }: { d: RequestDetail }) {
           <motion.div layoutId={`amt-${d.id}`} layout="position" className="text-end">
             <Amount money={d.amount} usd={total} showUsd size="xl" className="items-end" />
             <p className="num mt-1 text-[12.5px] text-muted">{d.revision.term_months > 1 ? `Total commitment USD ${formatUsd(total)} over ${d.revision.term_months} months` : d.policy_version ? `Policy version ${d.policy_version}` : 'Not submitted yet'}{d.revision.term_months > 1 && d.policy_version ? ` · policy v${d.policy_version}` : ''}</p>
-            {d.amount.currency !== 'USD' && <p className="num text-[12px] text-muted" data-testid="fx-rates">{d.revision.fx_month ? `${formatMonth(d.revision.fx_month, locale)} month-end rate` : 'Rate at submission'} {d.revision.fx_rate} USD per {d.amount.currency}{approvalRate(d) ? `, at approval ${approvalRate(d)}` : ''}</p>}
+            {d.amount.currency !== 'USD' && <p className="num text-[12px] text-muted" data-testid="fx-rates">{d.revision.fx_month ? `${formatMonth(d.revision.fx_month, locale)} month-end rate` : 'Rate at submission'} {d.revision.fx_rate} USD per {d.amount.currency}{d.revision.approval_fx_fallback ? ', no month-end rate on the approval day, so the submission rate stands' : approvalRate(d) ? `, at approval ${approvalRate(d)}` : ''}</p>}
           </motion.div>
         </div>
       </header>

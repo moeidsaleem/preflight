@@ -16,6 +16,7 @@ import (
 	"github.com/moeidsaleem/preflight/apps/api/internal/domain/money"
 	"github.com/moeidsaleem/preflight/apps/api/internal/domain/workflow"
 	"github.com/moeidsaleem/preflight/apps/api/internal/platform/cloudevent"
+	"github.com/moeidsaleem/preflight/apps/api/internal/platform/cover"
 )
 
 type ApproveInput struct {
@@ -112,9 +113,7 @@ func (a *App) prepareDecision(ctx context.Context, actor User, stepID string, if
 	if err != nil {
 		return d, err
 	}
-	ref := approval.StepRef{ID: d.step.ID, Seq: d.step.Seq, Kind: approval.Kind(d.step.Kind), ApproverID: d.step.ApproverID,
-		Status: approval.StepStatus(d.step.Status), EscalatedToID: d.step.EscalatedTo}
-	facts, err := a.decisionFacts(ctx, actor, ref, d.r, d.rev, snap)
+	ref, facts, err := cover.Facts(ctx, a.Q(ctx), actor.ID, d.step.ID, a.Clock.Now())
 	if err != nil {
 		return d, err
 	}
@@ -242,7 +241,7 @@ func (a *App) Approve(ctx context.Context, actor User, stepID string, ifMatch in
 	if err != nil {
 		return RequestDetail{}, err
 	}
-	return a.GetRequest(ctx, actor, reqID)
+	return a.afterDecision(ctx, actor, reqID)
 }
 
 func plural(n int) string {
@@ -270,7 +269,8 @@ func (a *App) promoteRevision(ctx context.Context, tx pgx.Tx, r reqRow, rev revR
 func (a *App) recordApprovalRate(ctx context.Context, tx pgx.Tx, rev revRow) error {
 	now := a.Clock.Now()
 	rate, _, err := a.fxRate(ctx, rev.Currency, now)
-	if err != nil {
+	fallback := err != nil
+	if fallback {
 		rate, err = money.ParseRate(rev.FxRate)
 		if err != nil {
 			return nil
@@ -285,8 +285,8 @@ func (a *App) recordApprovalRate(ctx context.Context, tx pgx.Tx, rev revRow) err
 	if err1 != nil || err2 != nil {
 		return nil
 	}
-	_, err = tx.Exec(ctx, `UPDATE request_revisions SET approval_fx_rate=$2::numeric, approval_amount_usd_minor=$3, approval_total_usd_minor=$4, approval_fx_at=$5 WHERE id=$1`,
-		rev.ID, rate.Decimal(), amt.Amount, tot.Amount, now)
+	_, err = tx.Exec(ctx, `UPDATE request_revisions SET approval_fx_rate=$2::numeric, approval_amount_usd_minor=$3, approval_total_usd_minor=$4, approval_fx_at=$5, approval_fx_fallback=$6 WHERE id=$1`,
+		rev.ID, rate.Decimal(), amt.Amount, tot.Amount, now, fallback)
 	return err
 }
 
@@ -361,7 +361,45 @@ func (a *App) Reject(ctx context.Context, actor User, stepID string, ifMatch int
 	if err != nil {
 		return RequestDetail{}, err
 	}
-	return a.GetRequest(ctx, actor, reqID)
+	return a.afterDecision(ctx, actor, reqID)
+}
+
+// afterDecision answers a decision. Someone who decided in another's place may no longer read the request, because
+// nothing there waits on that person any more: they get the outcome and none of the content.
+func (a *App) afterDecision(ctx context.Context, actor User, id string) (RequestDetail, error) {
+	ok, err := a.canViewRequest(ctx, actor, id)
+	if err != nil {
+		return RequestDetail{}, err
+	}
+	if ok {
+		return a.GetRequest(ctx, actor, id)
+	}
+	d, err := a.loadDetail(ctx, actor, id)
+	if err != nil {
+		return RequestDetail{}, err
+	}
+	return withheld(d), nil
+}
+
+const withheldTitle = "Decision recorded"
+
+func withheld(d RequestDetail) RequestDetail {
+	zero := money.Money{Amount: 0, Currency: "USD"}
+	out := RequestDetail{}
+	out.ID, out.Number, out.Status, out.Version, out.Title = d.ID, d.Number, d.Status, d.Version, withheldTitle
+	out.CreatedAt, out.SubmittedAt, out.UpdatedAt = d.CreatedAt, d.SubmittedAt, d.UpdatedAt
+	out.Requester = d.Requester
+	out.Requester.DisplayName, out.Requester.Title = "Withheld", ""
+	out.Category = Category{ID: d.Category.ID, Code: "WITHHELD", Name: "Withheld"}
+	out.Amount = zero
+	out.Rail = Rail{Done: d.Rail.Done, Total: d.Rail.Total, Steps: []RailStep{}}
+	out.Revision = Revision{ID: d.Revision.ID, RevNo: d.Revision.RevNo, Title: withheldTitle, Amount: zero, FxRate: "1", TermMonths: 1,
+		CreatedAt: d.Revision.CreatedAt, CreatedBy: d.Revision.CreatedBy, Kind: d.Revision.Kind, Status: d.Revision.Status}
+	out.Revisions, out.Steps, out.Comments, out.Attachments = []Revision{}, []Step{}, []Comment{}, []Attachment{}
+	out.Timeline, out.Payments, out.InvoiceMatches, out.SplitRelated = []AuditEntry{}, []Payment{}, []InvoiceMatch{}, []RequestRef{}
+	out.Recommendation = Recommendation{Verdict: "within_policy", Checks: []Check{}}
+	out.Permissions = Permissions{WhyNot: map[string]string{}}
+	return out
 }
 
 // OpenStep records that the approver saw the request (read receipt). The first read moves submitted to in_review.
@@ -517,7 +555,6 @@ type ApprovalCard struct {
 	OnBehalfOf     *UserRef       `json:"on_behalf_of"`
 	AgeHours       float64        `json:"age_hours"`
 	CanAct         bool           `json:"can_act"`
-	BlockedReason  *string        `json:"blocked_reason"` // why someone covering cannot decide this one
 }
 
 func (a *App) approvalCard(ctx context.Context, actor User, stepID string) (ApprovalCard, error) {
@@ -543,9 +580,6 @@ func (a *App) approvalCard(ctx context.Context, actor User, stepID string) (Appr
 	card.RequiresHold = det.TotalUSDMinor >= pol.HoldToConfirmUSDMinor
 	card.CanAct = det.Permissions.CanApproveStepID != nil && *det.Permissions.CanApproveStepID == stepID
 	card.OnBehalfOf = det.Permissions.ActingFor
-	if !card.CanAct {
-		card.BlockedReason = det.Permissions.CoverBlockedReason
-	}
 	if card.Step.ActivatedAt != nil {
 		card.AgeHours = a.Clock.Now().Sub(*card.Step.ActivatedAt).Hours()
 	}
@@ -573,24 +607,17 @@ func (a *App) ListApprovals(ctx context.Context, actor User, state string) ([]Ap
 	if state == "decided" {
 		rows, err = a.Q(ctx).Query(ctx, `SELECT s.id::text FROM approval_steps s WHERE (s.decided_by=$1::uuid OR s.approver_id=$1::uuid) AND s.decided_at IS NOT NULL AND s.status IN ('approved','rejected') ORDER BY s.decided_at DESC LIMIT 30`, actor.ID)
 	} else {
-		snap, serr := a.Snapshot(ctx)
-		if serr != nil {
-			return nil, serr
+		hits, herr := a.covered(ctx, actor, "")
+		if herr != nil {
+			return nil, herr
 		}
-		pol, perr := a.currentPolicy(ctx)
-		if perr != nil {
-			return nil, perr
+		steps := make([]string, len(hits))
+		for i, h := range hits {
+			steps[i] = h.StepID
 		}
-		hof, _ := headOfFinance(snap)
-		// $3 and $4: the Head of Finance also sees what is above the cap while the COO has cover running.
-		rows, err = a.Q(ctx).Query(ctx, `SELECT s.id::text FROM approval_steps s
- JOIN requests r ON r.id=s.request_id AND r.current_revision_id=s.revision_id
- JOIN request_revisions v ON v.id=s.revision_id
- WHERE s.status='pending' AND r.status IN ('submitted','in_review') AND (s.approver_id=$1::uuid OR s.escalated_to=$1::uuid
-   OR EXISTS (SELECT 1 FROM delegations d WHERE d.delegator_id=s.approver_id AND d.delegate_id=$1::uuid AND d.revoked_at IS NULL AND d.starts_at<=$2::timestamptz AND d.ends_at>$2::timestamptz)
-   OR ($3 AND v.total_usd_minor > $4 AND EXISTS (SELECT 1 FROM delegations d JOIN users u ON u.id=d.delegator_id
-        WHERE d.delegator_id=s.approver_id AND 'coo'=ANY(u.roles) AND d.revoked_at IS NULL AND d.starts_at<=$2::timestamptz AND d.ends_at>$2::timestamptz)))
- ORDER BY s.activated_at ASC NULLS LAST`, actor.ID, a.Clock.Now(), hof.ID == actor.ID, pol.Config.DelegateCapUSDMinor)
+		rows, err = a.Q(ctx).Query(ctx, `SELECT s.id::text FROM approval_steps s JOIN requests r ON r.id=s.request_id AND r.current_revision_id=s.revision_id
+ WHERE s.status='pending' AND r.status IN ('submitted','in_review') AND (s.approver_id=$1::uuid OR s.id = ANY($2::uuid[]))
+ ORDER BY s.activated_at ASC NULLS LAST`, actor.ID, steps)
 	}
 	if err != nil {
 		return nil, err

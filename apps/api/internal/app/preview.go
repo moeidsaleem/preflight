@@ -29,6 +29,9 @@ func (a *App) PreviewRoute(ctx context.Context, viewer User, id string) (RoutePr
 		if ok, _ := a.canViewRequest(ctx, viewer, id); !ok {
 			return RoutePreview{}, NotFound("request")
 		}
+		if err := a.auditCoverReads(ctx, viewer, "preview", id); err != nil {
+			return RoutePreview{}, err
+		}
 	}
 	out := RoutePreview{Steps: []Step{}, Notes: []string{}, Blockers: []string{}}
 	rev, err := a.loadRevision(ctx, r.CurrentRev)

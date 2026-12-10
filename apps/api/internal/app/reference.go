@@ -91,6 +91,15 @@ func (a *App) PutFxRate(ctx context.Context, actor User, in FxRate) (FxRate, err
 	}
 	in.AsOf, in.Month = end.Format("2006-01-02"), first.Format("2006-01")
 	err = a.WithTx(ctx, func(ctx context.Context, tx pgx.Tx) error {
+		var used bool
+		if err := tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM fx_rates x JOIN request_revisions v ON v.currency = x.currency AND v.fx_month = x.as_of
+  JOIN requests r ON r.id = v.request_id AND r.status <> 'draft'
+  WHERE x.currency=$1 AND x.as_of=$3::date AND x.usd_per_unit <> $2::numeric)`, in.Currency, rate.Decimal(), in.AsOf).Scan(&used); err != nil {
+			return err
+		}
+		if used {
+			return Conflict("rate_in_use", fmt.Sprintf("Requests already use the %s rate for %s, so it cannot be changed.", first.Format("January 2006"), in.Currency))
+		}
 		if _, err := tx.Exec(ctx, `INSERT INTO fx_rates (currency, usd_per_unit, as_of) VALUES ($1,$2::numeric,$3::date) ON CONFLICT (currency, as_of) DO UPDATE SET usd_per_unit=EXCLUDED.usd_per_unit`, in.Currency, rate.Decimal(), in.AsOf); err != nil {
 			return err
 		}
@@ -128,6 +137,9 @@ func (a *App) ListCategories(ctx context.Context, includeInactive bool) ([]Categ
 func (a *App) ReplaceCategories(ctx context.Context, actor User, in []Category) ([]Category, error) {
 	if !actor.Has("admin") {
 		return nil, Forbidden("Only an administrator can change the category list")
+	}
+	if err := a.notWhileCovering(ctx, actor, "the category list"); err != nil {
+		return nil, err
 	}
 	if len(in) == 0 {
 		return nil, Invalid("The list cannot be empty")
@@ -235,7 +247,7 @@ func (a *App) GetProject(ctx context.Context, viewer User, id string) (ProjectDe
 	if err != nil {
 		return ProjectDetail{}, err
 	}
-	page, err := a.ListRequests(ctx, viewer, ListFilter{ProjectID: id, Limit: 200})
+	page, err := a.ListRequests(ctx, viewer, ListFilter{ProjectID: id, Limit: 200, ownRightOnly: true})
 	if err != nil {
 		return ProjectDetail{}, err
 	}
@@ -360,10 +372,8 @@ func (a *App) CreatePolicyVersion(ctx context.Context, actor User, in PolicyInpu
 	if !actor.Has("admin") {
 		return Policy{}, Forbidden("Only an administrator can publish a policy version")
 	}
-	if covering, err := a.coversSomeone(ctx, actor.ID); err != nil {
+	if err := a.notWhileCovering(ctx, actor, "the policy or its thresholds"); err != nil {
 		return Policy{}, err
-	} else if covering {
-		return Policy{}, problem(403, "delegate_cannot_change", "Not allowed", "While you cover for someone you cannot change the policy or its thresholds.")
 	}
 	cfg := in.Config.Normalize()
 	if probs := cfg.Validate(); len(probs) > 0 {
@@ -484,6 +494,9 @@ var validRoles = map[string]bool{"requester": true, "manager": true, "dept_head"
 func (a *App) UpdateUser(ctx context.Context, actor User, id string, patch UserPatch, raw map[string]json.RawMessage) (UserDTO, error) {
 	if !actor.Has("admin") {
 		return UserDTO{}, Forbidden("Only an administrator can change people")
+	}
+	if err := a.notWhileCovering(ctx, actor, "people or their roles"); err != nil {
+		return UserDTO{}, err
 	}
 	err := a.WithTx(ctx, func(ctx context.Context, tx pgx.Tx) error {
 		u, err := a.UserByID(ctx, id)
