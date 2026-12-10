@@ -186,6 +186,8 @@ What the script does, in order, and stops at the first failure (a re-run is safe
 
 Postgres itself is not recreated, so its container keeps the old definition until its next restart; the data and roles are already in place. After the script: apply the Caddy snippet (`caddy/Caddyfile.snippet`, the `auth` host now returns 404 for `/admin` and `/realms/master`), sign in, open Audit and press Verify, then run the smoke e2e `BASE_URL=https://preflight.atrix.dev make e2e`.
 
+The promo video routes (`/video`, `/video.mp4`) serve `video.html` and `video.mp4` from `/data/preflight-static/` in the server's Caddy data volume; those files are not in the bundle.
+
 Later releases (no new variables): back up (above), `gunzip -c preflight-app-<tag>.tar.gz | docker load`, set `PREFLIGHT_TAG=<tag>` in `.env`, `$COMPOSE up -d --no-deps app`. Migrations run at start and are forward-only; each is one transaction and the app exits if one fails, leaving the previous schema intact.
 
 Roll back the app by setting the previous `PREFLIGHT_TAG` and `$COMPOSE up -d --no-deps app`. If a migration ran, restore the backup instead (Restore, above).

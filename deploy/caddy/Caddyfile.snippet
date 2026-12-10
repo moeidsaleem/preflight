@@ -3,8 +3,23 @@
 
 preflight.atrix.dev {
 	encode zstd gzip
-	reverse_proxy preflight-app:8080 {
-		flush_interval -1          # SSE (/api/v1/events) must not be buffered
+	# Promo video, served by Caddy from the caddy_data volume; the app never sees these two paths.
+	handle /video.mp4 {
+		root * /data/preflight-static
+		header Content-Type video/mp4
+		header Cache-Control "public, max-age=604800"
+		file_server
+	}
+	handle /video {
+		root * /data/preflight-static
+		rewrite * /video.html
+		header Cache-Control "no-cache"
+		file_server
+	}
+	handle {
+		reverse_proxy preflight-app:8080 {
+			flush_interval -1          # SSE (/api/v1/events) must not be buffered
+		}
 	}
 	header {
 		Strict-Transport-Security "max-age=31536000"
