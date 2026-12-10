@@ -11,40 +11,56 @@ Each worker appends under its own heading at the bottom. Product decisions come 
 - Requests are tagged to a project (IT) or a trip (travel). Tom sends the category list "this week". No new password. It must work on a phone. It must not stop when the COO is away, but "not just anyone" covers.
 - Most spend is in dollars, the sites pay in local currency. About 120 people with joiners and leavers each month. The auditors come in January. If the requester reports to the COO she is "not clicking twice". Approved amounts should not change silently, but "quotes do change".
 
-## Routing and policy
+## Version 2: judgement calls
 
-- **IT approver.** An IT approver role reviews every request in an IT category, any amount. The seed holder is Daniel Reyes, the Technology Lead. The call was ambiguous about whether this was Daniel or Nadia.
-- **Thresholds.** COO threshold 5,000 USD. Travel threshold 10,000 USD. Both live in a versioned policy table that Admin edits. Each request records the policy version it used. A new version never changes old requests.
-- **Total commitment.** The threshold is checked against the full value over the contract term, not the monthly price. This follows from the three-year contract that started the conversation.
-- **Split purchases.** The same requester and category with the same vendor or project, each piece under the threshold and together at or over it inside 30 days, gets a flag. It does not block. The approver sees it.
-- **One approval for two steps.** If the same person is due in consecutive steps, one approval covers both. The earlier approval counts.
-- **No self-approval.** Nobody approves their own request, including the COO. When the named approver is the requester, the next person up the reporting line approves. With nobody above, the Head of Finance stands in. The person who marks a request paid cannot be its requester.
-- **Rejection.** A reason is always required. Preset reasons make it quick.
-- **Reminders.** An approver is reminded after 24 hours and the request escalates after 48 hours. Both are policy values.
+Made while applying the seven answers in [open-questions.md](open-questions.md). Each is cheap to change.
 
-## Revisions
+### Thresholds
+- 5,000 USD general and 2,000 USD travel, per request on total commitment. At or over the figure counts. Travel means a category that needs a trip.
+- The upgrade publishes a new policy version. Timing and split settings carry over from the version before. Requests already in review keep the version they were submitted under.
 
-- The approved amount is locked. A revised quote creates a new revision. Every revision is kept, with a side-by-side diff.
-- A decrease is recorded. An increase within 10 percent needs a Finance acknowledgement only. A larger increase runs approval again. The tolerance is configurable.
-- An approver approves a specific revision. Approving one that has changed fails.
+### Subscriptions
+- A subscription is a request marked recurring. It is judged on twelve months: the monthly price times twelve, or the yearly price. Its term is fixed at twelve; longer is refused.
+- A contract that is not marked recurring still counts its full term.
+- With no renewal date given, it is one year after submission. The renewal draft is again one year.
 
-## Recurring spend
+### After approval
+- An increase is a higher total in the request's currency, a longer term, or a different description. One cent counts. There is no tolerance and no acknowledgement.
+- A lower figure, or a new quote at the same figure, is recorded at once. After a decrease the lower figure is the approved one.
+- The new request carries the full new amount, not the difference. The old approval stands until the new one is approved; then the old one is cancelled as "replaced", so spend is not counted twice. This also applies when a higher invoice was already recorded but nothing paid. A paid request cannot be replaced.
+- One replacement at a time. The old request cannot be paid while its replacement is in review, and a replacement cannot be submitted once the old one is paid.
+- Finance cannot pay more than the approved total. A payment in another currency is compared in USD.
 
-- The full term value is approved once. A renewal date creates a reminder, and the reminder opens a new request before renewal. Monthly re-approval was rejected as noise.
+### Cover
+- Every approver may pick one person, not only the COO. Only the person away picks; an administrator can end cover but not create it. One person at a time, at most 90 days.
+- "Pays them": Preflight has no payee field, so the supplier name is matched against the covering person's name or email.
+- "Their own reporting line": the requester is anywhere above or below the covering person. So someone who sits above a team cannot cover for approvals from that team.
+- The cover limit compares total commitment in USD with the current policy, not the version the request was submitted under. Exactly 25,000 is still delegated.
+- Head of Finance means the Finance person who heads a department. They may decide the COO's step above the limit only while the COO has cover running, and the same rules about their own requests and line apply.
+- While covering anyone, a person cannot publish a policy version.
+- Escalation to the approver's manager is not delegation and the limit does not apply to it. An escalation to a delegate gives no right that ends later than the cover itself.
 
-## Delegation
+### Visibility and the parked flag
+- Unchanged: requester sees own, managers see their reporting line, heads see their department, COO and Finance see all, Admin and Auditor see all that is not restricted.
+- The sensitive flag is **parked**. It is not on any screen or in any response, and asking the API to set it is refused. The stored value and the rule behind it stay, so nothing restricted became wider. Copies, replacements and renewals of a restricted request stay restricted.
+- Audit rows written before version 2 may still carry the word in their data. The audit chain is never rewritten.
+- With no allowed list, anyone the approver picks can read the requests they cover, restricted ones included.
 
-- Time-boxed, to a person on an allowed list that Admin keeps for each delegator. The audit log says "on behalf of". The allowlist is checked again when the delegate decides, so removing someone takes effect at once.
+### IT
+- Line manager, then the COO. When both are the same person, one approval. When the COO raises an IT item, the Head of Finance stands in.
+- Daniel Reyes stays Technology Lead and line manager of the technology team. The IT approver role routes nothing and is no longer offered in the screens.
 
-## Visibility
+### Exchange rate
+- Finance publishes one rate per currency per month, only once the month has ended. A request locks the latest published one when submitted, even if that is older than last month, and the screen names the month.
+- The upgrade publishes the last month from the latest rates on file. Finance should check them.
 
-- Requester sees own. Manager sees their team. Department head sees their department. COO, Finance and Admin see all. A request flagged sensitive is limited to the requester, approvers, Finance and the COO.
-- The Auditor role reads the audit log and request records. Sensitive requests are hidden from auditors in lists unless they are in the audit log, which shows who acted but not the content. This is a guess to confirm.
+## Routing, rejection and reminders
 
-## Money
-
-- Amounts are entered in the site's local currency. USD is computed at a rate locked on the revision. Rates in the demo are invented and illustrative, as of 2026-12-01.
-- The paid amount can differ from the approved amount. It is recorded separately.
+- **Split purchases.** The same requester and category with the same vendor or project, each piece under the threshold and together at or over it inside 30 days, gets a flag. It does not block.
+- **One approval for two steps.** If the same person is due twice, one approval covers both.
+- **No self-approval.** Nobody approves their own request. The next person up the reporting line approves; with nobody above, the Head of Finance. The person who marks a request paid cannot be its requester.
+- **Rejection.** A reason is always required.
+- **Reminders.** An approver is reminded after 24 hours and the request escalates after 48 hours.
 
 ## Identity and directory
 
@@ -69,17 +85,11 @@ Each worker appends under its own heading at the bottom. Product decisions come 
 
 (Appended by the core worker.)
 
-- **Routing order.** Line manager, then IT for IT categories at any amount, then the COO when the total commitment reaches the threshold. An approver who already appears earlier in the route is not asked again, consecutive or not: one approval covers the later step and the skipped step stays visible on the rail with the reason.
 - **Nobody approves their own request.** If a named approver is the requester, the step goes to the next person up the reporting line (the IT lead raising an IT item goes to the COO). With no manager on record (the COO) the Head of Finance stands in, because the CEO is not modelled. Submission is refused if nobody can be found.
-- **Thresholds use the full commitment.** Amount times term for a per-month price, converted to USD at the rate locked at submission. At or over the threshold counts. Travel is the categories that need a trip tag and has its own threshold. Both live in the policy version the request was routed under.
-- **Exchange rate.** Locked when the request is submitted and never moved afterwards, so approvers decide on a stable dollar figure. A paid amount in the request currency uses the same rate; a different payment currency uses the latest rate. The paid amount may differ from the approved one and the variance is recorded.
-- **Revisions.** Tolerance is compared on total commitment in USD at the locked rate, exactly: +10.00% is within tolerance, one cent more is not. Only the requester revises; the currency cannot change after approval. A small increase waits for any Finance user other than the requester. A larger increase builds a new route for the new total and the earlier approval stays the locked amount until the new approvals finish; if they refuse, the approved amount stands. Decreases apply at once and are kept as a revision.
 - **Press and hold.** Approving at or above the policy's `hold_to_confirm` amount (default: the COO threshold) needs `confirm_hold: true`; the server enforces it, not only the UI. MCP and email-link approvals carry their own two-step confirmation and send it.
 - **Quote rule.** A request needs a quote attached or a stated reason for none; both checks happen at submit, with the stable error code `quote_or_reason_required`.
 - **Split purchases.** Same requester and category, same vendor or same project, inside the policy window, each piece under the threshold and together at or over it. The flag is shown to approvers and Finance; it does not block anything.
 - **After the fact.** The requester can declare spend that already happened (a reason is then required); a needed-by date in the past does the same. Flagged requests show a "flagged" verdict.
-- **Visibility.** Own; manager chain sees everyone below; the head of department sees the department; COO, Finance, Admin, Auditor see all non-sensitive requests. A sensitive request narrows to the requester, anyone on its route (and their active delegates), Finance and the COO. Admin and Auditor cannot read it; the Auditor still sees who did what and when (audit rows keep actor, action and time but lose the content). A request you may not see answers 404, not 403.
-- **Delegation.** An administrator keeps the list of who may cover for whom. A delegation is checked against that list when it is made and again at every decision, so removing someone ends their cover at once. The delegate decides "on behalf of" the approver; nobody decides their own request through cover. An overdue step is also open to the person it was escalated to.
 - **Idempotency.** Keys are UUIDs, scoped to the caller, kept 24 hours, and share the command's transaction. Same key and request: the stored response; same key, other request: 422; a duplicate that arrives while the first runs waits and replays. Failed commands leave no key behind. CSRF: session cookies are SameSite=Lax and every change needs the custom `Idempotency-Key` header, which a cross-site form cannot send.
 - **Audit.** Hash chain written inside the command transaction under an advisory lock; each row hashes the previous hash, its own fields (including the readable summary) and its data. Verified on demand, every 15 minutes (the `preflight_audit_chain_ok` gauge) and by the Auditor's button. In demo mode an administrator can alter one row and restore it so the check can be seen failing.
 - **Dashboards read the live tables.** Totals come from the `request_facts` view over the same rows the list uses, so a table and the map always add up, and each person's numbers follow what they may see. The platform `spend_facts` projection remains for the event-log rebuild demo.
@@ -105,7 +115,7 @@ Each worker appends under its own heading at the bottom. Product decisions come 
 - **Model and transport.** Quote and invoice reading uses `claude-haiku-5-5` through the Messages API with plain `net/http` and structured output (`output_config.format`, flat JSON schema; no forced `tool_choice`). The model id can be overridden with `AI_MODEL`.
 - **Feature switch.** `ANTHROPIC_API_KEY` set means live reading. No key and `DEMO_MODE=true` means a deterministic sample reading (`demo: true`, the UI says so) so the demo works offline. No key and not demo means the feature is off (`503` on `/extract`, prefill hidden).
 - **Nothing the model says is trusted.** Amounts are re-parsed into integer minor units, dates must be real, text that reads like an instruction is dropped and flagged, and a person confirms the prefill. Documents are limited to 10 MB and the type is taken from the bytes.
-- **Matching tolerance.** An invoice within 5 percent of the approved amount in the same currency scores as an amount match (separate from the revision tolerance, which is policy). A different currency is never compared without the locked rate, so it only ever reaches "review".
+- **Matching tolerance.** An invoice within 5 percent of the approved amount in the same currency scores as an amount match (a matching hint only: payment above the approved amount is blocked). A different currency is never compared without the locked rate, so it only ever reaches "review".
 - **Matching never pays.** It returns ranked candidates with reasons and a recommended action; Finance confirms a match and marks paid as separate audited actions.
 - **MCP confirmation.** Approve and reject are two calls: a preview with a signed five-minute token, then the decision. Chosen over MCP elicitation because elicitation is optional for clients. The token's nonce is the idempotency key. Without `MCP_CONFIRM_KEY` the signing key is random per process, so a restart voids pending previews.
 - **MCP identity.** The token is validated by the same OIDC verifier as the API and mapped to a user by email. No tool takes a user id. A request you may not see answers exactly like one that does not exist.

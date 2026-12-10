@@ -19,15 +19,12 @@ stateDiagram-v2
     in_review --> withdrawn: withdraw
     changes_requested --> submitted: submit
     changes_requested --> withdrawn: withdraw
-    approved --> approved: revise [amount decreased]
-    approved --> revision_pending: revise [increase within tolerance] / revise [increase above tolerance]
+    approved --> approved: revise
     approved --> invoiced: record_invoice
-    approved --> cancelled: cancel
-    revision_pending --> revision_pending: approve_step [more steps pending]
-    revision_pending --> approved: approve_step [last step approved] / reject / acknowledge / withdraw_revision
-    revision_pending --> cancelled: cancel
+    approved --> cancelled: cancel / replace
     invoiced --> invoiced: record_invoice
     invoiced --> paid: mark_paid
+    invoiced --> cancelled: replace
     paid --> closed: close
     closed --> [*]
     rejected --> [*]

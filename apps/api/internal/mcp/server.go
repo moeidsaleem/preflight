@@ -241,7 +241,7 @@ func (s *Server) register() {
 		})
 
 	sdk.AddTool(s.srv, &sdk.Tool{Name: "get_request", Title: "Get a request", Annotations: ro,
-		Description: "One request with its approval steps and revision count. Sensitive requests are visible only to the requester, approvers, Finance and the COO."},
+		Description: "One request with its approval steps and revision count. Some requests are visible only to the requester, approvers, Finance and the COO."},
 		func(ctx context.Context, req *sdk.CallToolRequest, in getIn) (*sdk.CallToolResult, RequestDetail, error) {
 			p, ok := principalOf(req)
 			if !ok {

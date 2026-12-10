@@ -26,7 +26,7 @@ Amounts are integer minor units (`amount_minor`) with an ISO currency; `*_usd_mi
 2. **Confirm.** `approve {request_id, confirm_token}` acts. The token is an HMAC-signed claim bound to the user, the request, the decision, the exact `version` and `revision_hash` previewed and, for reject, the reason. A token from another user, another request, the other decision, a changed reason, or an expired one is refused before the service layer is called.
 3. **Same rules as the web app.** The decision goes through the same service layer as REST: current-approver check, self-approval block, reason required, `If-Match` version and revision hash (a request revised since the preview fails with `stale_revision`), audit row written in the transaction with channel `mcp` and the client name.
 4. **Idempotent.** The token's nonce is the idempotency key (`mcp-<nonce>`). Calling again with the same token returns the stored result with `replayed: true` and acts once.
-5. **No leaks.** A sensitive request you may not see answers `not_found`, exactly like a request that does not exist, in `get_request`, `search_requests`, `spend_summary` and the approve/reject preview.
+5. **No leaks.** A restricted request you may not see answers `not_found`, exactly like a request that does not exist, in `get_request`, `search_requests`, `spend_summary` and the approve/reject preview.
 
 Tool errors carry a stable code: `not_found`, `forbidden`, `not_current_approver`, `self_approval`, `stale_revision`, `reason_required`, `invalid_state`, `invalid_confirmation`, `confirmation_expired`, `idempotency_conflict`, `invalid_input`, `unauthenticated`.
 
@@ -82,7 +82,7 @@ Signed in as the COO (illustrative data from the seed):
 >
 > *Claude calls `approve {request_id: "PF-2026-0142", confirm_token: "..."}`*: done, status approved. The audit log shows "approved via MCP (Claude)" for Nadia Frost.
 >
-> **You (as someone else):** Show PF-2026-0097 (a sensitive People request) answers `not_found`, the same as a request that does not exist.
+> **You (as someone else):** Show PF-2026-0097 (a restricted People request) answers `not_found`, the same as a request that does not exist.
 
 ## Run and test
 
@@ -109,4 +109,4 @@ Prompts that work well once the server is connected. Each maps to one or two too
 | "Break down spend by department." | `spend_summary` with `group_by: department` |
 | "Approve the partner request." | `approve` (preview, your yes, then confirm) |
 | "Reject PF-2026-0150 because the quote has expired." | `reject` with a reason (preview, your yes, then confirm) |
-| "Show me the request from the People team about restructuring." | `search_requests` and `get_request`. A sensitive request you may not see is reported as not found. |
+| "Show me the request from the People team about restructuring." | `search_requests` and `get_request`. A restricted request you may not see is reported as not found. |

@@ -1,21 +1,21 @@
-# ADR: Recurring spend is approved once for the term
+# ADR: Subscriptions are approved once a year
 
-Status: accepted, 8 Dec 2026. Scope: `apps/api/internal/platform` (renewal job), request model.
+Status: accepted, 10 Dec 2026, replaces "once for the term" of 8 Dec. Scope: request model, `apps/api/internal/platform` (renewal job).
 
 ## Context
 
-Tom asked whether subscriptions and retainers are put in every month. Nobody knew. Daniel said to come back to it.
+"Once for the year, with the annual total."
 
 ## Decision
 
-Approve the full term value once. A request may carry a renewal date. A scheduled job creates a reminder before the renewal date, and the reminder opens a new request pre-filled from the old one. The new request goes through the normal route and thresholds.
+A request marked recurring is judged on twelve months and approved once. A scheduled job drafts next year's request before the renewal date; it goes through the normal route and thresholds.
+
+A multi-year contract that is not a subscription still counts its full term.
 
 ## Why
 
-- Monthly approval is noise, and people stop reading it.
-- Thresholds apply to total commitment, so a three-year contract is judged on its full value from the start.
-- A renewal is a decision point, so it creates a new request rather than renewing silently.
+Monthly approval is noise. A yearly decision on the yearly figure is a real one.
 
 ## Cost
 
-A contract that auto-renews without a reminder is not caught unless the requester enters the renewal date. The wizard asks for it on recurring items.
+A multi-year agreement entered as a subscription is only judged a year at a time.

@@ -13,8 +13,9 @@ import { toast } from '@/components/ui/toast'
 import { formatDateTime } from '@/lib/time'
 import { formatUsd, toMinor } from '@/lib/money'
 import { projectColumns, AddProject } from './projects'
+import { FxRates } from './fx-rates'
 
-const ROLES: Role[] = ['requester', 'manager', 'dept_head', 'it_approver', 'coo', 'finance', 'admin', 'auditor']
+const ROLES: Role[] = ['requester', 'manager', 'dept_head', 'coo', 'finance', 'admin', 'auditor']
 
 export default function Admin() {
   const { tab = 'policy' } = useSearch({ from: '/app/admin' })
@@ -30,7 +31,7 @@ export default function Admin() {
         <TabsContent value="categories" className="py-6"><Categories /></TabsContent>
         <TabsContent value="projects" className="-mx-5 md:-mx-8"><ProjectsAdmin /></TabsContent>
         <TabsContent value="users" className="-mx-5 md:-mx-8"><Users /></TabsContent>
-        <TabsContent value="fx" className="py-6"><Fx /></TabsContent>
+        <TabsContent value="fx" className="py-6"><FxRates /></TabsContent>
         <TabsContent value="scim" className="py-6"><Scim /></TabsContent>
         <TabsContent value="notifications" className="py-6"><Notifications /></TabsContent>
         <TabsContent value="queue" className="-mx-5 md:-mx-8"><DeadLetters /></TabsContent>
@@ -44,15 +45,15 @@ function Policy() {
   const active = data?.find((p) => p.active)
   const [coo, setCoo] = useState('')
   const [travel, setTravel] = useState('')
-  const [tol, setTol] = useState('')
+  const [cap, setCap] = useState('')
   const [note, setNote] = useState('')
   const cfg = active?.config
   const v = (s: string, fb: number) => (s === '' ? fb : toMinor(Number(s), 'USD'))
   const publish = useAction(async (_: void, key) => {
     if (!cfg) throw new Error('No policy loaded')
-    const next: PolicyConfig = { ...cfg, coo_threshold_usd_minor: v(coo, cfg.coo_threshold_usd_minor), travel_threshold_usd_minor: v(travel, cfg.travel_threshold_usd_minor), revision_tolerance_pct: tol === '' ? cfg.revision_tolerance_pct : Number(tol) }
+    const next: PolicyConfig = { ...cfg, coo_threshold_usd_minor: v(coo, cfg.coo_threshold_usd_minor), travel_threshold_usd_minor: v(travel, cfg.travel_threshold_usd_minor), delegate_cap_usd_minor: v(cap, cfg.delegate_cap_usd_minor ?? 2500000) }
     return api.createPolicy({ config: next, note: note.trim() }, { key })
-  }, { onSuccess: (p) => { toast({ kind: 'ok', title: `Policy version ${p.version} published`, body: 'Applies to requests submitted from now on.' }); setCoo(''); setTravel(''); setTol(''); setNote(''); void refetch() }, onError: (e) => toast({ kind: 'error', title: 'Could not publish', body: problemText(e) }) })
+  }, { onSuccess: (p) => { toast({ kind: 'ok', title: `Policy version ${p.version} published`, body: 'Applies to requests submitted from now on.' }); setCoo(''); setTravel(''); setCap(''); setNote(''); void refetch() }, onError: (e) => toast({ kind: 'error', title: 'Could not publish', body: problemText(e) }) })
   if (!data || !cfg) return <RowsSkeleton rows={3} />
   return (
     <div className="grid gap-8 lg:grid-cols-[24rem_1fr]">
@@ -61,9 +62,9 @@ function Policy() {
         <p className="text-[13px] text-muted">Current is version {active!.version}. Leave a field empty to keep its value.</p>
         <Field label={`COO threshold (USD), now ${formatUsd(cfg.coo_threshold_usd_minor)}`} htmlFor="p-coo"><Input id="p-coo" inputMode="decimal" className="num" value={coo} onChange={(e) => setCoo(e.target.value)} placeholder={String(cfg.coo_threshold_usd_minor / 100)} /></Field>
         <Field label={`Travel threshold (USD), now ${formatUsd(cfg.travel_threshold_usd_minor)}`} htmlFor="p-tr"><Input id="p-tr" inputMode="decimal" className="num" value={travel} onChange={(e) => setTravel(e.target.value)} placeholder={String(cfg.travel_threshold_usd_minor / 100)} /></Field>
-        <Field label={`Revision tolerance (%), now ${cfg.revision_tolerance_pct}`} htmlFor="p-tol"><Input id="p-tol" inputMode="numeric" className="num" value={tol} onChange={(e) => setTol(e.target.value)} placeholder={String(cfg.revision_tolerance_pct)} /></Field>
+        <Field label={`Cover limit (USD), now ${formatUsd(cfg.delegate_cap_usd_minor ?? 0)}`} htmlFor="p-cap" hint="Above this, nobody covering may approve."><Input id="p-cap" inputMode="decimal" className="num" value={cap} onChange={(e) => setCap(e.target.value)} placeholder={String((cfg.delegate_cap_usd_minor ?? 0) / 100)} /></Field>
         <Field label="Note for the record" htmlFor="p-note"><Input id="p-note" value={note} onChange={(e) => setNote(e.target.value)} placeholder="Why this changes" /></Field>
-        <Button loading={publish.isPending} disabled={note.trim().length < 3 || (coo === '' && travel === '' && tol === '')} onClick={() => publish.run()}>Publish version {active!.version + 1}</Button>
+        <Button loading={publish.isPending} disabled={note.trim().length < 3 || (coo === '' && travel === '' && cap === '')} onClick={() => publish.run()}>Publish version {active!.version + 1}</Button>
       </section>
       <section>
         <h2 className="mb-3 text-[16px]">Versions</h2>
@@ -72,7 +73,7 @@ function Policy() {
           { key: 'from', header: 'Effective', cell: (p) => <span className="num whitespace-nowrap">{formatDateTime(p.effective_from)}</span> },
           { key: 'coo', header: 'COO', align: 'end', cell: (p) => <span className="num">{formatUsd(p.config.coo_threshold_usd_minor)}</span> },
           { key: 'trav', header: 'Travel', align: 'end', cell: (p) => <span className="num">{formatUsd(p.config.travel_threshold_usd_minor)}</span> },
-          { key: 'tol', header: 'Tolerance', align: 'end', hideOnMobile: true, cell: (p) => <span className="num">{p.config.revision_tolerance_pct}%</span> },
+          { key: 'cap', header: 'Cover limit', align: 'end', hideOnMobile: true, cell: (p) => <span className="num">{p.config.delegate_cap_usd_minor ? formatUsd(p.config.delegate_cap_usd_minor) : 'None'}</span> },
           { key: 'note', header: 'Note', hideOnMobile: true, cell: (p) => <span className="text-muted">{p.note}{p.created_by_name ? `, ${p.created_by_name}` : ''}</span> },
         ]} />
       </section>
@@ -135,24 +136,6 @@ function Users() {
     <div>
       <div className="px-5 py-3 md:px-8"><Input aria-label="Search people" placeholder="Search people" value={q} onChange={(e) => setQ(e.target.value)} className="max-w-xs" /></div>
       {isLoading ? <RowsSkeleton /> : <DataTable caption="Users and roles" rows={rows} rowKey={(u) => u.id} columns={cols} />}
-    </div>
-  )
-}
-
-function Fx() {
-  const { data, refetch } = useQuery({ queryKey: ['fx-admin'], queryFn: () => api.fxRates() })
-  const [edit, setEdit] = useState<Record<string, string>>({})
-  const save = useAction(async (v: { currency: string; rate: string }, key) => api.putFxRate({ currency: v.currency, usd_per_unit: v.rate, as_of: new Date().toISOString().slice(0, 10) }, { key }), { onSuccess: (_, v) => { toast({ kind: 'ok', title: `${v.currency} rate saved`, body: 'Requests already submitted keep the rate locked at submission.' }); setEdit({}); void refetch() }, onError: (e) => toast({ kind: 'error', title: 'Could not save', body: problemText(e) }) })
-  if (!data) return <RowsSkeleton rows={4} />
-  return (
-    <div className="max-w-2xl space-y-3">
-      <p className="text-[13px] text-muted">USD per one unit of local currency. A new rate applies to requests submitted from now on; a rate locked on a request never changes.</p>
-      <DataTable caption="Exchange rates" rows={data} rowKey={(r) => r.currency} columns={[
-        { key: 'c', header: 'Currency', cell: (r) => <span className="num font-medium">{r.currency}</span> },
-        { key: 'r', header: 'USD per unit', align: 'end', cell: (r) => <Input aria-label={`Rate for ${r.currency}`} className="num ms-auto h-9 w-36 text-end" value={edit[r.currency] ?? r.usd_per_unit} onChange={(e) => setEdit({ ...edit, [r.currency]: e.target.value })} disabled={r.currency === 'USD'} /> },
-        { key: 'a', header: 'As of', hideOnMobile: true, cell: (r) => <span className="num text-muted">{r.as_of}</span> },
-        { key: 's', header: '', align: 'end', cell: (r) => (edit[r.currency] !== undefined && edit[r.currency] !== r.usd_per_unit ? <Button size="sm" onClick={() => save.run({ currency: r.currency, rate: edit[r.currency]! })}>Save</Button> : null) },
-      ]} />
     </div>
   )
 }

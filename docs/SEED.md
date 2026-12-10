@@ -14,7 +14,7 @@ Executive, Finance, Technology, Operations, Trading, People, Legal and Complianc
 |---|---|---|---|---|---|
 | Nadia Frost | COO | Executive | DXB | (none; CEO not modelled) | coo, manager, dept_head |
 | Tom Becker | Head of Finance | Finance | DXB | Nadia | finance, dept_head, manager |
-| Daniel Reyes | Technology Lead | Technology | DXB | Nadia | it_approver, dept_head, manager |
+| Daniel Reyes | Technology Lead | Technology | DXB | Nadia | dept_head, manager |
 | Omar Haddad | Chief of Staff | Executive | DXB | Nadia | manager (allowed delegate for Nadia) |
 | Priya Nair | Director of Operations | Operations | DXB | Nadia | manager, dept_head (reports to the COO: the "COO not asked twice" case) |
 | Sofia Marin | Finance Analyst | Finance | DXB | Tom | finance |
@@ -29,7 +29,7 @@ Executive, Finance, Technology, Operations, Trading, People, Legal and Complianc
 | Mia Fontaine | Compliance Officer | Legal and Compliance | DXB | Nadia | manager |
 | plus ~25 more requesters across sites (generated, deterministic) | | | | | |
 
-Delegation allowed: Nadia -> Omar, Priya (not Daniel). Seed one active delegation: Nadia away, Omar covering (ends in 3 days) so "on behalf of" is visible.
+Delegation: one active seed delegation, Nadia away with Omar covering (ends in 3 days), so "on behalf of" is visible.
 
 ## Categories (placeholder: Tom sends the real list; admin can replace it)
 IT and Software (is_it, requires project) · IT Hardware (is_it) · Travel (requires trip) · Professional Services · Site Equipment · Logistics and Freight · Training · Facilities · Marketing and Events · Other
@@ -39,7 +39,7 @@ Projects: ATLAS Finance System (Technology, budget 250,000) · KOLWEZI Plant Con
 Trips: Mining Indaba Cape Town (Joseph) · Kolwezi Site Visit Q1 (Amara) · DXB to NBO Trading Mission (Hassan)
 
 ## Policy v1 (seed)
-coo_threshold_usd_minor 500000, travel_threshold_usd_minor 1000000, revision_tolerance_pct 10, split_window_days 30, reminder_hours 24, escalation_hours 48, hold_to_confirm_usd_minor 500000, quote_required true. Policy v2 seeded later by the e2e "change test" (COO threshold to 7,500).
+coo_threshold_usd_minor 500000, travel_threshold_usd_minor 200000, delegate_cap_usd_minor 2500000, split_window_days 30, reminder_hours 24, escalation_hours 48, hold_to_confirm_usd_minor 500000, quote_required true. Policy v2 seeded later by the e2e "change test" (COO threshold to 7,500).
 
 ## FX (usd_per_unit, as_of 2026-12-01, illustrative)
 AED 0.2723 · CDF 0.00035 · TZS 0.00039 · KES 0.00775 · ZAR 0.0560 · USD 1

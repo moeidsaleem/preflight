@@ -27,115 +27,15 @@ func (w *world) revise(who string, d app.RequestDetail, amount int64, reason str
 	return out
 }
 
-func TestTom_QuotesDoChange_FivePercentNeedsFinanceOnly(t *testing.T) {
-	w := newWorld(t)
-	d := w.approvedAt("lucas.mbeki", "PRO", 4000)
-	approved := d.Revision
-	d = w.revise("lucas.mbeki", d, 4200, "Supplier added the courier fee (+5%)")
-	require.Equal(t, "revision_pending", d.Status)
-	require.Equal(t, 4000_00, int(d.Amount.Amount), "the approved amount stays locked until Finance accepts")
-	require.NotNil(t, d.PendingRevision)
-	require.Equal(t, "pending_ack", d.PendingRevision.Status)
-	require.True(t, d.PendingRevision.AckRequired)
-	for _, s := range d.Steps {
-		if s.RevisionID == d.PendingRevision.ID {
-			t.Fatalf("a small increase must not create new approval steps: %+v", s)
-		}
-	}
-	// the requester cannot acknowledge their own revision; Finance can
-	_, err := w.app.Acknowledge(w.ctx, w.user("lucas.mbeki"), d.ID, d.Version)
-	require.Error(t, err)
-	d2, err := w.app.Acknowledge(w.ctx, w.user("tom.becker"), d.ID, d.Version)
-	require.NoError(t, err)
-	require.Equal(t, "approved", d2.Status)
-	require.EqualValues(t, 4200_00, d2.Amount.Amount)
-	require.Len(t, d2.Revisions, 2, "every revision is kept")
-	require.Equal(t, approved.ID, d2.Revisions[0].ID)
-	require.Equal(t, "superseded", d2.Revisions[0].Status)
-}
-
-func TestTom_ApprovedForFiveThousandThenSomeoneMakesItEight(t *testing.T) {
-	w := newWorld(t)
-	d := w.approvedAt("lucas.mbeki", "PRO", 4000) // manager only
-	old := d.Revision
-	d = w.revise("lucas.mbeki", d, 8000, "Scope doubled (+100%)")
-	require.Equal(t, "revision_pending", d.Status)
-	require.Equal(t, "above_tolerance", d.PendingRevision.Kind)
-	require.EqualValues(t, 4000_00, d.Amount.Amount, "locked")
-	// approval runs again on the new revision: manager, then the COO because 8,000 is over 5,000
-	var fresh []app.Step
-	for _, s := range d.Steps {
-		if s.RevisionID == d.PendingRevision.ID {
-			fresh = append(fresh, s)
-		}
-	}
-	require.Len(t, fresh, 2)
-	// an approver holding the old version is refused
-	_, err := w.app.Approve(w.ctx, w.user("emmanuel.kabila"), fresh[0].ID, d.Version-1, app.ApproveInput{})
-	w.mustProblem(err, "stale_version")
-	_, err = w.app.Approve(w.ctx, w.user("emmanuel.kabila"), fresh[0].ID, d.Version, app.ApproveInput{RevisionHash: old.ContentHash, ConfirmHold: true})
-	w.mustProblem(err, "stale_revision")
-	d = w.approve("emmanuel.kabila", d)
-	require.Equal(t, "revision_pending", d.Status)
-	d = w.approve("nadia.frost", d)
-	require.Equal(t, "approved", d.Status)
-	require.EqualValues(t, 8000_00, d.Amount.Amount)
-	require.Len(t, d.Revisions, 2)
-	diff, err := w.app.DiffRevisions(w.ctx, w.user("lucas.mbeki"), d.ID, 1, 2)
-	require.NoError(t, err)
-	require.Equal(t, "above_tolerance", diff.Classification)
-	fields := map[string]bool{}
-	for _, c := range diff.Changes {
-		fields[c.Field] = true
-	}
-	require.True(t, fields["amount"] && fields["total_usd"])
-}
-
-func TestTom_RefusedRevisionLeavesTheApprovedAmount(t *testing.T) {
-	w := newWorld(t)
-	d := w.approvedAt("lucas.mbeki", "PRO", 4000)
-	d = w.revise("lucas.mbeki", d, 7000, "Bigger scope")
-	s := w.pending(d)
-	out, err := w.app.Reject(w.ctx, w.user("emmanuel.kabila"), s.ID, d.Version, app.RejectInput{Reason: "Stay with the original scope"})
-	require.NoError(t, err)
-	require.Equal(t, "approved", out.Status)
-	require.EqualValues(t, 4000_00, out.Amount.Amount)
-	require.Nil(t, out.PendingRevision)
-	require.Equal(t, "rejected", out.Revisions[1].Status)
-}
-
-func TestDecreaseIsRecordedWithoutAskingAnyone(t *testing.T) {
-	w := newWorld(t)
-	d := w.approvedAt("lucas.mbeki", "PRO", 4000)
-	d = w.revise("lucas.mbeki", d, 3500, "Supplier discount")
-	require.Equal(t, "approved", d.Status)
-	require.EqualValues(t, 3500_00, d.Amount.Amount)
-	require.Len(t, d.Revisions, 2)
-	require.Equal(t, "decrease", d.Revisions[1].Kind)
-}
-
-func TestToleranceIsConfigurable(t *testing.T) {
-	w := newWorld(t)
-	_, err := w.app.CreatePolicyVersion(w.ctx, w.user("karim.saleh"), app.PolicyInput{Note: "No tolerance: every increase goes back to approvers", Config: policy.Config{COOThresholdUSDMinor: 500_000, TravelThresholdUSDMinor: 1_000_000, RevisionTolerancePct: 0, ReminderHours: 24, EscalationHours: 48}})
-	require.NoError(t, err)
-	d := w.approvedAt("lucas.mbeki", "PRO", 1000)
-	d = w.revise("lucas.mbeki", d, 1010, "one percent")
-	require.Equal(t, "above_tolerance", d.PendingRevision.Kind)
-}
-
-func TestNadia_NotJustAnyone_DelegationAllowlistAndWindow(t *testing.T) {
+func TestNadia4_CoverRunsForItsDatesAndTheRecordSaysOnBehalfOf(t *testing.T) {
 	w := newWorld(t)
 	nadia, omar, daniel := w.user("nadia.frost"), w.user("omar.haddad"), w.user("daniel.reyes")
-	in := func(to app.User) app.DelegationInput {
-		return app.DelegationInput{DelegateID: to.ID, StartsAt: start.Add(-time.Hour), EndsAt: start.Add(72 * time.Hour), Reason: "On a flight"}
-	}
-	_, err := w.app.CreateDelegation(w.ctx, nadia, in(daniel))
-	w.mustProblem(err, "delegate_not_allowed")
-	dl, err := w.app.CreateDelegation(w.ctx, nadia, in(omar))
+	dl, err := w.app.CreateDelegation(w.ctx, nadia, app.DelegationInput{DelegateID: omar.ID, StartsAt: start.Add(-time.Hour), EndsAt: start.Add(72 * time.Hour), Reason: "On a flight"})
 	require.NoError(t, err)
 	require.Equal(t, "active", dl.State)
 
-	d := w.raise("priya.nair", "PRO", usd(12000), nil)
+	d := w.raise("hassan.idris", "PRO", usd(6000), nil)
+	d = w.approve("joseph.mwangi", d)
 	s := w.pending(d)
 	require.Equal(t, w.ids["nadia.frost"], s.Approver.ID)
 	// someone not covering is refused, the cover is accepted and the record says on behalf of
@@ -145,11 +45,11 @@ func TestNadia_NotJustAnyone_DelegationAllowlistAndWindow(t *testing.T) {
 	out, err := w.app.Approve(w.ctx, omar, s.ID, d.Version, app.ApproveInput{ConfirmHold: true})
 	require.NoError(t, err)
 	require.Equal(t, "approved", out.Status)
-	require.Equal(t, "Omar Haddad", out.Steps[0].DecidedBy.DisplayName)
-	require.Equal(t, "Nadia Frost", out.Steps[0].OnBehalfOf.DisplayName)
+	require.Equal(t, "Omar Haddad", out.Steps[1].DecidedBy.DisplayName)
+	require.Equal(t, "Nadia Frost", out.Steps[1].OnBehalfOf.DisplayName)
 	var found bool
 	for _, e := range out.Timeline {
-		if e.Action == "step.approved" {
+		if e.Action == "step.approved" && e.OnBehalfOf != nil {
 			require.Contains(t, e.Summary, "Omar Haddad approved")
 			require.Contains(t, e.Summary, "on behalf of Nadia Frost")
 			found = true
@@ -158,7 +58,8 @@ func TestNadia_NotJustAnyone_DelegationAllowlistAndWindow(t *testing.T) {
 	require.True(t, found)
 
 	// it ends on its date
-	d2 := w.raise("priya.nair", "PRO", usd(12000), nil)
+	d2 := w.raise("hassan.idris", "PRO", usd(6000), nil)
+	d2 = w.approve("joseph.mwangi", d2)
 	w.clk.Advance(73 * time.Hour)
 	_, err = w.app.Approve(w.ctx, omar, w.pending(d2).ID, d2.Version, app.ApproveInput{ConfirmHold: true})
 	w.mustProblem(err, "not_approver")
@@ -194,12 +95,12 @@ func TestFinance_InvoicePayAndTheVariance(t *testing.T) {
 	// the payer cannot be the requester
 	_, err = w.app.MarkPaid(w.ctx, w.user("sofia.marin"), d.ID, d.Version, app.PaymentInput{InvoiceRef: "INV-77", PaidAmount: usd(3000)})
 	w.mustProblem(err, "payer_is_requester")
-	d, err = w.app.MarkPaid(w.ctx, tom, d.ID, d.Version, app.PaymentInput{InvoiceRef: "INV-77", PaidAmount: usd(3112)})
+	d, err = w.app.MarkPaid(w.ctx, tom, d.ID, d.Version, app.PaymentInput{InvoiceRef: "INV-77", PaidAmount: usd(2888)})
 	require.NoError(t, err)
 	require.Equal(t, "paid", d.Status)
 	require.Len(t, d.Payments, 1)
-	require.True(t, d.Payments[0].DiffersFromApproved, "the paid amount may differ and is recorded")
-	require.EqualValues(t, 112_00, *d.Payments[0].VarianceMinor)
+	require.True(t, d.Payments[0].DiffersFromApproved, "a lower paid amount is recorded")
+	require.EqualValues(t, -112_00, *d.Payments[0].VarianceMinor)
 	require.EqualValues(t, 3000_00, d.Amount.Amount, "approved amount is untouched")
 	d, err = w.app.Close(w.ctx, tom, d.ID, d.Version)
 	require.NoError(t, err)
@@ -233,17 +134,7 @@ func TestNadia_ThreeYearContractCountsInFull(t *testing.T) {
 	for _, s := range d.Steps {
 		kinds = append(kinds, s.Kind+":"+w.handleOf(s.Approver.ID)+":"+s.Status)
 	}
-	require.Equal(t, []string{"line_manager:daniel.reyes:pending", "it:daniel.reyes:skipped", "coo:nadia.frost:waiting"}, kinds)
-}
-
-func TestTom_TravelThresholdDiffers(t *testing.T) {
-	w := newWorld(t)
-	trip := w.projs["INDABA-27"]
-	mk := func(usdWhole int64) app.RequestDetail {
-		return w.raise("hassan.idris", "TRAVEL", usd(usdWhole), func(in *app.RequestInput) { in.ProjectID = &trip })
-	}
-	require.Len(t, mk(9999).Steps, 1, "9,999 USD on a trip does not reach the COO")
-	require.Len(t, mk(10000).Steps, 2, "10,000 USD does")
+	require.Equal(t, []string{"line_manager:daniel.reyes:pending", "it:nadia.frost:waiting", "coo:nadia.frost:skipped"}, kinds)
 }
 
 func TestSplitPurchaseIsFlagged(t *testing.T) {
@@ -264,7 +155,7 @@ func TestPolicyChangeAppliesToNewRequestsOnly(t *testing.T) {
 	old := w.raise("lucas.mbeki", "PRO", usd(6000), nil)
 	require.Len(t, old.Steps, 2)
 	require.Equal(t, 1, *old.PolicyVersion)
-	cfg := policy.V1()
+	cfg := policy.Defaults()
 	cfg.COOThresholdUSDMinor = 750_000
 	pv, err := w.app.CreatePolicyVersion(w.ctx, w.user("karim.saleh"), app.PolicyInput{Note: "COO threshold to 7,500 after review", Config: cfg})
 	require.NoError(t, err)

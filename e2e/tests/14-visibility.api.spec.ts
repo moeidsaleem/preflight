@@ -2,7 +2,7 @@ import { test, expect } from "@playwright/test";
 import { Api, type Json } from "../lib/api";
 import { loadEnv, cat, uniq, USD, type Env } from "../lib/world";
 
-// Point 14: requester own, manager team, head department, Nadia/Tom all; sensitive hidden from others.
+// Point 14: requester own, manager team, head department, Nadia/Tom all; the sensitive flag is parked.
 // Checked at the API (not just the UI): direct GETs by id too.
 let env: Env; let lucas: Api, amara: Api, priya: Api, nadia: Api, tom: Api, hassan: Api, fatima: Api, elena: Api;
 test.beforeAll(async () => {
@@ -22,20 +22,20 @@ test("own, team, department, all", async () => {
   expect((await hassan.get(`/requests/${d.id}`)).status).toBe(404);
 });
 
-test("sensitive requests are hidden from everyone except requester, approvers, Finance and the COO", async () => {
-  const d = await lucas.raise({ title: uniq("Confidential retention payment"), category_id: cat(env, /^Professional Services/).id, amount: { amount_minor: USD(1_500), currency: "USD" }, term_months: 1, sensitive: true, no_quote_reason: "Confidential." });
-  expect((await lucas.get(`/requests/${d.id}`)).status).toBe(200);
-  expect((await tom.get(`/requests/${d.id}`)).status, "Finance sees it").toBe(200);
-  expect((await nadia.get(`/requests/${d.id}`)).status, "COO sees it").toBe(200);
-  const approver = d.steps.find((s: Json) => s.status === "pending").approver.display_name;
-  for (const [name, who] of [["Priya Nair", priya], ["Hassan Idris", hassan], ["Fatima Al Zaabi", fatima], ["Elena Petrova", elena]] as const) {
-    if (name === approver) continue;
-    const r = await who.get(`/requests/${d.id}`);
-    expect(r.status, `${name} must not read a sensitive request`).toBe(404);
-    expect(await ids(who, "all")).not.toContain(d.id);
-    const q = (await who.get("/requests", { q: "Confidential retention payment", limit: 50 })).body.items as Json[];
-    expect(q.map((x) => x.id)).not.toContain(d.id);
+test("Nadia 5: the sensitive flag is parked, and what it restricted stays restricted", async () => {
+  const refused = await lucas.post("/requests", { title: uniq("Confidential retention payment"), category_id: cat(env, /^Professional Services/).id, amount: { amount_minor: USD(1_500), currency: "USD" }, term_months: 1, sensitive: true });
+  expect(refused.status, "never silently unrestricted").toBe(422);
+  // restricted by the seed before the flag was parked
+  const found = (await tom.get("/requests", { q: "Separation agreement legal advice", limit: 5 })).body.items as Json[];
+  expect(found.length).toBeGreaterThan(0);
+  const id = found[0].id;
+  const detail = await tom.detail(id);
+  expect(detail).not.toHaveProperty("sensitive");
+  expect((await nadia.get(`/requests/${id}`)).status, "COO sees it").toBe(200);
+  for (const [name, who] of [["Priya Nair", priya], ["Hassan Idris", hassan], ["Elena Petrova", elena]] as const) {
+    expect((await who.get(`/requests/${id}`)).status, `${name} must not read it`).toBe(404);
+    expect(await ids(who, "all")).not.toContain(id);
   }
-  const audit = await elena.get("/audit", { q: d.id, limit: 50 });
-  expect(JSON.stringify(audit.body)).not.toContain("Confidential retention payment");
+  const audit = await elena.get("/audit", { q: id, limit: 50 });
+  expect(JSON.stringify(audit.body)).not.toContain("Separation agreement");
 });

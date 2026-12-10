@@ -20,7 +20,7 @@ Spend approvals for Orvane Group (a fictional commodities company, ~120 people, 
 |---|---|---|
 | Requester | `leila.haddad` | raise an IT request with a quote; watch the Approval Rail |
 | Line manager | `amara.okafor` | approve on a phone-size screen with slide-to-approve |
-| IT approver | `daniel.reyes` | reviews every IT request, any amount |
+| Line manager (technology) | `daniel.reyes` | approves the technology team; IT items then go to the COO |
 | COO | `nadia.frost` | approves large commitments; delegation to Omar while away |
 | Finance | `tom.becker` | approved, invoiced and paid pipeline; mark paid with invoice reference |
 | Admin | `karim.saleh` | policy versions and thresholds, categories, users, SCIM, dead letters |
@@ -45,7 +45,7 @@ make seed       # loads the Orvane demo organisation (idempotent)
 | Mailpit (all demo email) | http://localhost:8125 | https://mail.preflight.atrix.dev |
 | Grafana (read-only) | http://localhost:3010 | https://grafana.preflight.atrix.dev |
 
-Sign in as any demo person; the password is `preflight` (`nadia.frost` COO, `tom.becker` Finance, `daniel.reyes` IT approver, `karim.saleh` admin, `elena.petrova` auditor, `leila.haddad` requester). The full list is in `docs/demo-users.csv` and the app's Demo page.
+Sign in as any demo person; the password is `preflight` (`nadia.frost` COO, `tom.becker` Finance, `daniel.reyes` technology lead, `karim.saleh` admin, `elena.petrova` auditor, `leila.haddad` requester). The full list is in `docs/demo-users.csv` and the app's Demo page.
 
 | Target | Does |
 |---|---|

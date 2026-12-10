@@ -51,7 +51,7 @@ func TestSensitiveRequestSubjectsCarryNoNumberOrAmount(t *testing.T) {
 	require.NoError(t, n.Handle(context.Background(), stepEvent(t, cloudevent.StepActivated, req, step, org.Daniel, nil)))
 
 	require.Len(t, mail.sent, 1)
-	require.Equal(t, "A sensitive request needs your approval", mail.sent[0].Subject)
+	require.Equal(t, "A request needs your approval", mail.sent[0].Subject)
 	var subjects []string
 	rows, err := pool.Query(context.Background(), `SELECT subject FROM notifications`)
 	require.NoError(t, err)
@@ -66,7 +66,7 @@ func TestSensitiveRequestSubjectsCarryNoNumberOrAmount(t *testing.T) {
 		require.NotContains(t, s, req.Number)
 		require.NotContains(t, s, "1,234,567")
 		require.NotContains(t, s, "Starlink", "no title either")
-		require.Equal(t, "A sensitive request needs your approval", s)
+		require.Equal(t, "A request needs your approval", s)
 	}
 
 	// an ordinary request keeps its informative subject

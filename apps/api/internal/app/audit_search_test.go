@@ -35,7 +35,7 @@ func TestAuditSearchMatchesRedactedTextOnly(t *testing.T) {
 	w.mustProblem(err, "not_found")
 
 	require.Zero(t, hits(admin, "zanzibar"), "the administrator cannot probe for the title")
-	require.Positive(t, hits(admin, "acted on a sensitive request"), "the redacted wording is what matches")
+	require.Positive(t, hits(admin, "acted on a restricted request"), "the redacted wording is what matches")
 	require.Positive(t, hits("tom.becker", "zanzibar"), "an entitled viewer still finds it")
 }
 

@@ -246,8 +246,11 @@ func TestRejectWithoutReason(t *testing.T) {
 
 func TestSensitiveRequestsAreHiddenInTheAPI(t *testing.T) {
 	e := newEnv(t)
-	d := e.newRequest("lucas.mbeki", func(b map[string]any) { b["sensitive"] = true; b["title"] = "Severance advice for a site manager" })
+	d := e.newRequest("lucas.mbeki", func(b map[string]any) { b["title"] = "Severance advice for a site manager" })
 	id := d["id"].(string)
+	require.NotContains(t, d, "sensitive", "the flag is parked: not in the API")
+	// restricted before the flag was parked
+	e.restrict(id)
 	for who, want := range map[string]int{"lucas.mbeki": 200, "emmanuel.kabila": 200, "tom.becker": 200, "nadia.frost": 200,
 		"priya.nair": 404, "karim.saleh": 404, "elena.petrova": 404, "hassan.idris": 404} {
 		r := e.do(who, "GET", "/api/v1/requests/"+id, nil, nil)
@@ -361,4 +364,10 @@ func TestVersionSaysWhenItIsTheDemoEnvironment(t *testing.T) {
 	require.False(t, has)
 	_, has = body["demo_mode"]
 	require.False(t, has)
+}
+
+// restrict marks a request as it could be marked before the sensitive flag was parked.
+func (e *env) restrict(id string) {
+	_, err := e.srv.Pool.Exec(context.Background(), `UPDATE requests SET sensitive=true WHERE id=$1`, id)
+	require.NoError(e.t, err)
 }

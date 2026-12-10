@@ -12,21 +12,29 @@ test("12. trip with four travellers: trip total correct; travel threshold differ
   const trip = await lead.post("/projects", { kind: "trip", code, name: uniq("Mining Indaba e2e"), budget_usd_minor: USD(40_000) });
   expect(trip.status, JSON.stringify(trip.body)).toBe(201);
   const travellers = ["hassan.idris", "grace.kimaro", "lucas.mbeki", "leila.haddad"];
-  const per = [USD(3_100), USD(3_100), USD(3_100), USD(3_100)]; // 12,400 total: above 10,000 travel threshold individually below
+  const per = [USD(1_900), USD(1_900), USD(1_900), USD(1_900)]; // each under the 2,000 travel threshold
   const ids: string[] = [];
   for (const [i, h] of travellers.entries()) {
     const t = await Api.as(h);
     const d = await t.raise({ title: uniq(`Indaba travel ${h}`), category_id: cat(env, /^Travel/).id, project_id: trip.body.id, amount: { amount_minor: per[i], currency: "USD" }, term_months: 1, no_quote_reason: "Airline and hotel quoted online." });
     ids.push(d.id);
-    expect(d.steps.some((s: Json) => s.kind === "coo" && s.status !== "skipped"), "3,100 is below the travel threshold: no COO step").toBe(false);
+    expect(d.steps.some((s: Json) => s.kind === "coo" && s.status !== "skipped"), "1,900 is below the travel threshold: no COO step").toBe(false);
   }
   const total = per.reduce((x, y) => x + y, 0);
   await expect.poll(async () => (await coo.get(`/projects/${trip.body.id}`)).body.committed_usd_minor, { message: "trip total is the sum of the four travellers (projection catches up)", timeout: 20_000 }).toBe(total);
-  // a single 12,000 travel request crosses the travel threshold (10,000) but a 7,000 IT request would not stay below the COO's 5,000
-  const big = await a.raise({ title: uniq("Trade mission charter flight"), category_id: cat(env, /^Travel/).id, amount: { amount_minor: USD(12_000), currency: "USD" }, term_months: 1, no_quote_reason: "Charter broker quote." });
+  // Nadia 1: travel is 2,000, the general figure 5,000
+  const big = await a.raise({ title: uniq("Single business flight"), category_id: cat(env, /^Travel/).id, amount: { amount_minor: USD(2_000), currency: "USD" }, term_months: 1, no_quote_reason: "Airline fare." });
   expect(big.steps.some((s: Json) => s.kind === "coo")).toBe(true);
-  const small = await a.raise({ title: uniq("Single business flight"), category_id: cat(env, /^Travel/).id, amount: { amount_minor: USD(7_000), currency: "USD" }, term_months: 1, no_quote_reason: "Airline fare." });
-  expect(small.steps.some((s: Json) => s.kind === "coo"), "7,000 travel is under 10,000").toBe(false);
+  const general = await a.raise({ title: uniq("Desk chairs"), category_id: cat(env, /^Facilities/).id, amount: { amount_minor: USD(2_000), currency: "USD" }, term_months: 1, no_quote_reason: "Price list." });
+  expect(general.steps.some((s: Json) => s.kind === "coo"), "2,000 outside travel is under 5,000").toBe(false);
+});
+
+test("Nadia 2: a subscription is approved once a year on the annual total", async () => {
+  const d = await a.raise({ title: uniq("Market data subscription"), category_id: cat(env, /^Professional Services/).id, amount: { amount_minor: USD(500), currency: "USD" }, amount_is_per_month: true, term_months: 1, recurring: true, no_quote_reason: "List price." });
+  expect(d.revision.term_months).toBe(12);
+  expect(d.revision.total_usd_minor).toBe(USD(6_000));
+  expect(d.steps.some((s: Json) => s.kind === "coo" && s.status !== "skipped")).toBe(true);
+  expect(d.renewal_date, "next year's request is reminded").toBeTruthy();
 });
 
 test("13. project roll-up answers: what has the finance system cost us in total", async () => {
@@ -42,7 +50,7 @@ test("13. project roll-up answers: what has the finance system cost us in total"
 });
 
 test("16a. a three-year contract counts its full value; monthly price alone is under threshold", async () => {
-  const d = await a.raise({ title: uniq("Network managed service, 36 months"), category_id: cat(env, /^IT and Software/).id, amount: { amount_minor: USD(200), currency: "USD" }, amount_is_per_month: true, term_months: 36, no_quote_reason: "Contract renewal." });
+  const d = await a.raise({ title: uniq("Network managed service, 36 months"), category_id: cat(env, /^Professional Services/).id, amount: { amount_minor: USD(200), currency: "USD" }, amount_is_per_month: true, term_months: 36, no_quote_reason: "Contract renewal." });
   expect(d.revision.total_usd_minor).toBe(USD(7_200));
   expect(d.steps.some((s: Json) => s.kind === "coo" && s.status !== "skipped")).toBe(true);
 });

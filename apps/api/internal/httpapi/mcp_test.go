@@ -15,7 +15,8 @@ func TestMCPBackend_ListApproveOnceAndPermissions(t *testing.T) {
 	ctx := context.Background()
 	b := &httpapi.MCPBackend{S: e.srv}
 	d := e.newRequest("lucas.mbeki", nil)
-	secret := e.newRequest("lucas.mbeki", func(m map[string]any) { m["sensitive"] = true; m["title"] = "Private legal matter" })
+	secret := e.newRequest("lucas.mbeki", func(m map[string]any) { m["title"] = "Private legal matter" })
+	e.restrict(secret["id"].(string))
 
 	em, _, err := b.Authenticate(ctx, "dev:emmanuel.kabila")
 	require.NoError(t, err)

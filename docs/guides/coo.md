@@ -9,7 +9,7 @@ You approve the large requests, and you do most of it on your phone between meet
 3. Slide to approve. Above 5,000 USD you press and hold. A five-second undo follows.
 4. To reject, give a reason. Your reason goes to the requester.
 
-You are asked only for requests whose total commitment reaches the threshold, 5,000 USD in the seed policy, or 10,000 USD for travel. Your own reports are routed to you once: if you are both their manager and the COO step, one approval covers both.
+You are asked only for requests whose total commitment reaches the threshold, 5,000 USD in the seed policy, or 2,000 USD for travel, and for every IT item. Your own reports are routed to you once: if you are both their manager and the COO step, one approval covers both.
 
 ## The whole picture
 
@@ -19,7 +19,7 @@ You are asked only for requests whose total commitment reaches the threshold, 5,
 
 When you are away, open **Delegation**.
 
-1. Choose a delegate. Only people on your allowed list can cover. In the seed, that is Omar Haddad and Priya Nair. Anyone else is refused.
+1. Choose one person. What is never delegated is listed on the same screen.
 2. Set the dates.
 3. Save.
 

@@ -25,19 +25,20 @@ type reqRow struct {
 	NeededBy                                                                      *time.Time
 	SubmittedAt, ApprovedAt                                                       *time.Time
 	AfterTheFactReason, RejectionReason                                           string
+	ReplacesID                                                                    string
 }
 
 const reqCols = `id::text, number, requester_id::text, owner_id::text, COALESCE(department_id::text,''), COALESCE(site_id::text,''),
  category_id::text, COALESCE(project_id::text,''), status, version, COALESCE(current_revision_id::text,''), COALESCE(approved_revision_id::text,''),
  sensitive, after_the_fact, split_flag, recurring, split_of_request_ids::text[], renewal_date, COALESCE(renews_request_id::text,''),
  COALESCE(renewal_request_id::text,''), renewal_lead_days, policy_version, needed_by, submitted_at, approved_at,
- COALESCE(after_the_fact_reason,''), COALESCE(rejection_reason,'')`
+ COALESCE(after_the_fact_reason,''), COALESCE(rejection_reason,''), COALESCE(replaces_request_id::text,'')`
 
 func scanReq(row interface{ Scan(...any) error }) (reqRow, error) {
 	var r reqRow
 	err := row.Scan(&r.ID, &r.Number, &r.RequesterID, &r.OwnerID, &r.DepartmentID, &r.SiteID, &r.CategoryID, &r.ProjectID, &r.Status, &r.Version,
 		&r.CurrentRev, &r.ApprovedRev, &r.Sensitive, &r.AfterTheFact, &r.SplitFlag, &r.Recurring, &r.SplitOf, &r.RenewalDate, &r.RenewsID,
-		&r.RenewalRequestID, &r.RenewalLeadDays, &r.PolicyVersion, &r.NeededBy, &r.SubmittedAt, &r.ApprovedAt, &r.AfterTheFactReason, &r.RejectionReason)
+		&r.RenewalRequestID, &r.RenewalLeadDays, &r.PolicyVersion, &r.NeededBy, &r.SubmittedAt, &r.ApprovedAt, &r.AfterTheFactReason, &r.RejectionReason, &r.ReplacesID)
 	return r, err
 }
 
@@ -92,18 +93,19 @@ type revRow struct {
 	ApprovalAmountUSD          *int64
 	ApprovalTotalUSD           *int64
 	ApprovalFxAt               *time.Time
+	FxMonth                    *string // the month whose month-end rate is locked; nil for USD and pre-v2 revisions
 }
 
 const revCols = `id::text, request_id::text, rev_no, title, description, vendor, amount_minor, currency, fx_rate::text, amount_usd_minor,
  total_usd_minor, term_months, amount_is_per_month, COALESCE(no_quote_reason,''), COALESCE(quote_attachment_id::text,''), change_reason,
  created_by::text, created_at, content_hash, kind, status, delta_bps, ack_required, COALESCE(ack_by::text,''), ack_at,
- approval_fx_rate::text, approval_amount_usd_minor, approval_total_usd_minor, approval_fx_at`
+ approval_fx_rate::text, approval_amount_usd_minor, approval_total_usd_minor, approval_fx_at, to_char(fx_month,'YYYY-MM')`
 
 func scanRev(row interface{ Scan(...any) error }) (revRow, error) {
 	var r revRow
 	err := row.Scan(&r.ID, &r.RequestID, &r.RevNo, &r.Title, &r.Description, &r.Vendor, &r.AmountMinor, &r.Currency, &r.FxRate, &r.AmountUSD,
 		&r.TotalUSD, &r.Term, &r.PerMonth, &r.NoQuoteReason, &r.QuoteID, &r.ChangeReason, &r.CreatedBy, &r.CreatedAt, &r.Hash, &r.Kind, &r.Status,
-		&r.DeltaBps, &r.AckRequired, &r.AckBy, &r.AckAt, &r.ApprovalFxRate, &r.ApprovalAmountUSD, &r.ApprovalTotalUSD, &r.ApprovalFxAt)
+		&r.DeltaBps, &r.AckRequired, &r.AckBy, &r.AckAt, &r.ApprovalFxRate, &r.ApprovalAmountUSD, &r.ApprovalTotalUSD, &r.ApprovalFxAt, &r.FxMonth)
 	return r, err
 }
 
@@ -226,20 +228,25 @@ func (a *App) policyVersion(ctx context.Context, v int) (policyRow, error) {
 	return p, err
 }
 
-// fxRate is the latest rate on or before the day. USD is always 1.
-func (a *App) fxRate(ctx context.Context, currency string, at time.Time) (money.Rate, error) {
+// monthEnd is the SQL test that a rate is a month-end rate. Other rows (from before month-end rates) are history.
+const monthEnd = `as_of = (date_trunc('month', as_of) + interval '1 month - 1 day')::date`
+
+// fxRate is the latest published month-end rate on or before the day, and the month it belongs to. USD is always 1.
+func (a *App) fxRate(ctx context.Context, currency string, at time.Time) (money.Rate, *time.Time, error) {
 	if currency == "USD" {
-		return money.MustRate("1"), nil
+		return money.MustRate("1"), nil, nil
 	}
 	var s string
-	err := a.Q(ctx).QueryRow(ctx, `SELECT usd_per_unit::text FROM fx_rates WHERE currency=$1 AND as_of <= $2::date ORDER BY as_of DESC LIMIT 1`, currency, at).Scan(&s)
+	var asOf time.Time
+	err := a.Q(ctx).QueryRow(ctx, `SELECT usd_per_unit::text, as_of FROM fx_rates WHERE currency=$1 AND as_of <= $2::date AND `+monthEnd+` ORDER BY as_of DESC LIMIT 1`, currency, at).Scan(&s, &asOf)
 	if isNoRows(err) {
-		return money.Rate{}, Unprocessable("no_fx_rate", "No exchange rate is on file for "+currency)
+		return money.Rate{}, nil, Unprocessable("no_fx_rate", "Finance has not published a month-end rate for "+currency)
 	}
 	if err != nil {
-		return money.Rate{}, err
+		return money.Rate{}, nil, err
 	}
-	return money.ParseRate(s)
+	r, err := money.ParseRate(s)
+	return r, &asOf, err
 }
 
 func trimmed(s string) string { return strings.TrimSpace(s) }

@@ -52,6 +52,9 @@ func TestSeedBuildsOrvane(t *testing.T) {
 	require.NoError(t, pool.QueryRow(ctx, `SELECT count(*) FROM requests`).Scan(&reqs))
 	require.GreaterOrEqual(t, people, 110)
 	require.GreaterOrEqual(t, reqs, 55)
+	var replacing int
+	require.NoError(t, pool.QueryRow(ctx, `SELECT count(*) FROM requests WHERE replaces_request_id IS NOT NULL`).Scan(&replacing))
+	require.Positive(t, replacing, "a higher figure raised as a linked request")
 	rows, err := pool.Query(ctx, `SELECT status, count(*) FROM requests GROUP BY 1`)
 	require.NoError(t, err)
 	got := map[string]int{}
@@ -62,7 +65,7 @@ func TestSeedBuildsOrvane(t *testing.T) {
 		got[s] = n
 	}
 	rows.Close()
-	for _, s := range []string{"draft", "submitted", "in_review", "changes_requested", "approved", "revision_pending", "invoiced", "paid", "closed", "rejected", "withdrawn", "cancelled"} {
+	for _, s := range []string{"draft", "submitted", "in_review", "changes_requested", "approved", "invoiced", "paid", "closed", "rejected", "withdrawn", "cancelled"} {
 		require.Positive(t, got[s], "no %s request in the seed: %v", s, got)
 	}
 	v, err := core.VerifyAudit(ctx)

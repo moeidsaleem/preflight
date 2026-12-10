@@ -26,9 +26,6 @@ type PaymentInput struct {
 	AttachmentID *string     `json:"invoice_attachment_id"`
 	PaidAmount   money.Money `json:"paid_amount"`
 	PaidAt       *time.Time  `json:"paid_at"`
-	// AcknowledgeVariance with a reason lets Finance pay more than the approved total plus the policy tolerance.
-	AcknowledgeVariance bool   `json:"acknowledge_variance"`
-	VarianceReason      string `json:"variance_reason"`
 }
 
 func (a *App) requireFinance(actor User) error {
@@ -125,6 +122,12 @@ func (a *App) MarkPaid(ctx context.Context, actor User, id string, ifMatch int, 
 		if err := a.checkVersion(r, ifMatch); err != nil {
 			return err
 		}
+		var pending string
+		if err := tx.QueryRow(ctx, `SELECT number FROM requests WHERE replaces_request_id=$1 AND status IN ('submitted','in_review','changes_requested') LIMIT 1`, r.ID).Scan(&pending); err == nil {
+			return Conflict("replacement_pending", pending+" would replace this request and is waiting for approval. Pay after it is decided.")
+		} else if !isNoRows(err) {
+			return err
+		}
 		if r.Status == string(workflow.Approved) { // the invoice and the payment arrive together
 			amt := in.PaidAmount
 			if err := a.recordInvoiceTx(ctx, tx, actor, r, InvoiceInput{InvoiceRef: in.InvoiceRef, Amount: &amt, AttachmentID: in.AttachmentID}); err != nil {
@@ -148,7 +151,7 @@ func (a *App) MarkPaid(ctx context.Context, actor User, id string, ifMatch int, 
 		if in.PaidAmount.Currency == appr.Currency {
 			rate, err = money.ParseRate(appr.FxRate)
 		} else {
-			rate, err = a.fxRate(ctx, in.PaidAmount.Currency, paidAt)
+			rate, _, err = a.fxRate(ctx, in.PaidAmount.Currency, paidAt)
 		}
 		if err != nil {
 			return err
@@ -157,19 +160,17 @@ func (a *App) MarkPaid(ctx context.Context, actor User, id string, ifMatch int, 
 		if err != nil {
 			return err
 		}
-		tol := int64(a.policyForRequest(ctx, r).RevisionTolerancePct)
-		over := usd.Amount*100 > appr.TotalUSD*(100+tol)
+		// Nothing above the approved amount is paid. A higher figure is a new request linked to this one.
+		over := usd.Amount > appr.TotalUSD
 		if in.PaidAmount.Currency == appr.Currency {
 			total := appr.AmountMinor
 			if appr.PerMonth && appr.Term > 1 {
 				total *= int64(appr.Term)
 			}
-			over = in.PaidAmount.Amount*100 > total*(100+tol)
+			over = in.PaidAmount.Amount > total
 		}
 		if over {
-			if !in.AcknowledgeVariance || len(trimmed(in.VarianceReason)) < 3 {
-				return Unprocessable("paid_exceeds_approved", fmt.Sprintf("This is more than %d%% above the approved amount. Raise a revision for the new figure, or acknowledge the variance and say why.", tol))
-			}
+			return Unprocessable("paid_exceeds_approved", "This is more than was approved. The requester raises a new request, linked to this one, for the higher amount.")
 		}
 		if _, err := tx.Exec(ctx, `UPDATE payments SET invoice_ref=$2, paid_amount_minor=$3, paid_currency=$4, paid_usd_minor=$5, paid_at=$6, recorded_by=$7,
   invoice_attachment_id=COALESCE(NULLIF($8,'')::uuid, invoice_attachment_id)
@@ -192,8 +193,7 @@ WHERE id=(SELECT id FROM payments WHERE request_id=$1 AND paid_at IS NULL ORDER 
 		if err := a.Audit(ctx, tx, AuditInput{ActorID: actor.ID, ActorRole: primaryRole(actor), Action: "payment.recorded", EntityType: "request", EntityID: r.ID, RequestID: r.ID,
 			Summary: fmt.Sprintf("%s recorded payment of %s on %s (invoice %s)", actor.Name, money.Format(in.PaidAmount), r.Number, trimmed(in.InvoiceRef)),
 			Data: map[string]any{"invoice_ref": trimmed(in.InvoiceRef), "paid_amount_minor": in.PaidAmount.Amount, "paid_currency": in.PaidAmount.Currency, "paid_usd_minor": usd.Amount,
-				"approved_amount_minor": approvedTotal, "approved_currency": appr.Currency, "differs_from_approved": differs,
-				"variance_acknowledged": over && in.AcknowledgeVariance, "variance_reason": trimmed(in.VarianceReason)}}); err != nil {
+				"approved_amount_minor": approvedTotal, "approved_currency": appr.Currency, "differs_from_approved": differs}}); err != nil {
 			return err
 		}
 		return a.emit(ctx, tx, cloudevent.PaymentRecorded, r.ID, cloudevent.PaymentPayload{RequestRef: a.requestRef(r, appr, actor.ID, "", pv), InvoiceRef: trimmed(in.InvoiceRef), PaidUSDMinor: usd.Amount})
@@ -256,11 +256,6 @@ func (a *App) Cancel(ctx context.Context, actor User, id string, ifMatch int, re
 		if _, err := tx.Exec(ctx, `UPDATE approval_steps SET status='superseded' WHERE request_id=$1 AND status IN ('waiting','pending')`, r.ID); err != nil {
 			return err
 		}
-		if r.Status == string(workflow.RevisionPending) {
-			if _, err := tx.Exec(ctx, `UPDATE request_revisions SET status='withdrawn' WHERE id=$1`, r.CurrentRev); err != nil {
-				return err
-			}
-		}
 		if _, err := tx.Exec(ctx, `UPDATE requests SET status=$2, cancelled_reason=$3, current_revision_id=COALESCE(approved_revision_id, current_revision_id), version=version+1, updated_at=$4 WHERE id=$1`,
 			r.ID, string(res.To), trimmed(reason), a.Clock.Now()); err != nil {
 			return err
@@ -282,11 +277,10 @@ func (a *App) Cancel(ctx context.Context, actor User, id string, ifMatch int, re
 }
 
 type FinanceQueue struct {
-	Counts      map[string]int   `json:"counts"`
-	TotalsUSD   map[string]int64 `json:"totals_usd_minor"`
-	Ageing      []AgeBucket      `json:"ageing"`
-	Rows        []RequestSummary `json:"rows"`
-	PendingAcks []RequestSummary `json:"pending_acknowledgements"`
+	Counts    map[string]int   `json:"counts"`
+	TotalsUSD map[string]int64 `json:"totals_usd_minor"`
+	Ageing    []AgeBucket      `json:"ageing"`
+	Rows      []RequestSummary `json:"rows"`
 }
 
 type AgeBucket struct {
@@ -301,7 +295,7 @@ func (a *App) FinanceQueue(ctx context.Context, viewer User, stage string) (Fina
 		return FinanceQueue{}, Forbidden("This view is for Finance, the COO, administrators and auditors")
 	}
 	vis := visibleSQL(viewerOf(viewer))
-	q := FinanceQueue{Counts: map[string]int{}, TotalsUSD: map[string]int64{}, Ageing: []AgeBucket{}, Rows: []RequestSummary{}, PendingAcks: []RequestSummary{}}
+	q := FinanceQueue{Counts: map[string]int{}, TotalsUSD: map[string]int64{}, Ageing: []AgeBucket{}, Rows: []RequestSummary{}}
 	rows, err := a.Q(ctx).Query(ctx, `
 SELECT CASE WHEN f.status IN ('approved','revision_pending') THEN 'approved' WHEN f.status='invoiced' THEN 'invoiced' ELSE 'paid' END AS stage,
        count(*), COALESCE(sum(CASE WHEN f.status IN ('paid','closed') THEN f.paid_usd_minor ELSE f.total_usd_minor END),0)
@@ -361,15 +355,5 @@ FROM (SELECT f.total_usd_minor, GREATEST(0, floor(extract(epoch FROM ($2::timest
 		return q, err
 	}
 	q.Rows = page.Items
-	acks, err := a.ListRequests(ctx, viewer, ListFilter{Statuses: []string{"revision_pending"}, Limit: 50})
-	if err != nil {
-		return q, err
-	}
-	for _, s := range acks.Items {
-		var need bool
-		if err := a.Q(ctx).QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM request_revisions v JOIN requests r ON r.current_revision_id=v.id WHERE r.id=$1 AND v.status='pending_ack')`, s.ID).Scan(&need); err == nil && need {
-			q.PendingAcks = append(q.PendingAcks, s)
-		}
-	}
 	return q, nil
 }

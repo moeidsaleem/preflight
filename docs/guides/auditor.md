@@ -4,7 +4,7 @@ You can see who approved what and when, and prove the log has not been changed.
 
 ## What you can see
 
-The audit log, and the request records. Sensitive requests show who acted and when. You have read-only access.
+The audit log, and the request records. Restricted requests show who acted and when. You have read-only access.
 
 ## Search
 
@@ -22,7 +22,7 @@ Choose **Export CSV**. The file lists each action with its time, actor, on-behal
 
 Every command writes its audit row in the same database transaction as the change. A change cannot commit without its record. Examples:
 
-- submit, approve, reject, withdraw, revise, acknowledge,
+- submit, approve, reject, withdraw, revise, replace,
 - payment recorded, invoice matched,
 - delegation created and ended,
 - policy published, categories replaced, roles changed,

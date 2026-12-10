@@ -92,7 +92,7 @@ func (b *MCPBackend) resolve(ctx context.Context, idOrNumber string) (string, er
 
 func summaryOf(s app.RequestSummary, waiting bool) mcp.RequestSummary {
 	out := mcp.RequestSummary{ID: s.ID, Number: s.Number, Title: s.Title, Status: s.Status, Category: s.Category.Name, Requester: s.Requester.DisplayName,
-		Amount: mcp.Money{AmountMinor: s.Amount.Amount, Currency: s.Amount.Currency}, AmountUSDMinor: s.TotalUSDMinor, Sensitive: s.Sensitive, WaitingOnMe: waiting, Version: s.Version}
+		Amount: mcp.Money{AmountMinor: s.Amount.Amount, Currency: s.Amount.Currency}, AmountUSDMinor: s.TotalUSDMinor, WaitingOnMe: waiting, Version: s.Version}
 	if s.Project != nil {
 		out.ProjectOrTrip = s.Project.Name
 	}

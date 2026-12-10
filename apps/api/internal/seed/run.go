@@ -48,6 +48,11 @@ func Run(ctx context.Context, pool *pgxpool.Pool, cfg config.Config, opt Options
 		return res, err
 	}
 	ids, err := Base(ctx, tx, asOf, opt.Extra)
+	if err == nil { // and every month that has ended since
+		for back := 0; back <= 1 && err == nil; back++ {
+			err = monthEndRates(ctx, tx, now.Format("2006-01-02"), back+1)
+		}
+	}
 	if err != nil {
 		_ = tx.Rollback(ctx)
 		return res, err

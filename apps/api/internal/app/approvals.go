@@ -8,13 +8,11 @@ import (
 	"encoding/hex"
 	"fmt"
 	"net/http"
-	"strings"
 	"time"
 
 	"github.com/jackc/pgx/v5"
 
 	"github.com/moeidsaleem/preflight/apps/api/internal/domain/approval"
-	"github.com/moeidsaleem/preflight/apps/api/internal/domain/delegation"
 	"github.com/moeidsaleem/preflight/apps/api/internal/domain/money"
 	"github.com/moeidsaleem/preflight/apps/api/internal/domain/workflow"
 	"github.com/moeidsaleem/preflight/apps/api/internal/platform/cloudevent"
@@ -110,18 +108,26 @@ func (a *App) prepareDecision(ctx context.Context, actor User, stepID string, if
 	if hash != "" && hash != d.rev.Hash {
 		return d, Stale("stale_revision", "The request changed after you opened it. Look at the new version before deciding.")
 	}
-	ds, err := a.loadDelegationsFor(ctx, actor.ID)
+	snap, err := a.Snapshot(ctx)
 	if err != nil {
 		return d, err
 	}
-	d.dec, err = approval.CanDecideFor(approval.StepRef{ID: d.step.ID, Seq: d.step.Seq, Kind: approval.Kind(d.step.Kind), ApproverID: d.step.ApproverID,
-		Status: approval.StepStatus(d.step.Status), EscalatedToID: d.step.EscalatedTo}, d.r.askers(), actor.ID, ds.ds, delegation.Allowlist(ds.allow), a.Clock.Now())
+	ref := approval.StepRef{ID: d.step.ID, Seq: d.step.Seq, Kind: approval.Kind(d.step.Kind), ApproverID: d.step.ApproverID,
+		Status: approval.StepStatus(d.step.Status), EscalatedToID: d.step.EscalatedTo}
+	facts, err := a.decisionFacts(ctx, actor, ref, d.r, d.rev, snap)
+	if err != nil {
+		return d, err
+	}
+	d.dec, err = approval.CanDecide(ref, facts)
 	switch err {
 	case nil:
 	case approval.ErrSelfApproval:
 		return d, problem(http.StatusForbidden, "self_approval", "Not allowed", "You raised this request, so you cannot approve it.")
 	case approval.ErrNotApprover:
 		return d, problem(http.StatusForbidden, "not_approver", "Not allowed", "This step is not yours to decide.")
+	case approval.ErrPaysDelegate, approval.ErrOwnLine, approval.ErrOverCap:
+		code, why := coverRefusal(err, facts, snap.Users[d.step.ApproverID].Name)
+		return d, problem(http.StatusForbidden, code, "Not delegated", why)
 	case approval.ErrStepNotActive:
 		return d, Conflict("step_not_active", "This step is not waiting for a decision.")
 	default:
@@ -182,6 +188,11 @@ func (a *App) Approve(ctx context.Context, actor User, stepID string, ifMatch in
 		}
 		set := "status=$2, version=version+1, updated_at=$3"
 		if res.To == workflow.Approved {
+			if d.r.ReplacesID != "" {
+				if err := a.replaceOld(ctx, tx, actor, d.r); err != nil {
+					return err
+				}
+			}
 			set += ", approved_at=$3, approved_revision_id=current_revision_id"
 		}
 		if _, err := tx.Exec(ctx, `UPDATE requests SET `+set+` WHERE id=$1`, d.r.ID, string(res.To), now); err != nil {
@@ -258,7 +269,7 @@ func (a *App) promoteRevision(ctx context.Context, tx pgx.Tx, r reqRow, rev revR
 // the amounts that routing and totals use stay at the submission rate. A missing rate never blocks an approval.
 func (a *App) recordApprovalRate(ctx context.Context, tx pgx.Tx, rev revRow) error {
 	now := a.Clock.Now()
-	rate, err := a.fxRate(ctx, rev.Currency, now)
+	rate, _, err := a.fxRate(ctx, rev.Currency, now)
 	if err != nil {
 		rate, err = money.ParseRate(rev.FxRate)
 		if err != nil {
@@ -318,16 +329,9 @@ func (a *App) Reject(ctx context.Context, actor User, stepID string, ifMatch int
 		case res.To == workflow.Rejected:
 			set += ", rejection_reason=$4"
 			args = append(args, reason)
-		case res.To == workflow.Approved: // a revision was refused: the approved amount stands
-			set += ", current_revision_id=approved_revision_id"
 		}
 		if _, err := tx.Exec(ctx, `UPDATE requests SET `+set+` WHERE id=$1`, args...); err != nil {
 			return err
-		}
-		if d.r.Status == string(workflow.RevisionPending) && !in.RequestChanges {
-			if _, err := tx.Exec(ctx, `UPDATE request_revisions SET status='rejected' WHERE id=$1`, d.rev.ID); err != nil {
-				return err
-			}
 		}
 		if in.RequestChanges {
 			if _, err := tx.Exec(ctx, `INSERT INTO comments (id, request_id, author_id, body) VALUES ($1,$2,$3,$4)`, newID(), d.r.ID, actor.ID, "Changes requested: "+reason); err != nil {
@@ -513,6 +517,7 @@ type ApprovalCard struct {
 	OnBehalfOf     *UserRef       `json:"on_behalf_of"`
 	AgeHours       float64        `json:"age_hours"`
 	CanAct         bool           `json:"can_act"`
+	BlockedReason  *string        `json:"blocked_reason"` // why someone covering cannot decide this one
 }
 
 func (a *App) approvalCard(ctx context.Context, actor User, stepID string) (ApprovalCard, error) {
@@ -538,6 +543,9 @@ func (a *App) approvalCard(ctx context.Context, actor User, stepID string) (Appr
 	card.RequiresHold = det.TotalUSDMinor >= pol.HoldToConfirmUSDMinor
 	card.CanAct = det.Permissions.CanApproveStepID != nil && *det.Permissions.CanApproveStepID == stepID
 	card.OnBehalfOf = det.Permissions.ActingFor
+	if !card.CanAct {
+		card.BlockedReason = det.Permissions.CoverBlockedReason
+	}
 	if card.Step.ActivatedAt != nil {
 		card.AgeHours = a.Clock.Now().Sub(*card.Step.ActivatedAt).Hours()
 	}
@@ -560,18 +568,30 @@ func sentence(d RequestDetail) string {
 
 // ListApprovals returns steps waiting for the person (and for those they cover), or what they decided recently.
 func (a *App) ListApprovals(ctx context.Context, actor User, state string) ([]ApprovalCard, error) {
-	var q string
-	args := []any{actor.ID, a.Clock.Now()}
+	var rows pgx.Rows
+	var err error
 	if state == "decided" {
-		q = `SELECT s.id::text FROM approval_steps s WHERE (s.decided_by=$1::uuid OR s.approver_id=$1::uuid) AND s.decided_at IS NOT NULL AND s.status IN ('approved','rejected') ORDER BY s.decided_at DESC LIMIT 30`
+		rows, err = a.Q(ctx).Query(ctx, `SELECT s.id::text FROM approval_steps s WHERE (s.decided_by=$1::uuid OR s.approver_id=$1::uuid) AND s.decided_at IS NOT NULL AND s.status IN ('approved','rejected') ORDER BY s.decided_at DESC LIMIT 30`, actor.ID)
 	} else {
-		q = `SELECT s.id::text FROM approval_steps s JOIN requests r ON r.id=s.request_id AND r.current_revision_id=s.revision_id
- WHERE s.status='pending' AND r.status IN ('submitted','in_review','revision_pending') AND (s.approver_id=$1::uuid OR s.escalated_to=$1::uuid
-   OR EXISTS (SELECT 1 FROM delegations d JOIN delegation_allowed al ON al.delegator_id=d.delegator_id AND al.delegate_id=d.delegate_id
-        WHERE d.delegator_id=s.approver_id AND d.delegate_id=$1::uuid AND d.revoked_at IS NULL AND d.starts_at<=$2::timestamptz AND d.ends_at>$2::timestamptz))
- ORDER BY s.activated_at ASC NULLS LAST`
+		snap, serr := a.Snapshot(ctx)
+		if serr != nil {
+			return nil, serr
+		}
+		pol, perr := a.currentPolicy(ctx)
+		if perr != nil {
+			return nil, perr
+		}
+		hof, _ := headOfFinance(snap)
+		// $3 and $4: the Head of Finance also sees what is above the cap while the COO has cover running.
+		rows, err = a.Q(ctx).Query(ctx, `SELECT s.id::text FROM approval_steps s
+ JOIN requests r ON r.id=s.request_id AND r.current_revision_id=s.revision_id
+ JOIN request_revisions v ON v.id=s.revision_id
+ WHERE s.status='pending' AND r.status IN ('submitted','in_review') AND (s.approver_id=$1::uuid OR s.escalated_to=$1::uuid
+   OR EXISTS (SELECT 1 FROM delegations d WHERE d.delegator_id=s.approver_id AND d.delegate_id=$1::uuid AND d.revoked_at IS NULL AND d.starts_at<=$2::timestamptz AND d.ends_at>$2::timestamptz)
+   OR ($3 AND v.total_usd_minor > $4 AND EXISTS (SELECT 1 FROM delegations d JOIN users u ON u.id=d.delegator_id
+        WHERE d.delegator_id=s.approver_id AND 'coo'=ANY(u.roles) AND d.revoked_at IS NULL AND d.starts_at<=$2::timestamptz AND d.ends_at>$2::timestamptz)))
+ ORDER BY s.activated_at ASC NULLS LAST`, actor.ID, a.Clock.Now(), hof.ID == actor.ID, pol.Config.DelegateCapUSDMinor)
 	}
-	rows, err := a.Q(ctx).Query(ctx, q, args[:argCount(state)]...)
 	if err != nil {
 		return nil, err
 	}
@@ -599,16 +619,7 @@ func (a *App) ListApprovals(ctx context.Context, actor User, state string) ([]Ap
 	return out, nil
 }
 
-func argCount(state string) int {
-	if state == "decided" {
-		return 1
-	}
-	return 2
-}
-
 // GetApprovalCard is one card by step id, for the confirm screen.
 func (a *App) GetApprovalCard(ctx context.Context, actor User, stepID string) (ApprovalCard, error) {
 	return a.approvalCard(ctx, actor, stepID)
 }
-
-var _ = strings.TrimSpace

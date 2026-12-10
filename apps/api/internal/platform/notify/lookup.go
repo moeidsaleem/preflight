@@ -96,6 +96,33 @@ func (l lookup) activeDelegates(ctx context.Context, delegatorID string, at time
 	return out, rows.Err()
 }
 
+// coverFor is who else is asked while the approver is away: their delegate, or, above the cover limit on a COO step,
+// the Head of Finance.
+func (l lookup) coverFor(ctx context.Context, approverID, requestID string, at time.Time) ([]string, error) {
+	cover, err := l.activeDelegates(ctx, approverID, at)
+	if err != nil || len(cover) == 0 {
+		return cover, err
+	}
+	var over, coo bool
+	if err := l.pool.QueryRow(ctx, `
+SELECT COALESCE(v.total_usd_minor > (SELECT (config->>'delegate_cap_usd_minor')::bigint FROM policies ORDER BY version DESC LIMIT 1), false),
+       'coo' = ANY(u.roles)
+FROM requests r JOIN request_revisions v ON v.id = r.current_revision_id, users u WHERE r.id = $1 AND u.id = $2`, requestID, approverID).Scan(&over, &coo); err != nil {
+		return nil, err
+	}
+	if !over {
+		return cover, nil
+	}
+	if !coo {
+		return nil, nil
+	}
+	var hof string
+	if err := l.pool.QueryRow(ctx, `SELECT id::text FROM users WHERE active AND 'finance' = ANY(roles) AND 'dept_head' = ANY(roles) ORDER BY email LIMIT 1`).Scan(&hof); err != nil {
+		return nil, nil
+	}
+	return []string{hof}, nil
+}
+
 func (l lookup) request(ctx context.Context, id string) (ReqInfo, error) {
 	var r ReqInfo
 	err := l.pool.QueryRow(ctx, `

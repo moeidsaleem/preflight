@@ -5,15 +5,15 @@ import { loadEnv, cat, localMinor, uniq, stepsByKind, rememberHandles, approveAl
 
 // Points 2, 4, 5, 6, 7, 8: raising, routing (manager, IT, COO), no double approval, self-approval, reasons.
 let env: Env;
-let leila: Api, nadia: Api, daniel: Api, priya: Api, tom: Api;
+let leila: Api, nadia: Api, priya: Api;
 
 test.beforeAll(async () => {
-  [leila, nadia, daniel, priya, tom] = await Promise.all(["leila.haddad", "nadia.frost", "daniel.reyes", "priya.nair", "tom.becker"].map((h) => Api.as(h)));
+  [leila, nadia, priya] = await Promise.all(["leila.haddad", "nadia.frost", "priya.nair"].map((h) => Api.as(h)));
   rememberHandles(await nadia.users());
   env = await loadEnv(leila);
 });
 
-test.describe.serial("IT request over the COO threshold from a CDF site", () => {
+test.describe.serial("Nadia 6: an IT request goes to the line manager, then the COO", () => {
   let id = "";
   let detail: Json;
 
@@ -35,15 +35,14 @@ test.describe.serial("IT request over the COO threshold from a CDF site", () => 
     expect(detail.policy_version).toBeGreaterThanOrEqual(1);
   });
 
-  test("4. Route is manager, IT (any amount), then COO; rail fills step by step", async () => {
-    const kinds = (detail.steps as Json[]).filter((s) => !s.superseded).map((s) => s.kind);
-    expect(kinds).toEqual(expect.arrayContaining(["line_manager", "it", "coo"]));
-    expect(kinds.indexOf("line_manager")).toBeLessThan(kinds.indexOf("it"));
-    expect(kinds.indexOf("it")).toBeLessThan(kinds.indexOf("coo"));
-    expect(detail.steps.find((s: Json) => s.status === "pending").kind).toBe("line_manager");
+  test("4. Route is manager then COO, asked once; the month-end rate is named", async () => {
+    const live = (detail.steps as Json[]).filter((s) => !s.superseded && s.status !== "skipped");
+    expect(live.map((s) => s.kind)).toEqual(["line_manager", "it"]);
+    expect(live[1].approver.display_name).toBe("Nadia Frost");
+    expect(detail.revision.fx_month, "the screen can say which month-end rate is locked").toMatch(/^\d{4}-\d{2}$/);
 
     const seen: string[] = [];
-    for (let i = 0; i < 3; i++) {
+    for (let i = 0; i < 2; i++) {
       const d = await leila.detail(id);
       const pending = d.steps.find((s: Json) => s.status === "pending");
       seen.push(pending.kind);
@@ -53,12 +52,12 @@ test.describe.serial("IT request over the COO threshold from a CDF site", () => 
       const after = await leila.detail(id);
       expect(after.steps.find((s: Json) => s.id === pending.id).status).toBe("approved");
     }
-    expect(seen).toEqual(["line_manager", "it", "coo"]);
+    expect(seen).toEqual(["line_manager", "it"]);
     expect((await leila.detail(id)).status).toBe("approved");
   });
 
   test("approving again does nothing (step already decided)", async () => {
-    const r = await nadia.post(`/approvals/${stepsByKind(await leila.detail(id)).coo.id}/approve`, { confirm_hold: true }, { ifMatch: (await leila.detail(id)).version });
+    const r = await nadia.post(`/approvals/${stepsByKind(await leila.detail(id)).it.id}/approve`, { confirm_hold: true }, { ifMatch: (await leila.detail(id)).version });
     expect([409, 412, 422, 403]).toContain(r.status);
   });
 });

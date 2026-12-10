@@ -4,10 +4,13 @@ package seed
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"strings"
 
 	"github.com/jackc/pgx/v5"
+
+	"github.com/moeidsaleem/preflight/apps/api/internal/domain/policy"
 )
 
 type Site struct {
@@ -74,7 +77,7 @@ var Named = []Person{
 	{"Nadia", "Frost", "Chief Operating Officer", "EXEC", "DXB", "", r("coo", "manager", "dept_head")},
 	{"Omar", "Haddad", "Chief of Staff", "EXEC", "DXB", "nadia.frost", r("manager")},
 	{"Tom", "Becker", "Head of Finance", "FIN", "DXB", "nadia.frost", r("finance", "dept_head", "manager")},
-	{"Daniel", "Reyes", "Technology Lead", "TECH", "DXB", "nadia.frost", r("it_approver", "dept_head", "manager")},
+	{"Daniel", "Reyes", "Technology Lead", "TECH", "DXB", "nadia.frost", r("dept_head", "manager")},
 	{"Priya", "Nair", "Director of Operations", "OPS", "DXB", "nadia.frost", r("manager", "dept_head")},
 	{"Fatima", "Al Zaabi", "Head of People", "PPL", "DXB", "nadia.frost", r("manager", "dept_head")},
 	{"Joseph", "Mwangi", "Country Lead, Kenya", "TRD", "NBO", "nadia.frost", r("manager", "dept_head")},
@@ -132,7 +135,7 @@ func generated(n int) []Person {
 	return out
 }
 
-// Base writes reference data, people, policy v1, FX rates and the delegation allowlist. Idempotent only on an empty database.
+// Base writes reference data, people, policy v1 and month-end FX rates. Idempotent only on an empty database.
 func Base(ctx context.Context, tx pgx.Tx, asOf string, extra int) (map[string]string, error) {
 	ids := map[string]string{}
 	siteID := map[string]string{}
@@ -184,23 +187,16 @@ func Base(ctx context.Context, tx pgx.Tx, asOf string, extra int) (map[string]st
 			return nil, err
 		}
 	}
-	for cur, rate := range FX {
-		if cur == "USD" {
-			continue
-		}
-		if _, err := tx.Exec(ctx, `INSERT INTO fx_rates (currency, usd_per_unit, as_of) VALUES ($1,$2::numeric,$3::date)`, cur, rate, asOf); err != nil {
-			return nil, err
-		}
-	}
-	if _, err := tx.Exec(ctx, `INSERT INTO policies (version, effective_from, note, config) VALUES (1, $1::date - 90, 'Draft authority matrix as read out on the call: COO from 5,000 USD, travel from 10,000 USD', $2::jsonb)`,
-		asOf, `{"coo_threshold_usd_minor":500000,"travel_threshold_usd_minor":1000000,"revision_tolerance_pct":10,"split_window_days":30,"reminder_hours":24,"escalation_hours":48,"hold_to_confirm_usd_minor":500000,"quote_required":true}`); err != nil {
+	if err := monthEndRates(ctx, tx, asOf, 1); err != nil {
 		return nil, err
 	}
-	allowed := [][2]string{{"nadia.frost", "omar.haddad"}, {"nadia.frost", "priya.nair"}, {"tom.becker", "sofia.marin"}, {"daniel.reyes", "mei.tanaka"}, {"priya.nair", "emmanuel.kabila"}, {"joseph.mwangi", "hassan.idris"}}
-	for _, p := range allowed {
-		if _, err := tx.Exec(ctx, `INSERT INTO delegation_allowed (delegator_id, delegate_id) VALUES ($1,$2)`, ids[p[0]], ids[p[1]]); err != nil {
-			return nil, err
-		}
+	cfg, err := json.Marshal(policy.Defaults())
+	if err != nil {
+		return nil, err
+	}
+	if _, err := tx.Exec(ctx, `INSERT INTO policies (version, effective_from, note, config) VALUES (1, $1::date - 90, 'COO from 5,000 USD, travel from 2,000 USD, cover limit 25,000 USD (authority matrix still a draft)', $2::jsonb)`,
+		asOf, string(cfg)); err != nil {
+		return nil, err
 	}
 	type proj struct {
 		kind, code, name, owner, dept, site string
@@ -222,4 +218,18 @@ func Base(ctx context.Context, tx pgx.Tx, asOf string, extra int) (map[string]st
 		}
 	}
 	return ids, nil
+}
+
+// monthEndRates publishes the demo rates for the month `back` months before the day's month.
+func monthEndRates(ctx context.Context, tx pgx.Tx, day string, back int) error {
+	for cur, rate := range FX {
+		if cur == "USD" {
+			continue
+		}
+		if _, err := tx.Exec(ctx, `INSERT INTO fx_rates (currency, usd_per_unit, as_of) VALUES ($1,$2::numeric,(date_trunc('month', $3::date) - make_interval(months => $4 - 1) - interval '1 day')::date) ON CONFLICT DO NOTHING`,
+			cur, rate, day, back); err != nil {
+			return err
+		}
+	}
+	return nil
 }

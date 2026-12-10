@@ -72,7 +72,7 @@ func TestContractAgainstTheSeededOrg(t *testing.T) {
 	for _, p := range []string{"/me", "/users?q=nad", "/sites", "/fx-rates", "/categories", "/projects", "/projects?kind=trip", "/requests?limit=5", "/requests?scope=mine", "/requests?scope=team",
 		"/requests?scope=department", "/requests?scope=waiting_for_me", "/requests?status=approved,paid", "/approvals", "/approvals?state=decided", "/delegations", "/delegations/candidates",
 		"/finance/queue", "/finance/queue?stage=unpaid", "/dashboard/summary", "/dashboard/summary?group_by=project", "/dashboard/summary?group_by=trip", "/dashboard/summary?group_by=category",
-		"/dashboard/summary?group_by=site", "/dashboard/brief", "/dashboard/map", "/audit?limit=5", "/audit/verify", "/admin/policies", "/admin/delegation-allowed"} {
+		"/dashboard/summary?group_by=site", "/dashboard/brief", "/dashboard/map", "/audit?limit=5", "/audit/verify", "/admin/policies"} {
 		for _, who := range []string{"nadia.frost", "tom.becker", "karim.saleh", "lucas.mbeki", "priya.nair", "elena.petrova"} {
 			get(who, "/api/v1"+p)
 		}
@@ -124,14 +124,21 @@ func TestContractAgainstTheSeededOrg(t *testing.T) {
 	require.Equal(t, 200, wd.Status, string(wd.Raw))
 	cl := e.do("lucas.mbeki", "POST", "/api/v1/requests/"+id+"/clone", nil, nil)
 	require.Equal(t, 201, cl.Status, string(cl.Raw))
+	// a higher figure on something approved: the linked new request
+	var approved, owner string
+	require.NoError(t, e.srv.Pool.QueryRow(context.Background(), `SELECT r.id::text, split_part(u.email,'@',1) FROM requests r JOIN users u ON u.id=r.requester_id
+WHERE r.status='approved' AND r.owner_id=r.requester_id AND NOT EXISTS (SELECT 1 FROM requests n WHERE n.replaces_request_id=r.id) LIMIT 1`).Scan(&approved, &owner))
+	fu := e.do(owner, "POST", "/api/v1/requests/"+approved+"/follow-up", nil, nil)
+	require.Equal(t, 201, fu.Status, string(fu.Raw))
+	require.NotNil(t, fu.JSON(t)["replaces"])
 	// delegation, policy, categories, fx
 	now := e.clk.Now()
-	dr := e.do("nadia.frost", "POST", "/api/v1/delegations", map[string]any{"delegate_id": e.ids["omar.haddad"], "starts_at": now.Add(48 * time.Hour).Format(time.RFC3339), "ends_at": now.Add(96 * time.Hour).Format(time.RFC3339), "reason": "Leave"}, nil)
+	dr := e.do("nadia.frost", "POST", "/api/v1/delegations", map[string]any{"delegate_id": e.ids["omar.haddad"], "starts_at": now.Add(240 * time.Hour).Format(time.RFC3339), "ends_at": now.Add(288 * time.Hour).Format(time.RFC3339), "reason": "Leave"}, nil)
 	require.Equal(t, 201, dr.Status, string(dr.Raw))
 	require.Equal(t, 204, e.do("nadia.frost", "DELETE", "/api/v1/delegations/"+dr.JSON(t)["id"].(string), nil, nil).Status)
-	pol := e.do("karim.saleh", "POST", "/api/v1/admin/policies", map[string]any{"note": "Raise the COO threshold", "config": map[string]any{"coo_threshold_usd_minor": 750000, "travel_threshold_usd_minor": 1000000, "revision_tolerance_pct": 10}}, nil)
+	pol := e.do("karim.saleh", "POST", "/api/v1/admin/policies", map[string]any{"note": "Raise the COO threshold", "config": map[string]any{"coo_threshold_usd_minor": 750000, "travel_threshold_usd_minor": 300000, "delegate_cap_usd_minor": 2500000}}, nil)
 	require.Equal(t, 201, pol.Status, string(pol.Raw))
-	require.Equal(t, 200, e.do("tom.becker", "PUT", "/api/v1/fx-rates", map[string]any{"currency": "KES", "usd_per_unit": "0.0078", "as_of": now.Format("2006-01-02")}, nil).Status)
+	require.Equal(t, 200, e.do("tom.becker", "PUT", "/api/v1/fx-rates", map[string]any{"currency": "KES", "usd_per_unit": "0.0078", "month": now.AddDate(0, 0, -now.Day()).Format("2006-01")}, nil).Status)
 	// invoice upload with the mock reader
 	inv := e.upload("tom.becker", "/api/v1/finance/invoices", "", "inv.pdf", []byte("%PDF-1.4\ninvoice INV-1 Fieldstone Geotechnical USD 12000\n%%EOF\n"))
 	require.Equal(t, 201, inv.Status, string(inv.Raw))

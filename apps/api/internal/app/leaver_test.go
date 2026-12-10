@@ -151,7 +151,6 @@ func TestLeaver_NobodyCoversForTheOwnerEither(t *testing.T) {
 	// an old assignment that still names the owner, with a deputy covering the owner
 	_, err := w.pool.Exec(w.ctx, `UPDATE approval_steps SET approver_id=$2 WHERE id=$1`, w.pending(mustDetail(t, w, "emmanuel.kabila", d.ID)).ID, w.ids["emmanuel.kabila"])
 	require.NoError(t, err)
-	require.NoError(t, w.app.ReplaceDelegationAllowed(w.ctx, w.user("karim.saleh"), []app.AllowedPair{{DelegatorID: w.ids["emmanuel.kabila"], DelegateID: w.ids["omar.haddad"]}}))
 	_, err = w.app.CreateDelegation(w.ctx, w.user("emmanuel.kabila"), app.DelegationInput{DelegateID: w.ids["omar.haddad"], StartsAt: start.Add(-1), EndsAt: start.Add(48 * 3600 * 1e9), Reason: "away"})
 	require.NoError(t, err)
 	cur := mustDetail(t, w, "omar.haddad", d.ID)

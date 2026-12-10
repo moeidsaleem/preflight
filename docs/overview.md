@@ -16,7 +16,7 @@ The call was seven minutes long. The transcript is the only specification. Prefl
 - The line manager approves. The COO approves large amounts. IT approves every IT item, whatever the size.
 - If the same person would approve twice, one approval covers both.
 - Managers are told by email and by a Teams message, and they cannot say they did not see it.
-- The approved amount is locked. A changed quote creates a revision with a side-by-side diff. Small increases need a Finance acknowledgement. Large increases are approved again.
+- The approved amount is locked. A lower figure is recorded; a higher one is a new request linked to the old one.
 - Finance sees approved, invoiced, paid and unpaid, and records payment against an invoice reference.
 - Every action goes into an append-only audit log with a hash chain. Auditors can verify it and export it.
 - It works on a phone, and signs in with the company login, so nobody gets a new password.
@@ -27,9 +27,9 @@ The call was seven minutes long. The transcript is the only specification. Prefl
 |---|---|
 | Requester | Raises requests, attaches quotes, tracks them, revises them. |
 | Line manager | Approves the requests of their team. |
-| IT approver | Reviews every IT request. |
+| Line manager | First approval on every request, IT included. |
 | COO | Approves large requests. Names a delegate when away. |
-| Finance | Acknowledges small revisions, matches invoices, records payment. |
+| Finance | Publishes month-end rates, matches invoices, records payment. |
 | Admin | Edits policy thresholds, categories, projects and users. Watches SCIM and dead letters. |
 | Auditor | Searches the audit log, verifies the chain, exports CSV. |
 

@@ -400,7 +400,6 @@
       },
       "realmRoles": [
         "requester",
-        "it_approver",
         "dept_head",
         "manager"
       ],

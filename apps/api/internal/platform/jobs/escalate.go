@@ -259,7 +259,10 @@ func (e *Escalator) active(ctx context.Context, tx pgx.Tx, id string) bool {
 
 // pickManagerOrDelegate: the approver's active delegate first, else their manager; falls back to the COO.
 func (e *Escalator) pickManagerOrDelegate(ctx context.Context, tx pgx.Tx, s pendingStep, now time.Time) (string, error) {
-	rows, err := tx.Query(ctx, `SELECT delegate_id::text FROM delegations WHERE delegator_id = $1 AND revoked_at IS NULL AND $2 BETWEEN starts_at AND ends_at ORDER BY starts_at`, s.ApproverID, now)
+	rows, err := tx.Query(ctx, `SELECT delegate_id::text FROM delegations WHERE delegator_id = $1 AND revoked_at IS NULL AND $2 BETWEEN starts_at AND ends_at
+  AND NOT EXISTS (SELECT 1 FROM requests r JOIN request_revisions v ON v.id = r.current_revision_id WHERE r.id = $3
+    AND v.total_usd_minor > (SELECT (config->>'delegate_cap_usd_minor')::bigint FROM policies ORDER BY version DESC LIMIT 1))
+ORDER BY starts_at`, s.ApproverID, now, s.RequestID)
 	if err != nil {
 		return "", err
 	}

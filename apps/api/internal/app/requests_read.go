@@ -9,7 +9,6 @@ import (
 	"time"
 
 	"github.com/moeidsaleem/preflight/apps/api/internal/domain/approval"
-	"github.com/moeidsaleem/preflight/apps/api/internal/domain/delegation"
 	"github.com/moeidsaleem/preflight/apps/api/internal/domain/money"
 	"github.com/moeidsaleem/preflight/apps/api/internal/domain/policy"
 	"github.com/moeidsaleem/preflight/apps/api/internal/domain/workflow"
@@ -87,7 +86,7 @@ func (a *App) ListRequests(ctx context.Context, viewer User, f ListFilter) (Requ
 	case "waiting_for_me":
 		where = append(where, `EXISTS (SELECT 1 FROM approval_steps s JOIN requests rr ON rr.id = s.request_id AND rr.current_revision_id = s.revision_id
            WHERE s.request_id = f.id AND s.status = 'pending' AND (s.approver_id = $1::uuid OR s.escalated_to = $1::uuid
-             OR EXISTS (SELECT 1 FROM delegations d JOIN delegation_allowed al ON al.delegator_id = d.delegator_id AND al.delegate_id = d.delegate_id
+             OR EXISTS (SELECT 1 FROM delegations d 
                         WHERE d.delegator_id = s.approver_id AND d.delegate_id = $1::uuid AND d.revoked_at IS NULL AND d.starts_at <= $2::timestamptz AND d.ends_at > $2::timestamptz)))`)
 	}
 	if len(f.Statuses) > 0 {
@@ -331,6 +330,17 @@ func (a *App) loadDetail(ctx context.Context, viewer User, id string) (RequestDe
 			d.RenewalRequest = &ref
 		}
 	}
+	if r.ReplacesID != "" {
+		if ref, ok := a.refVisible(ctx, viewer, r.ReplacesID); ok {
+			d.Replaces = &ref
+		}
+	}
+	var followID string
+	if err := a.Q(ctx).QueryRow(ctx, `SELECT id::text FROM requests WHERE replaces_request_id=$1 AND status NOT IN ('rejected','withdrawn') ORDER BY created_at DESC LIMIT 1`, id).Scan(&followID); err == nil {
+		if ref, ok := a.refVisible(ctx, viewer, followID); ok {
+			d.ReplacedBy = &ref
+		}
+	}
 	if d.Timeline, err = a.requestTimeline(ctx, id, snap); err != nil {
 		return d, err
 	}
@@ -362,7 +372,7 @@ func revisionDTO(rv revRow, snap *Snapshot) Revision {
 	out := Revision{ID: rv.ID, RevNo: rv.RevNo, Title: rv.Title, Description: rv.Description, Vendor: rv.Vendor, Amount: rv.Money(), AmountIsPerMonth: rv.PerMonth,
 		FxRate: rv.FxRate, AmountUSDMinor: rv.AmountUSD, TotalUSDMinor: rv.TotalUSD, TermMonths: rv.Term, ChangeReason: rv.ChangeReason, CreatedBy: rv.CreatedBy,
 		CreatedAt: rv.CreatedAt, ContentHash: rv.Hash, Kind: rv.Kind, Status: rv.Status, AckRequired: rv.AckRequired, AckAt: rv.AckAt,
-		ApprovalFxRate: rv.ApprovalFxRate, ApprovalAmountUSDMinor: rv.ApprovalAmountUSD, ApprovalTotalUSDMinor: rv.ApprovalTotalUSD, ApprovalFxAt: rv.ApprovalFxAt}
+		ApprovalFxRate: rv.ApprovalFxRate, ApprovalAmountUSDMinor: rv.ApprovalAmountUSD, ApprovalTotalUSDMinor: rv.ApprovalTotalUSD, ApprovalFxAt: rv.ApprovalFxAt, FxMonth: rv.FxMonth}
 	if rv.NoQuoteReason != "" {
 		s := rv.NoQuoteReason
 		out.NoQuoteReason = &s
@@ -603,7 +613,7 @@ func (a *App) policyForRequest(ctx context.Context, r reqRow) policy.Config {
 	if p, err := a.currentPolicy(ctx); err == nil {
 		return p.Config
 	}
-	return policy.V1()
+	return policy.Defaults()
 }
 
 func (a *App) permissions(ctx context.Context, viewer User, r reqRow, rev revRow, steps []Step, snap *Snapshot) (Permissions, error) {
@@ -620,10 +630,6 @@ func (a *App) permissions(ctx context.Context, viewer User, r reqRow, rev revRow
 	if !isReq && can(workflow.Edit) {
 		p.WhyNot["can_edit"] = "Only the person who raised this request can edit it"
 	}
-	ds, err := a.loadDelegationsFor(ctx, viewer.ID)
-	if err != nil {
-		return p, err
-	}
 	for _, s := range steps {
 		if s.Status != "pending" || s.Superseded {
 			continue
@@ -632,7 +638,11 @@ func (a *App) permissions(ctx context.Context, viewer User, r reqRow, rev revRow
 		if s.EscalatedTo != nil {
 			ref.EscalatedToID = s.EscalatedTo.ID
 		}
-		dec, err := approval.CanDecideFor(ref, r.askers(), viewer.ID, ds.ds, delegation.Allowlist(ds.allow), a.Clock.Now())
+		facts, err := a.decisionFacts(ctx, viewer, ref, r, rev, snap)
+		if err != nil {
+			return p, err
+		}
+		dec, err := approval.CanDecide(ref, facts)
 		if err == nil {
 			id := s.ID
 			p.CanApproveStepID = &id
@@ -642,12 +652,17 @@ func (a *App) permissions(ctx context.Context, viewer User, r reqRow, rev revRow
 			}
 			break
 		}
+		switch err {
+		case approval.ErrPaysDelegate, approval.ErrOwnLine, approval.ErrOverCap:
+			_, why := coverRefusal(err, facts, s.Approver.DisplayName)
+			p.CoverBlockedReason = &why
+		}
 		if s.Approver.ID == viewer.ID || err == approval.ErrSelfApproval {
 			p.WhyNot["can_approve"] = err.Error()
 		}
 	}
 	notReq := !isReq
-	p.CanAcknowledge = viewer.Has("finance") && notReq && st == workflow.RevisionPending && rev.AckRequired && rev.AckAt == nil
+	p.CanFollowUp = isReq && can(workflow.Replace) && !a.hasOpenFollowUp(ctx, r.ID)
 	p.CanRecordInvoice = viewer.Has("finance") && can(workflow.RecordInvoice)
 	p.CanPay = viewer.Has("finance") && notReq && (st == workflow.Invoiced || st == workflow.Approved)
 	p.CanClose = viewer.Has("finance") && can(workflow.Close)

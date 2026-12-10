@@ -387,15 +387,15 @@ ORDER BY created_at LIMIT 100`, n.Cfg.MaxAttempts, n.now())
 // sensitiveSubjects are the only subjects a sensitive request may use. A subject travels through mail servers, phone
 // lock screens and the admin notifications view, so it carries no request number, title, name or amount.
 var sensitiveSubjects = map[string]string{
-	"approval_requested": "A sensitive request needs your approval",
-	"reminder":           "Reminder: a sensitive request is waiting for you",
-	"escalation":         "A sensitive request has waited too long",
-	"submitted":          "Your sensitive request is submitted",
-	"step_approved":      "A step of your sensitive request is approved",
-	"rejected":           "Your sensitive request was not approved",
-	"changes_requested":  "Changes are requested on your sensitive request",
-	"approved":           "Your sensitive request is approved",
-	"paid":               "Your sensitive request is paid",
+	"approval_requested": "A request needs your approval",
+	"reminder":           "Reminder: a request is waiting for you",
+	"escalation":         "A request has waited too long",
+	"submitted":          "Your request is submitted",
+	"step_approved":      "A step of your request is approved",
+	"rejected":           "Your request was not approved",
+	"changes_requested":  "Changes are requested on your request",
+	"approved":           "Your request is approved",
+	"paid":               "Your request is paid",
 }
 
 // sensitiveEnvelope replaces the subject and preheader of a message about a sensitive request. The body, which only
@@ -403,7 +403,7 @@ var sensitiveSubjects = map[string]string{
 func sensitiveEnvelope(kind string, m Message) Message {
 	subj, ok := sensitiveSubjects[kind]
 	if !ok {
-		subj = "A sensitive request needs your attention"
+		subj = "A request needs your attention"
 	}
 	m.Subject = subj
 	m.Preheader = "Open Preflight to see the details."

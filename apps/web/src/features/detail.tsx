@@ -18,13 +18,13 @@ import { newKey } from '@/lib/idempotency'
 import { useI18n } from '@/lib/i18n'
 import { formatNumber, formatUsd, fromMinor, toMinor } from '@/lib/money'
 import { useShortcuts } from '@/lib/shortcuts'
-import { ago, formatDate, formatDateTime } from '@/lib/time'
+import { ago, formatDate, formatDateTime, formatMonth } from '@/lib/time'
 import { ConsequenceLine, RecommendationLine, RejectSheet, useApproveFlow } from './decision'
 import { ProjectChip } from './parts'
 
 const actionText: Record<string, string> = {
   'request.created': 'created the request', 'request.submitted': 'submitted for approval', 'step.approved': 'approved a step', 'step.rejected': 'rejected', 'revision.created': 'recorded a revision',
-  'revision.acknowledged': 'acknowledged the revision', 'payment.recorded': 'recorded the payment', 'comment.added': 'commented', 'request.withdrawn': 'withdrew the request',
+  'revision.acknowledged': 'acknowledged the revision', 'request.follow_up_started': 'started a new request to replace this one', 'request.replaced': 'replaced this request', 'payment.recorded': 'recorded the payment', 'comment.added': 'commented', 'request.withdrawn': 'withdrew the request',
 }
 
 export default function Detail() {
@@ -46,16 +46,15 @@ function DetailView({ d }: { d: RequestDetail }) {
   const stepId = d.permissions.can_approve_step_id
   const pendingStep = d.steps.find((s) => s.id === stepId)
   const card = useMemo<ApprovalCard | null>(() => (stepId && pendingStep ? { step: pendingStep, request: d, sentence: d.title, consequence: d.consequence, recommendation: d.recommendation ?? { verdict: 'within_policy', checks: [] }, requires_hold: d.total_usd_minor >= (me?.policy.hold_to_confirm_usd_minor ?? 500000), can_act: true } : null), [stepId, pendingStep, d, me])
-  const ack = useAction(async (_: void, key) => api.acknowledge(d.id, { key, version: d.version }), { onSuccess: () => toast({ kind: 'ok', title: 'Revision acknowledged' }), onError: (e) => toast({ kind: 'error', title: 'Could not acknowledge', body: problemText(e) }) })
   const [cancel, setCancel] = useState(false)
   const [edit, setEdit] = useState(false)
   const [invoice, setInvoice] = useState(false)
   const nav = useNavigate()
   useEffect(() => { if (stepId) void api.openApproval(stepId).then((r) => qc.setQueryData(['request', d.id], r)).catch(() => undefined) }, [stepId]) // eslint-disable-line react-hooks/exhaustive-deps
   const clone = useAction(async (_: void, key) => api.clone(d.id, { key }), { onSuccess: (r) => { toast({ kind: 'ok', title: `Draft ${r.number} created from ${d.number}` }); void nav({ to: '/requests/$id', params: { id: r.id } }) }, onError: (e) => toast({ kind: 'error', title: 'Could not copy', body: problemText(e) }) })
+  const followUp = useAction(async (_: void, key) => api.followUp(d.id, { key }), { onSuccess: (r) => { toast({ kind: 'ok', title: `Draft ${r.number} created`, body: `It replaces ${d.number} once approved.` }); void nav({ to: '/requests/$id', params: { id: r.id } }) }, onError: (e) => toast({ kind: 'error', title: 'Could not start it', body: problemText(e) }) })
   const submitDraft = useAction(async (_: void, key) => api.submit(d.id, { key, version: d.version }), { onSuccess: (r) => toast({ kind: 'ok', title: `${r.number} submitted`, body: 'Your approvers have been notified.' }), onError: (e) => toast({ kind: 'error', title: 'Could not submit', body: problemText(e) }) })
   const close = useAction(async (_: void, key) => api.close(d.id, { key, version: d.version }), { onSuccess: () => toast({ kind: 'ok', title: 'Request closed' }), onError: (e) => toast({ kind: 'error', title: 'Could not close', body: problemText(e) }) })
-  const dropRevision = useAction(async (_: void, key) => api.withdrawRevision(d.id, { key, version: d.version }), { onSuccess: () => toast({ kind: 'ok', title: 'Revision withdrawn', body: 'The approved amount stands.' }), onError: (e) => toast({ kind: 'error', title: 'Could not withdraw the revision', body: problemText(e) }) })
   const withdraw = useAction(async (_: void, key) => api.withdraw(d.id, 'Withdrawn by requester', { key, version: d.version }), { onSuccess: () => toast({ title: 'Request withdrawn' }), onError: (e) => toast({ kind: 'error', title: 'Could not withdraw', body: problemText(e) }) })
   useShortcuts({ a: () => card && flow.start(card), r: () => card && setReject(true) }, !!card && !reject)
   const total = d.total_usd_minor
@@ -68,7 +67,6 @@ function DetailView({ d }: { d: RequestDetail }) {
           <span data-testid="request-status" data-status={d.status}><StatusBadge status={d.status} /></span>
           {d.split_flag && <Badge tone="warn" icon={<Flag size={11} />}>Possible split purchase</Badge>}
           {d.after_the_fact && <Badge tone="warn" icon={<ShieldAlert size={11} />}>After the fact</Badge>}
-          {d.sensitive && <Badge tone="neutral">Sensitive</Badge>}
           {d.recurring && <Badge tone="accent">Recurring, renews {d.renewal_date ? formatDate(d.renewal_date, locale) : ''}</Badge>}
         </div>
         <div className="mt-4 flex flex-wrap items-end justify-between gap-6">
@@ -80,8 +78,8 @@ function DetailView({ d }: { d: RequestDetail }) {
           </div>
           <motion.div layoutId={`amt-${d.id}`} layout="position" className="text-end">
             <Amount money={d.amount} usd={total} showUsd size="xl" className="items-end" />
-            <p className="num mt-1 text-[12.5px] text-muted">{d.revision.term_months > 1 ? `Total commitment USD ${formatUsd(total)} over ${d.revision.term_months} months` : `Policy version ${d.policy_version ?? 1}`}{d.revision.term_months > 1 ? ` · policy v${d.policy_version ?? 1}` : ''}</p>
-            {d.revision.fx_rate !== '1' && <p className="num text-[12px] text-muted" data-testid="fx-rates">Rate at submission {d.revision.fx_rate} USD per {d.amount.currency}{approvalRate(d) ? `, at approval ${approvalRate(d)}` : ''}</p>}
+            <p className="num mt-1 text-[12.5px] text-muted">{d.revision.term_months > 1 ? `Total commitment USD ${formatUsd(total)} over ${d.revision.term_months} months` : d.policy_version ? `Policy version ${d.policy_version}` : 'Not submitted yet'}{d.revision.term_months > 1 && d.policy_version ? ` · policy v${d.policy_version}` : ''}</p>
+            {d.amount.currency !== 'USD' && <p className="num text-[12px] text-muted" data-testid="fx-rates">{d.revision.fx_month ? `${formatMonth(d.revision.fx_month, locale)} month-end rate` : 'Rate at submission'} {d.revision.fx_rate} USD per {d.amount.currency}{approvalRate(d) ? `, at approval ${approvalRate(d)}` : ''}</p>}
           </motion.div>
         </div>
       </header>
@@ -107,10 +105,13 @@ function DetailView({ d }: { d: RequestDetail }) {
           </div>
         </div>
       )}
-      {d.permissions.can_acknowledge && (
-        <div className="flex flex-wrap items-center gap-3 border-b border-line bg-warn-wash px-5 py-3 text-warn md:px-8" role="region" aria-label="Finance acknowledgement">
-          <span className="text-[14px]">Revision within tolerance. Finance acknowledges, no new approval.</span>
-          <Button size="sm" className="ms-auto" loading={ack.isPending} onClick={() => ack.run()}>Acknowledge</Button>
+      {d.permissions.cover_blocked_reason && !card && (
+        <div className="border-b border-line bg-warn-wash px-5 py-3 text-[14px] text-warn md:px-8" role="status" data-testid="cover-blocked">{d.permissions.cover_blocked_reason}</div>
+      )}
+      {(d.replaces || d.replaced_by) && (
+        <div className="border-b border-line bg-surface-2 px-5 py-3 text-[14px] md:px-8" data-testid="replacement-link">
+          {d.replaces ? <>Replaces <Link to="/requests/$id" params={{ id: String(d.replaces.id) }} className="num text-accent">{String(d.replaces.number)}</Link> once approved.</> : null}
+          {d.replaced_by ? <>{d.status === 'cancelled' ? 'Replaced by ' : 'A higher figure is being approved as '}<Link to="/requests/$id" params={{ id: String(d.replaced_by.id) }} className="num text-accent">{String(d.replaced_by.number)}</Link>.</> : null}
         </div>
       )}
 
@@ -134,13 +135,13 @@ function DetailView({ d }: { d: RequestDetail }) {
           <ApprovalRail detail={d} />
           <Receipts id={d.id} />
           <div className="mt-6 flex flex-col gap-2 border-t border-line pt-5">
-            {d.permissions.can_revise && <Button variant="secondary" onClick={() => setRevise(true)}>Revise amount or term</Button>}
+            {d.permissions.can_revise && <Button variant="secondary" onClick={() => setRevise(true)}>Record a lower amount</Button>}
+            {d.permissions.can_follow_up && <Button variant="secondary" loading={followUp.isPending} onClick={() => followUp.run()} data-testid="follow-up">Price went up: new request</Button>}
             {d.permissions.can_pay && <Button onClick={() => setPay(true)} data-testid="mark-paid">Mark as paid</Button>}
             {d.permissions.can_edit && <Button variant="secondary" onClick={() => setEdit(true)} data-testid="edit-draft">{d.status === 'changes_requested' ? 'Edit and resubmit' : 'Edit draft'}</Button>}
             {d.permissions.can_submit && <Button loading={submitDraft.isPending} onClick={() => submitDraft.run()} data-testid="submit-draft">Submit for approval</Button>}
             {d.permissions.can_record_invoice && d.status === 'approved' && <Button variant="secondary" onClick={() => setInvoice(true)} data-testid="record-invoice">Record invoice received</Button>}
             {d.permissions.can_close && <Button variant="secondary" loading={close.isPending} onClick={() => close.run()}>Close request</Button>}
-            {d.status === 'revision_pending' && d.requester.id === me?.user.id && <Button variant="secondary" loading={dropRevision.isPending} onClick={() => dropRevision.run()}>Withdraw this revision</Button>}
             {d.permissions.can_cancel && <Button variant="ghost" onClick={() => setCancel(true)} data-testid="cancel-request">Cancel request</Button>}
             {d.permissions.can_withdraw && <Button variant="ghost" loading={withdraw.isPending} onClick={() => withdraw.run()}>Withdraw request</Button>}
             {['rejected', 'withdrawn', 'cancelled', 'paid', 'closed'].includes(d.status) && d.requester.id === me?.user.id && <Button variant="ghost" loading={clone.isPending} onClick={() => clone.run()} data-testid="clone-request">Raise again as a new draft</Button>}
@@ -165,12 +166,12 @@ function Overview({ d, locked }: { d: RequestDetail; locked?: Revision }) {
     ['Category', d.category.name], ['Project or trip', d.project?.name ?? 'None'], ['Supplier', d.vendor || 'Not given'],
     ['Term', `${d.revision.term_months} month${d.revision.term_months === 1 ? '' : 's'}${d.revision.amount_is_per_month ? ', price per month' : ''}`],
     ['Quote', q ? <span className="inline-flex items-center gap-1.5"><Paperclip size={13} />{q.filename}</span> : d.revision.no_quote_reason ? `No quote: ${d.revision.no_quote_reason}` : 'None'],
-    ['Policy version', `v${d.policy_version ?? 1}, recorded at submission`],
+    ['Policy version', d.policy_version ? `v${d.policy_version}, recorded at submission` : 'Set when submitted'],
   ]
   return (
     <div className="space-y-6">
       {d.description && <p className="max-w-2xl text-[15px] text-ink-2">{d.description}</p>}
-      {locked && <p className="rounded-sm border border-line-strong bg-surface-2 px-3 py-2 text-[13px]">Approved amount is locked: <span className="num">{locked.amount.currency} {formatNumber(locked.amount.amount_minor, locked.amount.currency)}</span> (revision {locked.rev_no}). Changes need a recorded revision.</p>}
+      {locked && <p className="rounded-sm border border-line-strong bg-surface-2 px-3 py-2 text-[13px]">Approved amount is locked: <span className="num">{locked.amount.currency} {formatNumber(locked.amount.amount_minor, locked.amount.currency)}</span> (revision {locked.rev_no}). A lower figure can be recorded; anything higher needs a new request.</p>}
       <dl className="max-w-2xl divide-y divide-line border-y border-line">
         {rows.map(([k, v]) => <div key={k} className="grid grid-cols-[9rem_1fr] gap-4 py-2.5 text-[14px]"><dt className="text-muted">{k}</dt><dd>{v}</dd></div>)}
       </dl>
@@ -238,8 +239,8 @@ function Revisions({ d }: { d: RequestDetail }) {
             </select>
           </label>
         ))}
-        {a.rev_no !== b.rev_no && <Badge tone={pct > 10 ? 'bad' : pct > 0 ? 'warn' : 'ok'}><span className="num">{pct >= 0 ? '+' : ''}{pct.toFixed(1)}%</span></Badge>}
-        <span className="text-[13px] text-muted">{pct > 10 ? 'Above tolerance: approval re-runs.' : pct > 0 ? 'Within tolerance: Finance acknowledges.' : pct < 0 ? 'Decrease: recorded.' : ''}</span>
+        {a.rev_no !== b.rev_no && <Badge tone={pct > 0 ? 'warn' : 'ok'}><span className="num">{pct >= 0 ? '+' : ''}{pct.toFixed(1)}%</span></Badge>}
+        <span className="text-[13px] text-muted">{pct < 0 ? 'Decrease: recorded.' : ''}</span>
       </div>
       <div className="grid grid-cols-2 divide-x divide-line overflow-hidden rounded-md border border-line-strong bg-surface rtl:divide-x-reverse" role="table" aria-label="Revision comparison" data-testid="revisions-diff">
         {[a, b].map((r, i) => (
@@ -296,30 +297,29 @@ function Timeline({ d }: { d: RequestDetail }) {
 }
 
 function ReviseDialog({ d, open, onOpenChange, locked }: { d: RequestDetail; open: boolean; onOpenChange: (o: boolean) => void; locked?: Revision }) {
-  const { data: me } = useMe()
   const base = locked ?? d.revision
   const [amount, setAmount] = useState(String(fromMinor(d.amount.amount_minor, d.amount.currency)))
   const [term, setTerm] = useState(String(d.revision.term_months))
   const [reason, setReason] = useState('')
   const minor = toMinor(Number(amount) || 0, d.amount.currency)
   const perMonth = d.revision.amount_is_per_month
-  const rate = Number(d.revision.fx_rate)
-  const newTotal = Math.round((minor / 100) * rate * 100 * (perMonth ? Number(term) : 1))
-  const pct = ((newTotal - base.total_usd_minor) / base.total_usd_minor) * 100
-  const tol = me?.policy.revision_tolerance_pct ?? 10
-  const outcome = pct <= 0 ? 'Decrease. Recorded, no approval needed.' : pct <= tol ? `Increase of ${pct.toFixed(1)}%, within the ${tol}% tolerance. Finance acknowledges, no new approval.` : `Increase of ${pct.toFixed(1)}%, above the ${tol}% tolerance. Approval runs again.`
+  const total = (m: number, months: number) => m * (perMonth ? months : 1)
+  const approved = total(base.amount.amount_minor, base.term_months)
+  const pct = ((total(minor, Number(term) || 0) - approved) / approved) * 100
+  const higher = pct > 0 || Number(term) > base.term_months
+  const outcome = higher ? 'Higher than approved. Close this and raise a new request instead.' : pct < 0 ? 'Decrease. Recorded, no approval needed.' : 'Same amount.'
   const act = useAction(async (_: void, key) => api.revise(d.id, { amount: { amount_minor: minor, currency: d.amount.currency }, amount_is_per_month: perMonth, term_months: Number(term), change_reason: reason.trim() }, { key, version: d.version }), {
-    onSuccess: () => { toast({ kind: 'ok', title: 'Revision recorded' }); onOpenChange(false) }, onError: (e) => toast({ kind: 'error', title: 'Could not revise', body: problemText(e) }),
+    onSuccess: () => { toast({ kind: 'ok', title: 'Lower amount recorded' }); onOpenChange(false) }, onError: (e) => toast({ kind: 'error', title: 'Could not record it', body: problemText(e) }),
   })
   return (
-    <Dialog open={open} onOpenChange={onOpenChange} title="Revise amount or term" description="The approved amount stays locked until the revision is acknowledged or approved." footer={<><Button variant="secondary" onClick={() => onOpenChange(false)}>Cancel</Button><Button loading={act.isPending} disabled={reason.trim().length < 3 || minor <= 0} onClick={() => act.run()}>Record revision</Button></>}>
+    <Dialog open={open} onOpenChange={onOpenChange} title="Record a lower amount" description="Once approved, it is approved. Only a lower figure can be recorded here." footer={<><Button variant="secondary" onClick={() => onOpenChange(false)}>Cancel</Button><Button loading={act.isPending} disabled={higher || reason.trim().length < 3 || minor <= 0} onClick={() => act.run()}>Record</Button></>}>
       <div className="space-y-4">
         <div className="grid grid-cols-2 gap-3">
           <Field label={`Amount (${d.amount.currency}${perMonth ? ' per month' : ''})`} htmlFor="rv-amt"><Input id="rv-amt" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} className="num" /></Field>
-          <Field label="Term (months)" htmlFor="rv-term"><Input id="rv-term" inputMode="numeric" value={term} onChange={(e) => setTerm(e.target.value)} className="num" /></Field>
+          <Field label="Term (months)" htmlFor="rv-term"><Input id="rv-term" inputMode="numeric" value={term} disabled={d.recurring} onChange={(e) => setTerm(e.target.value)} className="num" /></Field>
         </div>
-        <Field label="Reason for the change" htmlFor="rv-reason"><Textarea id="rv-reason" value={reason} onChange={(e) => setReason(e.target.value)} placeholder="For example: the supplier updated the quote." /></Field>
-        <p className={cn('rounded-sm border px-3 py-2 text-[13px]', pct > tol ? 'border-bad/40 bg-bad-wash text-bad' : 'border-line-strong bg-surface-2')} data-testid="revise-outcome"><span className="num">{pct >= 0 ? '+' : ''}{pct.toFixed(1)}%</span> · {outcome}</p>
+        <Field label="Reason for the change" htmlFor="rv-reason"><Textarea id="rv-reason" value={reason} onChange={(e) => setReason(e.target.value)} placeholder="For example: the supplier gave a discount." /></Field>
+        <p className={cn('rounded-sm border px-3 py-2 text-[13px]', higher ? 'border-bad/40 bg-bad-wash text-bad' : 'border-line-strong bg-surface-2')} data-testid="revise-outcome"><span className="num">{pct >= 0 ? '+' : ''}{pct.toFixed(1)}%</span> · {outcome}</p>
       </div>
     </Dialog>
   )
@@ -359,10 +359,14 @@ function EditDialog({ d, open, onOpenChange }: { d: RequestDetail; open: boolean
   const [vendor, setVendor] = useState(d.vendor ?? '')
   const [amount, setAmount] = useState(String(fromMinor(d.amount.amount_minor, d.amount.currency)))
   const [term, setTerm] = useState(String(d.revision.term_months))
+  const [file, setFile] = useState<File | null>(null)
+  const [noQuote, setNoQuote] = useState(d.revision.no_quote_reason ?? '')
+  const quoteId = d.revision.quote_attachment_id ?? d.attachments.find((a) => a.kind === 'quote')?.id ?? null
   const why = changeReason(d)
   const minor = toMinor(Number(amount.replace(/,/g, '')) || 0, d.amount.currency)
   const act = useAction(async (_: void, key) => {
-    const input = { title: title.trim(), description: desc.trim(), vendor: vendor.trim() || undefined, category_id: d.category.id!, project_id: d.project?.id ?? null, amount: { amount_minor: minor, currency: d.amount.currency }, amount_is_per_month: d.revision.amount_is_per_month, term_months: Number(term) || 1, recurring: d.recurring, renewal_date: d.renewal_date ?? null, sensitive: d.sensitive, after_the_fact: d.after_the_fact, quote_attachment_id: d.revision.quote_attachment_id ?? d.attachments.find((a) => a.kind === 'quote')?.id ?? null, no_quote_reason: d.revision.no_quote_reason ?? null }
+    const attached = file ? (await api.uploadAttachment(d.id, file, 'quote')).id : quoteId
+    const input = { title: title.trim(), description: desc.trim(), vendor: vendor.trim() || undefined, category_id: d.category.id!, project_id: d.project?.id ?? null, amount: { amount_minor: minor, currency: d.amount.currency }, amount_is_per_month: d.revision.amount_is_per_month, term_months: d.recurring ? 12 : Number(term) || 1, recurring: d.recurring, renewal_date: d.renewal_date ?? null, after_the_fact: d.after_the_fact, quote_attachment_id: attached, no_quote_reason: attached ? null : noQuote.trim() || null }
     const updated = await api.updateDraft(d.id, input, { key, version: d.version })
     return api.submit(d.id, { key: newKey(), version: updated.version })
   }, { onSuccess: (r) => { toast({ kind: 'ok', title: `${r.number} resubmitted`, body: 'Your approvers have been notified.' }); onOpenChange(false) }, onError: (e) => toast({ kind: 'error', title: 'Could not resubmit', body: problemText(e) }) })
@@ -373,9 +377,11 @@ function EditDialog({ d, open, onOpenChange }: { d: RequestDetail; open: boolean
         <Field label="Supplier" htmlFor="ed-vendor"><Input id="ed-vendor" value={vendor} onChange={(e) => setVendor(e.target.value)} /></Field>
         <div className="grid grid-cols-2 gap-3">
           <Field label={`Amount (${d.amount.currency}${d.revision.amount_is_per_month ? ' per month' : ''})`} htmlFor="ed-amt"><Input id="ed-amt" inputMode="decimal" className="num" value={amount} onChange={(e) => setAmount(e.target.value)} /></Field>
-          <Field label="Term (months)" htmlFor="ed-term"><Input id="ed-term" inputMode="numeric" className="num" value={term} onChange={(e) => setTerm(e.target.value)} /></Field>
+          <Field label="Term (months)" htmlFor="ed-term"><Input id="ed-term" inputMode="numeric" className="num" value={d.recurring ? '12' : term} disabled={d.recurring} onChange={(e) => setTerm(e.target.value)} /></Field>
         </div>
         <Field label="What is it for?" htmlFor="ed-desc"><Textarea id="ed-desc" value={desc} onChange={(e) => setDesc(e.target.value)} /></Field>
+        <Field label={quoteId ? 'Replace the quote (optional)' : 'Quote'} htmlFor="ed-quote"><input id="ed-quote" type="file" accept="application/pdf,image/*" onChange={(e) => setFile(e.target.files?.[0] ?? null)} className="block w-full text-[13px]" /></Field>
+        {!quoteId && !file && <Field label="No quote? Say why" htmlFor="ed-noquote"><Input id="ed-noquote" data-testid="edit-no-quote" value={noQuote} onChange={(e) => setNoQuote(e.target.value)} /></Field>}
       </div>
     </Dialog>
   )

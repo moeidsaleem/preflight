@@ -29,7 +29,7 @@ If you do not act, Preflight reminds you after 24 hours. After 48 hours it asks 
 
 ## When you are away
 
-Ask your delegation list owner. Delegation is set up by you in **Delegation**, and only for people on the allowed list. The audit log shows "on behalf of".
+Open **Delegation**, pick one person and the dates. The audit log shows "on behalf of".
 
 ## Your team's spend
 
@@ -39,7 +39,7 @@ Open **Dashboard**. You see your team's requests and their totals. You do not se
 
 **I approved by mistake.** Within five seconds, use undo. After that, you cannot reverse it. Ask Finance or the requester to cancel.
 
-**The amount changed after I approved.** Increases within 10 percent go to Finance. Larger increases come back to you.
+**The amount changed after I approved.** A lower figure is recorded. A higher one comes to you as a new request.
 
 ## Screens
 

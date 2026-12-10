@@ -46,7 +46,7 @@ The approver then lists their steps with `GET /approvals` and decides with `POST
 ## Operations
 
 <!-- api-table:start -->
-76 operations in OpenAPI 3.1.0, version 1.0.0.
+73 operations in OpenAPI 3.1.0, version 1.0.0.
 
 | Method | Path | Tag | Operation | Summary |
 |---|---|---|---|---|
@@ -60,7 +60,7 @@ The approver then lists their steps with `GET /approvals` and decides with `POST
 | `POST` | `/api/v1/requests/{id}/preview-route` | requests | `previewRoute` | Approval route the engine would build for the current draft, with reasons, skipped steps and policy version |
 | `POST` | `/api/v1/requests/{id}/submit` | requests | `submitRequest` |  |
 | `POST` | `/api/v1/requests/{id}/withdraw` | requests | `withdrawRequest` |  |
-| `POST` | `/api/v1/requests/{id}/revisions` | requests | `reviseRequest` | Revise an approved request |
+| `POST` | `/api/v1/requests/{id}/revisions` | requests | `reviseRequest` | Record a lower figure on an approved request (or a new quote at the same amount) |
 | `GET` | `/api/v1/requests/{id}/revisions/diff` | requests | `diffRevisions` |  |
 | `POST` | `/api/v1/requests/{id}/comments` | requests | `addComment` |  |
 | `POST` | `/api/v1/requests/{id}/attachments` | requests | `uploadAttachment` | Upload a quote or invoice (PDF or image, max 10 MB) |
@@ -75,7 +75,6 @@ The approver then lists their steps with `GET /approvals` and decides with `POST
 | `POST` | `/api/v1/delegations` | approvals | `createDelegation` |  |
 | `DELETE` | `/api/v1/delegations/{id}` | approvals | `revokeDelegation` |  |
 | `GET` | `/api/v1/finance/queue` | finance | `financeQueue` | Approved / invoiced / paid pipeline with ageing buckets |
-| `POST` | `/api/v1/finance/requests/{id}/acknowledge` | finance | `acknowledgeRevision` | Finance acknowledgement for an increase within tolerance |
 | `POST` | `/api/v1/finance/requests/{id}/pay` | finance | `markPaid` | Record payment with invoice reference |
 | `POST` | `/api/v1/finance/invoices` | finance | `uploadInvoice` | Upload an invoice |
 | `POST` | `/api/v1/finance/invoices/{attachmentId}/matches/{requestId}` | finance | `decideInvoiceMatch` |  |
@@ -89,12 +88,10 @@ The approver then lists their steps with `GET /approvals` and decides with `POST
 | `PUT` | `/api/v1/categories` | admin | `replaceCategories` | Admin replaces the category list (Tom's list arrives later; this is the change test) |
 | `GET` | `/api/v1/sites` | requests | `listSites` |  |
 | `GET` | `/api/v1/fx-rates` | requests | `listFxRates` |  |
-| `PUT` | `/api/v1/fx-rates` | admin | `putFxRate` | Finance or admin sets a rate |
+| `PUT` | `/api/v1/fx-rates` | admin | `putFxRate` | Finance publishes the month-end rate for a currency and a month that has ended |
 | `GET` | `/api/v1/admin/policies` | admin | `listPolicies` |  |
 | `POST` | `/api/v1/admin/policies` | admin | `createPolicyVersion` | Publish a new policy version (never edits an old one) |
 | `PATCH` | `/api/v1/admin/users/{id}` | admin | `updateUser` |  |
-| `GET` | `/api/v1/admin/delegation-allowed` | admin | `listDelegationAllowed` |  |
-| `PUT` | `/api/v1/admin/delegation-allowed` | admin | `replaceDelegationAllowed` |  |
 | `GET` | `/api/v1/admin/notification-settings` | admin | `getNotificationSettings` |  |
 | `PUT` | `/api/v1/admin/notification-settings` | admin | `putNotificationSettings` |  |
 | `GET` | `/api/v1/admin/scim-status` | admin | `scimStatus` |  |
@@ -112,8 +109,8 @@ The approver then lists their steps with `GET /approvals` and decides with `POST
 | `POST` | `/api/v1/auth/logout` | auth | `authLogout` | End the session and return the identity provider logout URL |
 | `POST` | `/api/v1/requests/{id}/cancel` | requests | `cancelRequest` | Cancel an approved request before it is invoiced |
 | `POST` | `/api/v1/requests/{id}/clone` | requests | `cloneRequest` | New draft from a rejected, withdrawn, cancelled, paid or closed request of yours |
+| `POST` | `/api/v1/requests/{id}/follow-up` | requests | `followUpRequest` | New draft linked to an approved, unpaid request of yours |
 | `POST` | `/api/v1/requests/{id}/close` | finance | `closeRequest` | Finance closes a paid request |
-| `POST` | `/api/v1/requests/{id}/revisions/withdraw` | requests | `withdrawRevision` | Drop a pending revision; the approved amount stands |
 | `GET` | `/api/v1/approvals/{stepId}` | approvals | `getApproval` | One approval card by step id (the confirm screen) |
 | `POST` | `/api/v1/approvals/{stepId}/open` | approvals | `openApprovalStep` | Read receipt for the person holding the step |
 | `GET` | `/api/v1/delegations/candidates` | approvals | `delegationCandidates` | People the caller may name as cover (the allowed list) |

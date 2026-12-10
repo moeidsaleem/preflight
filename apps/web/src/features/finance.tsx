@@ -13,6 +13,7 @@ import { toast } from '@/components/ui/toast'
 import { cn } from '@/lib/cn'
 import { formatUsd } from '@/lib/money'
 import { RailPill } from '@/components/rail'
+import { FxRates } from './fx-rates'
 
 export default function Finance() {
   const nav = useNavigate()
@@ -51,6 +52,7 @@ export default function Finance() {
           {isLoading ? <RowsSkeleton /> : <DataTable caption="Finance queue" rows={data?.rows ?? []} rowKey={(r) => r.id} rowTestId="finance-row" columns={cols} onRowClick={(r) => void nav({ to: '/requests/$id', params: { id: r.id } })} empty={<EmptyState title="Nothing here" body="No requests at this stage." />} />}
         </TabsContent>
       </Tabs>
+      <section className="border-t border-line px-5 py-6 md:px-8" aria-label="Month-end rates"><h2 className="mb-3 text-[16px]">Month-end rates</h2><FxRates /></section>
       <Sheet open={!!match} onOpenChange={(o) => !o && setMatch(null)} title="Invoice match" description="The invoice was read and compared with approved requests. You confirm or reject.">
         {match && (
           <div className="space-y-5">

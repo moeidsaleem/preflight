@@ -6,8 +6,8 @@ You keep the rules, the lists and the directory in order. You do not approve spe
 
 **Admin, Policies** lists every version of the policy. Publishing creates a new version. Old versions are never edited. The policy holds:
 
-- the COO threshold (5,000 USD in the seed) and the travel threshold (10,000 USD),
-- the revision tolerance (10 percent),
+- the COO threshold (5,000 USD in the seed) and the travel threshold (2,000 USD),
+- the cover limit (25,000 USD),
 - the split-purchase window (30 days),
 - reminder and escalation hours (24 and 48),
 - the hold-to-confirm amount,
@@ -25,10 +25,6 @@ New requests use the new version. Existing requests keep the version they were r
 - Directory data comes from SCIM in production and from the seed in the demo.
 - Change a user's roles or manager when needed. Changes are audited.
 - A leaver's pending approvals and open requests are handed to their manager at deprovisioning.
-
-## Delegation allowed list
-
-For each person who can delegate, choose who may cover for them. "Not just anyone" is this list.
 
 ## Notifications
 

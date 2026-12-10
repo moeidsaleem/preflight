@@ -19,7 +19,6 @@ export interface WizardCtx {
   /** The reading was refused by a daily cap: the server's sentence. Shown beside the upload; the person carries on by hand. */
   extractNotice: string | null
   noQuoteReason: string
-  sensitive: boolean
   afterTheFact: boolean
   error: string | null
   draftId: string | null
@@ -38,7 +37,7 @@ export type WizardEvent =
 
 export const initialCtx = (currency = 'USD'): WizardCtx => ({
   category: null, projectId: null, title: '', vendor: '', description: '', amount: '', currency, termMonths: '1', perMonth: false, recurring: false, renewalDate: '',
-  quote: null, extraction: null, extracting: false, extractNotice: null, noQuoteReason: '', sensitive: false, afterTheFact: false, error: null, draftId: null, draftVersion: null,
+  quote: null, extraction: null, extracting: false, extractNotice: null, noQuoteReason: '', afterTheFact: false, error: null, draftId: null, draftVersion: null,
 })
 
 export const STEPS = ['category', 'target', 'quote', 'amount', 'review'] as const

@@ -18,10 +18,10 @@ A 10-minute script that shows every requirement. Each step says who to sign in a
 |---|---|---|
 | Leila Haddad | Requester, Lubumbashi, pays in CDF | Raising requests |
 | Amara Okafor | Site manager, line manager for Leila | First approval |
-| Daniel Reyes | IT approver, Technology Lead | IT step on every IT request |
-| Nadia Frost | COO | Large approvals, delegation |
+| Daniel Reyes | Technology Lead | Line manager of the technology team |
+| Nadia Frost | COO | Large approvals, every IT item, delegation |
 | Priya Nair | Director of Operations, reports to the COO | The "not clicking twice" case |
-| Omar Haddad | Chief of Staff, allowed delegate for Nadia | Delegation |
+| Omar Haddad | Chief of Staff, covering for Nadia | Delegation |
 | Tom Becker | Head of Finance | Finance view |
 | Sofia Marin | Finance analyst | Recording payment (not the requester) |
 | Karim Saleh | Systems administrator | Admin screens |
@@ -35,9 +35,9 @@ Open the app. Choose Leila Haddad in the switcher. You land on the Keycloak sign
 
 ### 2. Raise an IT request with a quote (0:45)
 
-As Leila, choose New request. Category IT Hardware. Project KOLWEZI Plant Connectivity. Upload the quote. The AI reads it: supplier Lubumbashi Bureautique SARL, amount CDF 14,250,000. USD appears at the locked rate. Leave the quote out once and see that a reason is required (a visa fee is accepted). R1, R6, R9, R15, O1.
+As Leila, choose New request. Category IT Hardware. Project KOLWEZI Plant Connectivity. Upload the quote. The AI reads it: supplier Lubumbashi Bureautique SARL, amount CDF 14,250,000. USD appears at the month-end rate, and the screen names the month. Leave the quote out once and see that a reason is required (a visa fee is accepted). R1, R6, R9, R15, O1.
 
-The route preview shows two steps: line manager, then IT. The amount is under 5,000 USD, but IT always reviews IT. R2, R3, R4. Submit.
+The route preview shows two steps: line manager, then the COO. The amount is under 5,000 USD, but the COO approves every IT item. R2, R3, R4. Submit.
 
 ### 3. See the notifications (2:15)
 
@@ -45,7 +45,7 @@ Open the Mailpit inbox. The email to the manager has a link. Open it: you reach 
 
 ### 4. Approve on a phone (3:00)
 
-Sign in as Amara Okafor at 390 px width. Open Approvals and slide to approve. The Approval Rail fills one step. Sign in as Daniel Reyes and approve the IT step. The request is now approved. R13.
+Sign in as Amara Okafor at 390 px width. Open Approvals and slide to approve. The Approval Rail fills one step. Sign in as Nadia Frost and approve the IT step. The request is now approved. R13.
 
 ### 5. Not clicking twice (4:00)
 
@@ -57,11 +57,11 @@ As Nadia, try to approve a request you raised yourself: blocked. As an approver,
 
 ### 7. Change after approval (5:30)
 
-Open the approved request as Leila and revise the amount by +5 percent. Finance acknowledgement only. Revise another by +60 percent: approval runs again. The revisions tab shows old and new side by side. Approving a stale version fails. R20.
+Open an approved request as its requester. Record a lower amount: accepted and kept as a revision. A higher figure is refused there; choose **Price went up: new request**. The new draft is linked to the old one, which stays approved until the new one is, then shows as replaced. R20.
 
 ### 8. Delegation (6:15)
 
-As Nadia, open Delegation. Name Omar for the next three days: accepted. Try Daniel: refused, he is not on the allowed list. As Omar, approve one of Nadia's steps. The audit entry reads "on behalf of Nadia Frost". Delegation ends on its end date. R14, O3.
+The demo data already has Nadia away with Omar covering. As Omar, approve one of Nadia's steps: the audit entry reads "on behalf of Nadia Frost". Raise something above 25,000 USD as someone else: Omar sees it but cannot approve it, and Tom can. As Nadia, open Delegation: one person, a date range, and the list of what is never delegated (our proposal). R14, O3.
 
 ### 9. Finance (7:00)
 
@@ -83,12 +83,13 @@ Connect an AI assistant to the MCP server and ask "what is waiting for me?" See 
 
 | Check | How |
 |---|---|
-| Policy change | As Karim (admin), publish a new policy with a COO threshold of 7,500 USD. New requests use it. Old requests keep version 1. R3, O4. |
+| Policy change | As Karim (admin), publish a new policy with a COO threshold of 7,500 USD. New requests use it. Old requests keep the version they had. R3, O4. |
 | Categories | As Karim, edit the category list. The wizard changes at once. R10. |
-| Visibility | As Leila, the dashboard shows only his requests. As Nadia, all. A sensitive request is hidden from others, in the API too. R8. |
+| Visibility | As Leila, the dashboard shows only his requests. As Nadia, all. Priya and Joseph, heads of different departments, do not see each other's requests, in the API too. R8. |
 | Three-year contract | Raise an IT request of 3,000 USD a month for 36 months. It counts as 108,000 USD and reaches the COO. D1. |
 | Split purchase | Raise two requests of 3,000 USD in the same category, to the same vendor, within a month. The second carries a split flag. D2. |
-| Recurring | Mark a request as recurring with a renewal date. A reminder opens a new request before renewal. O2. |
+| Subscription | Mark a request as recurring at 500 USD a month. It is judged as 6,000 USD for the year and reaches the COO. A reminder opens next year's request. O2. |
+| Month-end rate | As Tom, publish last month's rate for a currency in Finance. New requests show that month; old ones keep theirs. R15. |
 | SCIM | Create a joiner with the SCIM endpoint. Deprovision a manager with pending approvals: they move to the manager's manager. R16, D5. |
 | Double tap | Tap approve twice quickly, or go offline and approve. One action is recorded. |
 | Arabic and dark mode | Switch language to Arabic: the layout flips and slide direction flips. Switch to dark. |

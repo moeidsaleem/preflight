@@ -172,7 +172,7 @@ func (a *App) MorningBrief(ctx context.Context, viewer User) (Brief, error) {
 SELECT count(*), min(s.activated_at), count(*) FILTER (WHERE s.due_at < $2::timestamptz)
 FROM approval_steps s JOIN requests r ON r.id=s.request_id AND r.current_revision_id=s.revision_id
 WHERE s.status='pending' AND r.status IN ('submitted','in_review','revision_pending') AND (s.approver_id=$1::uuid OR s.escalated_to=$1::uuid
-  OR EXISTS (SELECT 1 FROM delegations d JOIN delegation_allowed al ON al.delegator_id=d.delegator_id AND al.delegate_id=d.delegate_id
+  OR EXISTS (SELECT 1 FROM delegations d 
      WHERE d.delegator_id=s.approver_id AND d.delegate_id=$1::uuid AND d.revoked_at IS NULL AND d.starts_at<=$2::timestamptz AND d.ends_at>$2::timestamptz))`,
 		viewer.ID, now).Scan(&b.Counts.WaitingForMe, &oldest, &b.Counts.Overdue)
 	if err != nil {

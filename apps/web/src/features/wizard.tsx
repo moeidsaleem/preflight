@@ -15,6 +15,7 @@ import { toast } from '@/components/ui/toast'
 import { cn } from '@/lib/cn'
 import { CURRENCIES, FALLBACK_RATES, formatNumber, formatUsd, toMinor, toUsdMinor } from '@/lib/money'
 import { newKey } from '@/lib/idempotency'
+import { formatMonth } from '@/lib/time'
 import { stepLabel } from '@/components/rail'
 import { createWizardMachine, guards, STEPS, type StepId, type WizardCtx } from './wizard-machine'
 import { Avatar } from '@/components/ui/data'
@@ -41,12 +42,14 @@ export default function Wizard() {
 
   const tagKind = c.category?.requires_tag
   const projects = useProjects(tagKind ?? undefined)
+  const rateMonth = fx.data?.find((x) => x.currency === c.currency)?.month
   const rate = useMemo(() => {
     const r = fx.data?.find((x) => x.currency === c.currency)
     return r ? Number(r.usd_per_unit) : (FALLBACK_RATES[c.currency] ?? 1)
   }, [fx.data, c.currency])
   const minor = toMinor(Number(c.amount.replace(/,/g, '')) || 0, c.currency)
-  const term = Math.max(1, Number(c.termMonths) || 1)
+  // A subscription is approved once a year, on the annual total.
+  const term = c.recurring ? 12 : Math.max(1, Number(c.termMonths) || 1)
   const usd = toUsdMinor({ amount_minor: minor, currency: c.currency }, rate)
   const total = c.perMonth ? usd * term : usd
   const threshold = (tagKind === 'trip' ? me?.policy.travel_threshold_usd_minor : me?.policy.coo_threshold_usd_minor) ?? 500000
@@ -59,7 +62,7 @@ export default function Wizard() {
   const input = (): RequestInput => ({
     title: c.title.trim(), description: c.description.trim(), vendor: c.vendor.trim() || undefined, category_id: c.category!.id!, project_id: c.projectId,
     amount: { amount_minor: minor, currency: c.currency }, amount_is_per_month: c.perMonth, term_months: term, recurring: c.recurring, renewal_date: c.recurring && c.renewalDate ? c.renewalDate : null,
-    sensitive: c.sensitive, after_the_fact: c.afterTheFact, no_quote_reason: c.quote ? null : c.noQuoteReason.trim(),
+    after_the_fact: c.afterTheFact, no_quote_reason: c.quote ? null : c.noQuoteReason.trim(),
   })
   const draft = useRef<{ id: string; version: number } | null>(null)
   const quoteId = useRef<string | null>(null)
@@ -133,17 +136,17 @@ export default function Wizard() {
                   <h2 className="text-[18px]">How much, and for how long?</h2>
                   <Field label="Short title" htmlFor="w-title"><Input id="w-title" data-testid="wizard-title" value={c.title} onChange={(e) => set('title', e.target.value)} placeholder="For example: Starlink backhaul, Kolwezi plant" /></Field>
                   <div className="grid grid-cols-[1fr_8.5rem] gap-3">
-                    <Field label={c.perMonth ? 'Amount per month' : 'Amount'} htmlFor="w-amount"><Input id="w-amount" data-testid="wizard-amount" inputMode="decimal" value={c.amount} onChange={(e) => set('amount', e.target.value)} className="num" placeholder="0" /></Field>
+                    <Field label={c.perMonth ? 'Amount per month' : c.recurring ? 'Amount per year' : 'Amount'} htmlFor="w-amount"><Input id="w-amount" data-testid="wizard-amount" inputMode="decimal" value={c.amount} onChange={(e) => set('amount', e.target.value)} className="num" placeholder="0" /></Field>
                     <Field label="Currency" htmlFor="w-cur"><Select id="w-cur" testId="wizard-currency" value={c.currency} onValueChange={(v) => set('currency', v)} options={CURRENCIES.map((x) => ({ value: x, label: x }))} /></Field>
                   </div>
                   <div className="grid grid-cols-[8.5rem_1fr] items-end gap-3">
-                    <Field label="Term (months)" htmlFor="w-term"><Input id="w-term" inputMode="numeric" value={c.termMonths} onChange={(e) => set('termMonths', e.target.value)} className="num" /></Field>
+                    <Field label="Term (months)" htmlFor="w-term"><Input id="w-term" inputMode="numeric" value={c.recurring ? '12' : c.termMonths} disabled={c.recurring} onChange={(e) => set('termMonths', e.target.value)} className="num" /></Field>
                     <label className="flex h-10 items-center gap-3 text-[14px]"><Toggle checked={c.perMonth} onCheckedChange={(v) => set('perMonth', v)} label="Amount is per month" />Amount is the monthly price</label>
                   </div>
                   <Field label="Supplier" htmlFor="w-vendor"><Input id="w-vendor" value={c.vendor} onChange={(e) => set('vendor', e.target.value)} placeholder="Who will be paid" /></Field>
                   <Field label="What is it for?" htmlFor="w-desc" hint="One or two sentences. Approvers read this on their phone."><Textarea id="w-desc" value={c.description} onChange={(e) => set('description', e.target.value)} /></Field>
                   <label className="flex items-center gap-3 text-[14px]"><Toggle checked={c.recurring} onCheckedChange={(v) => set('recurring', v)} label="Recurring" />Recurring subscription or retainer</label>
-                  {c.recurring && <Field label="Renewal date" htmlFor="w-renew" hint="A reminder raises a new request before this date."><Input id="w-renew" type="date" value={c.renewalDate} onChange={(e) => set('renewalDate', e.target.value)} /></Field>}
+                  {c.recurring && <Field label="Renewal date" htmlFor="w-renew" hint="Approved once for the year, on the annual total. A reminder raises next year's request before this date."><Input id="w-renew" type="date" value={c.renewalDate} onChange={(e) => set('renewalDate', e.target.value)} /></Field>}
                   <label className="flex items-center gap-3 text-[14px]"><Toggle checked={c.afterTheFact} onCheckedChange={(v) => set('afterTheFact', v)} label="Spend already happened" />The spend has already happened (emergency)</label>
                 </div>
               )}
@@ -156,7 +159,6 @@ export default function Wizard() {
                       <div key={k} className="grid grid-cols-[8.5rem_1fr_auto] items-center gap-3 py-2.5"><dt className="text-muted">{k}</dt><dd className="min-w-0 break-words">{v}</dd><button className="text-[13px] text-accent underline-offset-4 hover:underline" onClick={() => send({ type: 'GO', to })}>Edit</button></div>
                     ))}
                   </dl>
-                  <label className="flex items-start gap-3 text-[14px]"><Toggle testId="wizard-sensitive" checked={c.sensitive} onCheckedChange={(v) => set('sensitive', v)} label="Sensitive" /><span>Sensitive. Visible only to you, your approvers, Finance and the COO.</span></label>
                   <RoutePanel route={route} err={routeErr} />
                 </div>
               )}
@@ -182,12 +184,12 @@ export default function Wizard() {
             <div>
               <p className="text-[12px] text-muted">{t('ui.totalCommitment')}</p>
               <p className="num text-[28px] font-medium tracking-[-0.03em]" data-testid="usd-at-locked-rate" data-usd-minor={total}>USD {formatUsd(total)}</p>
-              {c.currency !== 'USD' && <p className="num text-[12px] text-muted">at {rate} USD per {c.currency}. The rate locks when you submit.</p>}
+              {c.currency !== 'USD' && <p className="num text-[12px] text-muted" data-testid="fx-month">at {rate} USD per {c.currency}{rateMonth ? `, ${formatMonth(rateMonth)} month-end rate` : ''}. It locks when you submit.</p>}
             </div>
             <p className={cn('rounded-sm border px-3 py-2 text-[13px]', total >= threshold ? 'border-accent-soft bg-accent-wash' : 'border-line bg-surface-2')}>
               {total >= threshold ? `At or above the USD ${formatUsd(threshold)} limit: the COO approves too.` : `Below the USD ${formatUsd(threshold)} COO limit. The limit applies to the total commitment, not the monthly price.`}
             </p>
-            {c.category?.is_it && <p className="text-[13px] text-muted">IT category: the IT approver reviews at any amount.</p>}
+            {c.category?.is_it && <p className="text-[13px] text-muted">IT item: your line manager, then the COO, at any amount.</p>}
           </div>
         </aside>
       </div>
